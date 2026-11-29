@@ -104,6 +104,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 {"agent":"claude","cache_creation_input_tokens":85041,"cache_read_input_tokens":1297642,"cli":"claude","input_tokens":56,"model":"claude-opus-5-5","output_tokens":9817,"provider":"anthropic","schema":1,"session_id":"c80aab83-67fe-40d8-aac0-a0ca02ef39e1","slug":"generate-german-content-for-words-401-700","step":"build","title":"Generate German content for words 401-700","ts":"2026-11-28T18:46:33.950388Z","usage_status":"ok"}
 
+{"agent":"claude","cache_creation_input_tokens":51485,"cache_read_input_tokens":335910,"cli":"claude","input_tokens":16,"model":"claude-opus-5-5","output_tokens":4552,"provider":"anthropic","schema":1,"session_id":"fbe5202d-7c25-4a0e-8c51-1b247831a77c","slug":"generate-german-content-for-words-401-700","step":"finalize","title":"Generate German content for words 401-700","ts":"2026-11-29T05:27:56.526836Z","usage_status":"ok"}
 ## Review decision (human, 2026-11-29)
 
 - Spot-read 520 bleibt: good (natural sentences, catches the ihr/imperative-plural reading). Minor: "Es bleibt dabei" → "That's settled, then" is loose (more "we're sticking with that"); note for the review pass.
