@@ -73,3 +73,11 @@ Plan: settle mp3 contents (A/B/C); human creates keys for the 2–3 survivors; a
 - Samples (format C, 3 sentences each): `00001 ich.mp3` (9.5 s), `00157 glaube.mp3` (21.6 s), `00496 Film.mp3` (38.7 s).
 - Warnings "forcing EOS token (token_repetition)" on 3 lines (incl. single words) → listen for clipped words.
 - **Speed on CPU (8 cores): 13.4× real time.** 339 chars → 60 s speech. Full course (565k chars, ≈15–25 h of speech) ≈ **1–2 weeks of CPU**. GPU (Quadro M2200, 4 GB) untested.
+
+## Verified regeneration of #157 glaube (agent, 2026-11-29)
+Human heard garbage in the first sample (invented "That's… I…", doubled lines, background noise). Nothing records a mic: noise is model-generated.
+New script (scratchpad `verified.py`): one line at a time → Whisper `small` transcript → accept only if word match ≥ 0.85 and duration plausible; otherwise retry with calmer settings (temperature 0.8 → 0.3, cfg 0.5 → 0.3, exaggeration 0.5 → 0.25).
+- All 7 lines passed eventually; **tries per line [2, 1, 2, 2, 1, 5, 2]** → only 2/7 good on the first try.
+- Failures caught: hallucinated speech ("Laube, Meist. Datas ist tragisch…"), doubled sentences ("Ich glaube schon, ich glaube schon"), English tails ("…and section to bars"), and a 14.2 s "Ich glaube nicht." that Whisper read correctly but was mostly padding/noise (caught by the duration check only).
+- Lower temperature isn't reliably better (t=0.4 produced gibberish); retrying with a new seed matters as much.
+- Cost: ~2.1 tries per line → full course on CPU ≈ **3–4 weeks**. Not practical without a GPU.
