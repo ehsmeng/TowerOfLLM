@@ -111,3 +111,4 @@
 2026-11-29 07:52 [bootstrap/orient] [human:ehsmeng] launched in interactive mode (assignee=claude, agent=claude)
 2026-11-29 07:53 [generate-german-content-for-words-701-1000] [human:ehsmeng] task done — Words 1-1000 complete, checker clean; review items handed to review-pass-over-german-words-1-1000
 2026-11-29 07:55 [review-pass-over-german-words-1-1000] [human:ehsmeng] ticket authoring launched (assignee=claude, agent=claude)
+2026-11-29 08:17 [review-pass-over-german-words-1-1000] [human:ehsmeng] activated (draft → active) — auto on launch
