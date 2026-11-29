@@ -61,3 +61,15 @@ Even C costs under ~$100 with every candidate (ElevenLabs ≈ $0.165–0.20/1k c
 - **Apple `say`**: secondary sources (Apple forum, blog) say the macOS SLA limits system voices to personal, non-commercial use → **likely ruled out** for CC BY publication. Official SLA text not retrieved.
 
 Plan: settle mp3 contents (A/B/C); human creates keys for the 2–3 survivors; agent writes a sample script (same 5 test items per service) into tools/; human listens and chooses.
+
+## Decisions (human, 2026-11-29)
+- mp3 contents: **C — word, then each German sentence followed by its English translation.**
+- Apple `say`: licence reportedly forbids public/commercial redistribution → not for published audio.
+- Try open source first: **Chatterbox Multilingual** (Resemble AI, MIT incl. weights, German supported), run on this Linux host. Paid services (ElevenLabs etc.) stay the fallback.
+
+## Chatterbox Multilingual trial (agent, 2026-11-29)
+- Setup: chatterbox-tts 0.1.7, Python 3.11 venv, CPU torch 2.6 (scratchpad, not in repo). Needed `setuptools<81` (perth watermarker imports pkg_resources) and a **patch for a crash on texts ≤5 tokens** (`alignment_stream_analyzer.py`: `A[...,:-5]` empty → guard `A.shape[1] > 5`). Production would need the same patch/pin.
+- Output carries Resemble's inaudible Perth watermark (built in, always on).
+- Samples (format C, 3 sentences each): `00001 ich.mp3` (9.5 s), `00157 glaube.mp3` (21.6 s), `00496 Film.mp3` (38.7 s).
+- Warnings "forcing EOS token (token_repetition)" on 3 lines (incl. single words) → listen for clipped words.
+- **Speed on CPU (8 cores): 13.4× real time.** 339 chars → 60 s speech. Full course (565k chars, ≈15–25 h of speech) ≈ **1–2 weeks of CPU**. GPU (Quadro M2200, 4 GB) untested.
