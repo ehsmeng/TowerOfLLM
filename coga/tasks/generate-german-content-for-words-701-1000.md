@@ -87,3 +87,4 @@ The blackboard is a notepad to be written to often as the human and agent works 
 - batch 951-960 done, checker clean, $0.54, 0 item(s) dropped
 - batch 961-970 done, checker clean, $0.48, 0 item(s) dropped
 - batch 971-980 done, checker clean, $0.41, 0 item(s) dropped
+- batch 981-990 done, checker clean, $0.46, 0 item(s) dropped
