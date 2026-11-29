@@ -1,7 +1,7 @@
 ---
 slug: review-pass-over-german-words-1-1000
 title: Review pass over German words 1-1000
-status: active
+status: in_progress
 autonomy: interactive
 owner: ehsmeng
 human: ehsmeng
