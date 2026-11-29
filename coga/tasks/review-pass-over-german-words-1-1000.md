@@ -1,7 +1,7 @@
 ---
 slug: review-pass-over-german-words-1-1000
 title: Review pass over German words 1-1000
-status: in_progress
+status: done
 autonomy: interactive
 owner: ehsmeng
 human: ehsmeng
@@ -24,7 +24,6 @@ workflow:
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 script: null
-step: 3 (finalize)
 ---
 
 ## Description
