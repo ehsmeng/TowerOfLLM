@@ -95,3 +95,7 @@ Human: both voices great, no more noise. Asked for a full example and a GPU test
 - GPU took more retries (different random numbers per device): mostly English lines repeated or followed by invented speech, including **one take with profanity** ("…f*****g f*****g…") — caught by the check. The Whisper check is not optional.
 - Full course estimate (≈21,800 lines): GPU ≈ 13 s/line → **~3–4 days**; CPU ≈ 37 s/line → ~9–10 days.
 - An earlier GPU run died once with `UnicodeDecodeError` (ascii codec) that didn't reproduce; cause unknown, watch for it in a long run.
+
+## Decision (human, 2026-11-29)
+**Chatterbox Multilingual on CPU**, run on a separate machine (not this Linux host). Free; MIT licence incl. weights; no account or API key.
+Recipe carried into generate-german-audio-files: German voice from a Thorsten reference clip, English default voice, Whisper check + retries per line, trim to speech, −20 dBFS, pauses 0.5 s / 0.9 s. On this 8-core host the full course is ~9–10 days of CPU; the other machine's speed decides the real figure.
