@@ -1,7 +1,7 @@
 ---
 slug: generate-german-content-for-words-701-1000
 title: Generate German content for words 701-1000
-status: draft
+status: active
 autonomy: interactive
 owner: ehsmeng
 human: ehsmeng
