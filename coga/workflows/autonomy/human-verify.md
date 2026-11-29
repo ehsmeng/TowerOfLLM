@@ -9,9 +9,9 @@ steps:
   - name: prepare-to-brink
     assignee: agent
   - name: human-review
-    assignee: human
+    assignee: owner
   - name: human-commits
-    assignee: human
+    assignee: owner
   - name: report-to-coga
     assignee: agent
 ---

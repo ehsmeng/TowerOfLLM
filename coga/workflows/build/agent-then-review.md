@@ -5,7 +5,7 @@ steps:
   - name: build
     assignee: agent
   - name: review
-    assignee: human
+    assignee: owner
   - name: finalize
     assignee: agent
 ---

@@ -9,7 +9,6 @@ title: "Daily digest"
 autonomy: auto
 workflow: digest/post
 owner: nick
-assignee: claude
 ---
 
 ## Description

@@ -1,12 +1,8 @@
 ---
-slug: review-german-word-list
 title: Review German word list
 status: done
-autonomy: interactive
 owner: ehsmeng
-human: ehsmeng
 agent: claude
-assignee: claude
 contexts: []
 skills: []
 workflow:
@@ -20,12 +16,11 @@ workflow:
     assignee: agent
   - name: sign-off
     skills: []
-    assignee: human
+    assignee: owner
   - name: finalize
     skills: []
     assignee: agent
 secrets: null
-script: null
 ---
 
 ## Description

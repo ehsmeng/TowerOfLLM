@@ -1,12 +1,8 @@
 ---
-slug: define-language-neutral-json-format-and-repo-layou
 title: Define language-neutral JSON format and repo layout
 status: done
-autonomy: interactive
 owner: ehsmeng
-human: ehsmeng
 agent: claude
-assignee: claude
 contexts: []
 skills: []
 workflow:
@@ -17,12 +13,11 @@ workflow:
     assignee: agent
   - name: review
     skills: []
-    assignee: human
+    assignee: owner
   - name: finalize
     skills: []
     assignee: agent
 secrets: null
-script: null
 ---
 
 ## Description

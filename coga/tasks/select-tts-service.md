@@ -1,12 +1,8 @@
 ---
-slug: select-tts-service
 title: Select TTS service
 status: done
-autonomy: interactive
 owner: ehsmeng
-human: ehsmeng
 agent: claude
-assignee: ehsmeng
 contexts: []
 skills: []
 workflow:
@@ -17,7 +13,6 @@ workflow:
     - direct/body
     assignee: agent
 secrets: null
-script: null
 ---
 
 ## Description

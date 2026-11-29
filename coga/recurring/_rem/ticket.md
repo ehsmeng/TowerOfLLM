@@ -8,7 +8,6 @@ title: "Replace with the REM task title"
 autonomy: auto
 workflow: namespace/your-workflow
 owner: replace-with-human-name
-assignee: replace-with-agent-type-or-human-name
 ---
 
 ## Description

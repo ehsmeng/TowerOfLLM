@@ -7,7 +7,7 @@ steps:
   - name: draft-order
     assignee: agent
   - name: sign-off
-    assignee: human
+    assignee: owner
   - name: finalize
     assignee: agent
 ---

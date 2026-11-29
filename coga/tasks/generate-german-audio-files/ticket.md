@@ -1,17 +1,12 @@
 ---
-slug: generate-german-audio-files
 title: Generate German audio files
 status: draft
-autonomy: interactive
 owner: ehsmeng
-human: ehsmeng
 agent: claude
-assignee: ehsmeng
 contexts: []
 skills: []
 workflow: null
 secrets: null
-script: null
 ---
 
 ## Description
