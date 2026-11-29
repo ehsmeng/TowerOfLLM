@@ -15,7 +15,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 ---
 
 ## Description
@@ -48,3 +48,57 @@ Project: German vocabulary course for English speakers, with word frequencies fr
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build (agent, 2026-11-29)
+
+### What exists (uncommitted in the main checkout, for review)
+- `tools/audio.py`: `run` / `status` / `check-push`. It loads Chatterbox and Whisper once per process, applies the short-text patch to the venv's `alignment_stream_analyzer.py` by itself (fails loudly if upstream changed), re-execs under UTF-8 mode when the locale isn't UTF-8, writes each mp3 to `.<name>.partial` and then `os.replace`s it into place, and skips finished mp3s. The recipe is unchanged from `prototype/verified.py` (same attempts, seeds, check, trim, −20 dBFS, pauses). Encoding is now `-ac 1 -ar 24000 -b:a 64k`.
+- A line that fails all 8 tries means no mp3 for that word. It's logged to `failed.jsonl`, and the run moves on. Any other exception is logged with its traceback and the run continues; 5 unexpected errors in a row abort the run, since that's systematic (e.g. ffmpeg gone).
+- `tools/test_audio.py`: 10 unit tests (naming, skip-existing/partials, line assembly, patch idempotence). `python3 -m unittest tools.test_audio`.
+- `tools/ref_de.wav`: a copy of `prototype/ref_de.wav`, so the tool doesn't depend on this task dir surviving archiving.
+- `tools/audio-requirements.txt`: full `uv pip freeze` of `.venv` (Python 3.11, torch 2.6.0+cpu, chatterbox-tts 0.1.7, setuptools 80.10.2, faster-whisper 1.2.1), with the rebuild command in its header.
+
+### Run layout (decided with human: separate worktree)
+- The long runs work in a detached git worktree, `~/TowerOfLLM-audio`, so checkpoint commits never touch the main checkout. Code and venv come from the main checkout: `/home/ehsmeng/TowerOfLLM/.venv/bin/python /home/ehsmeng/TowerOfLLM/tools/audio.py run --repo ~/TowerOfLLM-audio ...`.
+- Checkpoint (every 25 new mp3s, plus once at the end): commit only those files → `fetch` → `rebase origin/main` (only audio commits, so no conflicts) → `push HEAD:main`. A failed push is logged and retried at the next checkpoint.
+- Logs: `~/TowerOfLLM-audio-logs/` holds `run.log` (every try), `progress.jsonl` (seconds/attempts per word) and `failed.jsonl`.
+- Push auth: the `gh` credential helper is configured for github.com, and the git identity is set. `check-push` verifies both before a `--push` run.
+- Lingering is off for this user, so the run starts with `setsid nohup` (not `systemd-run --user`, which would die at logout).
+
+### Short-word fix (decided with human, 2026-11-29: "rotate + relax")
+- The first smoke run of `00001 ich` **failed all 8 tries**. The bare headword is too short a prompt, and the model said "Tschüss", "Bis bald" or invented sentences. An experiment (scratchpad, 3 tries each) found no single reliable spelling: `ich, ich.` 3/3 but `du, du.` 0/3 (Whisper heard "2 2"); `X.` / `X!` 0–2/3. Five takes were heard exactly right but rejected by the duration rule: Whisper puts one-syllable words at ~0.2 s, right at the old 0.2 s minimum.
+- Changes: (1) **headword line only**: 12 tries instead of 8, and the spelling rotates per try: `x, x.` → `X.` → `X!` → … (the doubled take is cut to the first word by the existing repeat logic). Authored one-word sentences ("Ich?", "Du!") keep their punctuation, since it carries the intonation. (2) **any one-word line**: duration minimum 0.1 s, and no "non-speech ≤ 2.5 s" rule (the clip is trimmed to Whisper's span anyway). Whisper match ≥ 0.85 stays mandatory for every line.
+- Smoke after the fix (words 1–3, no push): all written. ich 272 s, 11 attempts over 7 lines; bin 186 s, 6/5; du 242 s, 8/5. ~28 s per attempt, ~1.5 attempts per line. Files: mono, 24 kHz, ~64 kbit/s, 7–9.5 s.
+- Also fixed: checkpoints now commit *every* untracked finished mp3 in `german/audio`, not just this run's (otherwise smoke or interrupted-run files would never be committed).
+
+### Pilot run (started 2026-11-29 16:08, detached)
+- PID **1128306** (restarted 2026-11-29 19:45 with carrier headwords + seed offset; earlier 909780, 2105326, 1367076): `setsid nohup .venv/bin/python tools/audio.py run --repo ~/TowerOfLLM-audio --range 1-100 --push` (UTF-8 env). 00001–00003 were already there from the smoke run and go into the first checkpoint.
+- Status: `/home/ehsmeng/TowerOfLLM/.venv/bin/python /home/ehsmeng/TowerOfLLM/tools/audio.py status --repo ~/TowerOfLLM-audio --range 1-100`. Alive: `pgrep -f "audio.py run"`. Live: `tail -f ~/TowerOfLLM-audio-logs/run.log`. stdout/stderr: `~/TowerOfLLM-audio-logs/pilot.out`.
+- Estimate from the smoke run: ~4 min per word, so **~6–7 h** for 97 words (faster than the ticket's 22 h estimate, since the first words are short). Later words have longer sentences, so it'll slow down.
+- Per-file timing and failures: `progress.jsonl` / `failed.jsonl` in the log dir. `status` summarises them.
+
+### For the human to judge in review
+1. **Clipping of one-syllable words.** With the relaxed duration rule, the trim relies on Whisper's ~0.2 s word span (+0.25 s tail). Listen to headwords and lines like "Du!", "Ich?".
+2. **Headword prosody.** The headword now comes from `x, x.` / `X.` / `X!`, so it may sound like an exclamation in some files. OK, or prefer neutral?
+3. **English "Me!" vs Whisper "me."** Short English lines passed on try 1; check they sound natural rather than clipped.
+4. Samples to start with: `~/TowerOfLLM-audio/german/audio/00001 ich.mp3`, `00002 bin.mp3`, `00003 du.mp3` (also on `main` after the first checkpoint push).
+5. Code is **uncommitted** in the main checkout (`tools/audio.py`, `tools/test_audio.py`, `tools/ref_de.wav`, `tools/audio-requirements.txt`). The running pilot uses it from there, so don't edit `tools/audio.py` until finalize. Commit it with finalize, or say so if you want it committed now.
+6. **`00005 er` failed (12/12 tries heard as "Ja"/"Ja, ja").** That's suspiciously consistent. Either Chatterbox really says "ja", or it says "Er" and Whisper maps a lone vowel to "ja". Listen to the two reproduced takes (same seeds as tries 1–2): `/tmp/claude-1005/-home-ehsmeng-TowerOfLLM/51d7af02-c6c7-4ca7-b82b-3e9a3f26d4e6/scratchpad/er/take1 er er.wav` and `.../scratchpad/er/take2 Er.wav` (scratchpad; may be cleared on reboot). If it's Whisper, finalize could check a one-word headword inside a carrier phrase (e.g. synthesize and check "Er." with an initial_prompt, or accept a known-confusion list). If it's the model, try other spellings ("Ehr.").
+7. **Name-tolerant match (decided with human, 2026-11-29; pilot restarted).** `00006 sie` failed because Whisper spells "Leanna" as "Leana"/"Liana" (0.67 every try). Now a heard word with character similarity ≥ 0.6 to a name from `german/names.txt` that appears in the target line counts as that name. Every other word still has to match exactly (tests in `NameMatch`). 00005/00006 are retried by the restarted run. English lines get the same names list, which is fine since the names are the same.
+8. **Reruns are deterministic, so fix this in finalize.** Seeds are `1000 + try`, so a rerun of a failed word gets the identical takes (`00005 er` gave the same 12 "Ja"s in both pilot runs). Proposal: offset the seed by 100 × the number of earlier `failed.jsonl` records for that word, so each rerun samples new takes. Not applied mid-pilot, to avoid a third restart; it only affects words that already failed.
+9. **`00007 es` failed (12/12), and it's real hallucination.** Unlike `er`, every take differs ("das", "Tschüss", "Das ist es", invented sentences, one empty). Proposal for finalize: the headword's last resort (or default) is a **carrier phrase**, e.g. "Das Wort: es.": Whisper must hear the whole phrase, then the clip is cut to the last word's span. Tradeoff: relies on Whisper's word timestamps for the cut (clipping risk, see 1) and gives sentence-final intonation. Not applied mid-pilot; it needs the human's ear first.
+- Pilot so far (17:04): 5 mp3s (00001–00004, 00006), failed 00005 er, 00007 es. 00006 sie (17 lines) took 24 min / 34 attempts. Also seen: an English take "He doesn't like her." was rejected 3× with ratio 1.00 by the non-speech rule, then try 4 had 8 s of babble. The rule is earning its keep on full sentences.
+10. **Repeat rule (decided with human, 2026-11-29; pilot restarted 19:38).** Short lines often come out doubled ("I'm here. I'm here.", 7/8 tries for 00010). `first_copy_words`: if Whisper hears the target exactly, followed only by whole further copies, the clip is cut at the end of the first copy's last word. This replaces the old one-word-only rule. Anything else after the first copy still fails. Listen for a leaked onset of the second copy.
+11. **Bug I introduced with the name match (fixed in the same restart).** Ordinary heard words were rewritten into similar names ("and"→"ann", "I'm"→"rima", "thats"→"thomas"), so 00012, 00017, 00019 and 00021 failed on perfect transcripts. Now a heard word that is an exact word of the line is never rewritten (test `test_ordinary_words_are_not_rewritten_into_names`).
+- Failures before this restart: 00005 er, 00007 es, 00016 die, 00020 ihr (headword hallucination, see 6/9: still open), plus 00010, 00012, 00015, 00017, 00019, 00021 (doubling or name bug, which the restart should fix). All of them are pending again, and the restarted run retries them in order.
+12. **Human on the `er` takes (2026-11-29):** take 1 says "er er", take 2 says "er". So the model was right and Whisper misheard ("ja"). Human: apply the carrier fix now.
+13. **Carrier headwords (applied, restart 19:45).** Headword spellings rotate `Das Wort: X.` → `x, x.` → `X.` over 12 tries. With the carrier, Whisper must hear the whole phrase, and its last word must equal the form; the clip keeps only that word (−0.08 s / +0.25 s). Also applied: **seed offset** (point 8), where a rerun uses seeds from 1000 + 100 × earlier failures of that word; and `status` now lists each failed word once.
+   - Results: `00005 er` **passed** on try 7 ("Das Wort er."; the other tries were heard as "ihr"/"air"). 18 attempts over 9 lines. → Listen to the start of `00005 er.mp3` for a leaked "-t" from "Wort" or a clipped "er".
+   - `00007 es` **failed again**. All 12 tries were heard as "Das Wort ist". This may be Whisper's language model preferring "ist". Listen to `/tmp/claude-1005/-home-ehsmeng-TowerOfLLM/51d7af02-c6c7-4ca7-b82b-3e9a3f26d4e6/scratchpad/es/try4 Das Wort es.wav` and `try7 Das Wort es.wav` (full phrase, uncut): if they say "es", the fix is on the check side. Options: Whisper `initial_prompt`, or a different carrier that doesn't invite "ist", e.g. "Das Wort lautet: es." or "Wort: es".
+   - `00010 hier` carrier passed on try 1.
+- Push: not yet exercised for real (first checkpoint after 25 new mp3s from this run, roughly 6 h out). `check-push` passed (auth'd dry-run). Review: confirm `CHECKPOINT pushed` in `~/TowerOfLLM-audio-logs/run.log` and the commits on GitHub `main`.
+
+### Handoff to review (agent, 2026-11-29 20:10)
+- Pilot keeps running detached (PID above). Check it with `.../tools/audio.py status --repo ~/TowerOfLLM-audio --range 1-100`.
+- **Don't edit `tools/audio.py` while the pilot runs** (it's loaded in memory, so edits don't apply until a restart; a restart costs only the word in progress). The code is uncommitted in the main checkout: `tools/audio.py`, `tools/test_audio.py` (19 tests), `tools/ref_de.wav`, `tools/audio-requirements.txt`. Finalize commits it.
+- Review checklist: points 1–3 (clipping, headword prosody, short English lines), 10 (repeat cut leaks), 13 (`er` cut, `es` verdict), the first checkpoint push, and the overall listen.

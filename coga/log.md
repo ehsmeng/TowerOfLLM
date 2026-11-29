@@ -135,3 +135,4 @@
 2026-11-29 14:30 v1 [generate-german-audio-files] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-11-29 14:30 v1 [generate-german-audio-files] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-11-29 14:30 v1 [generate-german-audio-files] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-11-29 20:06 v1 [generate-german-audio-files] [agent:claude] advanced to step 2 (review) → ehsmeng — Pilot running detached (PID 1128306, ~20 h); 8/100 mp3s so far. Listen-list and status command on the blackboard.
