@@ -86,3 +86,12 @@ New script (scratchpad `verified.py`): one line at a time → Whisper `small` tr
 Human on v1: content correct, but "space battle" noise between DE and EN, uneven volume (missed the quiet final line), German sounds like an American speaking German.
 Changes: German voice = Chatterbox imitating a 6 s reference made with Piper `de_DE-thorsten-high` (dataset CC0; **but the Piper model was fine-tuned from the US "lessac" voice, whose licence may restrict commercial use** — fine as a prompt-only reference here, recheck if Piper itself is used); English keeps the default voice. Each clip trimmed to Whisper's word span (−0.08 s / +0.25 s, 20 ms fades), normalised to −20 dBFS RMS; pauses 0.5 s after DE, 0.9 s after EN.
 Result: tries per line [5, 1, 2, 1, 1, 1, 2]; file 12.4 s (was 20.6 s); a full re-transcription reads every line correctly, with clean silence between lines. The single word kept coming out doubled ("Glaube, Glaube") until try 5. Some English lines are very fast (e.g. "I think he's at home." ≈ 0.9 s) → listen for clipping.
+
+## Full word + GPU test (agent, 2026-11-29)
+Human: both voices great, no more noise. Asked for a full example and a GPU test.
+- Script now takes `MAX_SENTENCES` (0 = all) and `DEVICE`. Single-word lines that come out repeated ("Glaube! Glaube!") are accepted and cut to the first take via Whisper word timestamps.
+- **CPU**, full #157 (23 lines): 34 attempts, 854 s (~25 s/attempt). File: scratchpad `out-full/00157 glaube.mp3`.
+- **GPU** (Quadro M2200 works: torch 2.6.0+cu118 supports sm_52): 42 attempts, 310 s (~7 s/attempt, ~3.5× faster per attempt; Whisper still on CPU). File: `out-gpu/00157 glaube.mp3`.
+- GPU took more retries (different random numbers per device): mostly English lines repeated or followed by invented speech, including **one take with profanity** ("…f*****g f*****g…") — caught by the check. The Whisper check is not optional.
+- Full course estimate (≈21,800 lines): GPU ≈ 13 s/line → **~3–4 days**; CPU ≈ 37 s/line → ~9–10 days.
+- An earlier GPU run died once with `UnicodeDecodeError` (ascii codec) that didn't reproduce; cause unknown, watch for it in a long run.
