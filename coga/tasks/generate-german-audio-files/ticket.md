@@ -1,6 +1,6 @@
 ---
 title: Generate German audio files
-status: active
+status: in_progress
 owner: ehsmeng
 agent: claude
 workflow:
