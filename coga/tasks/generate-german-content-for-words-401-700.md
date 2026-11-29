@@ -100,3 +100,13 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 1. Spot-read a few entries, e.g. `german/json/entries/00450 guten.json`, `00520 bleibt.json`, `00610 Schlüssel.json`, `00680 frei.json`.
 2. Confirm the same deferral as 101-400: reviewer flags (incl. the grammar.json "REVIEW error" note), the thin concept and any thin entries go to the 1-1000 review pass.
+
+## Usage
+
+{"agent":"claude","cache_creation_input_tokens":85041,"cache_read_input_tokens":1297642,"cli":"claude","input_tokens":56,"model":"claude-opus-5-5","output_tokens":9817,"provider":"anthropic","schema":1,"session_id":"c80aab83-67fe-40d8-aac0-a0ca02ef39e1","slug":"generate-german-content-for-words-401-700","step":"build","title":"Generate German content for words 401-700","ts":"2026-11-28T18:46:33.950388Z","usage_status":"ok"}
+
+## Review decision (human, 2026-11-29)
+
+- Spot-read 520 bleibt: good (natural sentences, catches the ihr/imperative-plural reading). Minor: "Es bleibt dabei" → "That's settled, then" is loose (more "we're sticking with that"); note for the review pass.
+- Same deferral as 101-400: reviewer flags (incl. the wrong grammar.json note for "Hab ich doch gesagt!"), the thin concept expression.nur_bahnhof and any thin entries go to review-pass-over-german-words-1-1000. No fixes here.
+- Finalize: no content changes; just wrap up and coga mark done.
