@@ -116,3 +116,4 @@
 2026-11-29 08:17 [review-pass-over-german-words-1-1000] [human:ehsmeng] launched in interactive mode (assignee=claude, agent=claude)
 2026-11-29 08:36 [review-pass-over-german-words-1-1000] [agent:claude] advanced to step 2 (review) → assigned to ehsmeng — Build done: 0 comments left, 0 thin concepts, checker clean, $14.49 API; 5 commits; merge proposal on blackboard
 2026-11-29 08:37 [bootstrap/orient] [human:ehsmeng] launched in interactive mode (assignee=claude, agent=claude)
+2026-11-29 08:42 [review-pass-over-german-words-1-1000] [agent:ehsmeng] advanced to step 3 (finalize) → assigned to claude — Review done: Tier A merges yes, B no, C delete gloss-only concepts

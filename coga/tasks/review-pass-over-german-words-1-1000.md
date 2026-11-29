@@ -6,7 +6,7 @@ autonomy: interactive
 owner: ehsmeng
 human: ehsmeng
 agent: claude
-assignee: ehsmeng
+assignee: claude
 contexts: []
 skills: []
 workflow:
@@ -24,7 +24,7 @@ workflow:
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 script: null
-step: 2 (review)
+step: 3 (finalize)
 ---
 
 ## Description
@@ -144,3 +144,18 @@ Depends on: generate-german-content-for-words-401-700, generate-german-content-f
 - *Not recommended (same entry, different things):* answer.doch / particle.doch.modal; denn.question / denn.because; werden.become / future.werden; damit conj. / da_compound; zwar_aber / und_zwar.
 - *Tier B, not recommended: families across entries* (kein+keinen 42/172, jemand+accusative, niemand+dative, ein_endings.er+es, noun.suffix.*, noun.plural.*, comparative+umlaut). A merged concept is explained at its earliest entry, before the later forms are taught, and its examples are limited to that early vocabulary.
 - *Tier C, needs a decision on the rule:* roughly 100-150 concepts are single-word or idiom glosses that repeat the entry gloss (adverb.bereits, adjective.froh, verb.suchen, expression.hunger_haben, expression.kein_thema...). Options: demote them (delete the concept; the gloss carries it) or keep. If approved, finalize classifies them one by one (API, ~$3).
+
+## Review decisions (human, 2026-11-29)
+
+1. Concepts with narrow early examples (noun.gender@106, adjective.attributive@174, case.dative.masc_neut@61): leave them as they are. Don't move their first_entry.
+2. Ahead sentences added in entries 1-100: OK, keep them.
+3. Rejected comments leave no trace in the data: OK.
+4. Concept merges:
+   - Tier A: approved. Apply all 22 merges (540 -> 518). Merge the explanations and keep >=3 examples that cover both senses. Update every reference to a removed id (`related`, entries' concept refs).
+   - Tier B: rejected. Don't merge.
+   - Tier C: delete only the concepts that add nothing beyond the entry's gloss. Keep any concept that teaches a pattern, a contrast with English, or a usage note (e.g. keep expression.hunger_haben: "have hunger" not "be hungry", like Angst/Lust haben). Classify one by one (API, ~$3). List the deleted ids on the blackboard. Fix references to them.
+   - Finalize must leave the checker clean (1-1000).
+
+## Usage
+
+{"agent":"claude","cache_creation_input_tokens":379506,"cache_read_input_tokens":19109917,"cli":"claude","input_tokens":332,"model":"claude-opus-5-5","output_tokens":148224,"provider":"anthropic","schema":1,"session_id":"88e66b30-33d8-4326-99f2-4f91b3c7bc78","slug":"review-pass-over-german-words-1-1000","step":"build","title":"Review pass over German words 1-1000","ts":"2026-11-29T07:36:04.028625Z","usage_status":"ok"}
