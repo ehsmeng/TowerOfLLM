@@ -110,3 +110,8 @@ The blackboard is a notepad to be written to often as the human and agent works 
 - Spot-read 520 bleibt: good (natural sentences, catches the ihr/imperative-plural reading). Minor: "Es bleibt dabei" → "That's settled, then" is loose (more "we're sticking with that"); note for the review pass.
 - Same deferral as 101-400: reviewer flags (incl. the wrong grammar.json note for "Hab ich doch gesagt!"), the thin concept expression.nur_bahnhof and any thin entries go to review-pass-over-german-words-1-1000. No fixes here.
 - Finalize: no content changes; just wrap up and coga mark done.
+
+## Finalize (2026-11-29)
+
+- No content changes, per the review decision. Checker re-run: 0 problems for 401..700.
+- Deferrals (reviewer flags, the grammar.json "Hab ich doch gesagt!" note, expression.nur_bahnhof, the 520 "Es bleibt dabei" translation) recorded in the Context of review-pass-over-german-words-1-1000.
