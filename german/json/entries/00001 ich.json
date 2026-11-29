@@ -17,6 +17,18 @@
           "en": "Me!",
           "grammar_notes": [],
           "notes": "As a short answer to 'Who?'. German uses the nominative 'ich' here, where English says 'me'."
+        },
+        {
+          "text": "Ich?",
+          "en": "Me?",
+          "grammar_notes": [],
+          "notes": "A surprised reply, as when someone has just been picked or named."
+        },
+        {
+          "text": "Ich, ich, ich!",
+          "en": "Me, me, me!",
+          "grammar_notes": [],
+          "notes": "Said by an eager child who wants a turn, or to mock someone who only thinks of themselves."
         }
       ]
     }

@@ -91,12 +91,6 @@
           "text": "Ich meine Erik, nicht Sami.",
           "en": "I mean Erik, not Sami.",
           "grammar_notes": []
-        },
-        {
-          "text": "Ich meine, ja.",
-          "en": "I think so, yes.",
-          "grammar_notes": [],
-          "review": "'Ich meine, ja.' is a slightly stilted way to answer; 'Ich glaube, ja' would be the normal phrasing, so this may sound odd as a model answer. Consider replacing it or translating it as 'I'd say yes.'"
         }
       ]
     }

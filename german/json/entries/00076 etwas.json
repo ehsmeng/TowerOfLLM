@@ -39,9 +39,8 @@
         },
         {
           "text": "Das ist etwas für dich.",
-          "en": "That's right up your alley.",
-          "grammar_notes": [],
-          "review": "'Das ist etwas für dich' is translated only with the idiom 'That's right up your alley', but the literal 'That's something for you' (e.g. a gift) is just as likely, and the later sentence 'Ist das etwas für mich?' is translated literally; add the literal reading or a note."
+          "en": "That's something for you.",
+          "grammar_notes": []
         },
         {
           "text": "Das hat etwas.",

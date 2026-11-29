@@ -57,13 +57,36 @@
           "grammar_notes": []
         },
         {
-          "text": "Ist das auch für Kate?",
-          "en": "Is that for Kate too?",
+          "text": "Ist das auch für Anne?",
+          "en": "Is that for Anne too?",
           "grammar_notes": []
         },
         {
           "text": "Für mich nicht.",
           "en": "Not for me.",
+          "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "what kind of (in 'was für')",
+      "base": "für",
+      "pos": "ADP",
+      "morph": "in 'was für (ein)'",
+      "sentences": [
+        {
+          "text": "Was für einen hast du?",
+          "en": "What kind do you have?",
+          "grammar_notes": []
+        },
+        {
+          "text": "Was für eine ist das?",
+          "en": "What kind is it?",
+          "grammar_notes": []
+        },
+        {
+          "text": "Was für eine hat sie?",
+          "en": "What kind does she have?",
           "grammar_notes": []
         }
       ]

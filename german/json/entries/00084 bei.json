@@ -50,6 +50,11 @@
           "text": "Wir sind bei Ann.",
           "en": "We're at Ann's.",
           "grammar_notes": []
+        },
+        {
+          "text": "Das ist bei München.",
+          "en": "That's near Munich.",
+          "grammar_notes": []
         }
       ]
     },
@@ -78,6 +83,26 @@
           "text": "Bei Markku ist das immer so.",
           "en": "With Markku it's always like that.",
           "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "at, during (work or an activity)",
+      "base": "bei",
+      "pos": "ADP",
+      "morph": "preposition (+ dative)",
+      "sentences": [
+        {
+          "text": "Ich bin jetzt bei der Arbeit.",
+          "en": "I'm at work now.",
+          "grammar_notes": [],
+          "ahead": true
+        },
+        {
+          "text": "Bei der Arbeit bin ich nicht so.",
+          "en": "I'm not like that at work.",
+          "grammar_notes": [],
+          "ahead": true
         }
       ]
     }

@@ -4,7 +4,7 @@
   "order": 65,
   "form": "aus",
   "base": "aus",
-  "translation": "from (origin); over, off",
+  "translation": "from (origin); out of; over, off",
   "meanings": [
     {
       "gloss": "from (where someone comes from)",
@@ -40,9 +40,29 @@
           "grammar_notes": []
         },
         {
-          "text": "Mary ist auch aus London.",
-          "en": "Mary is from London too.",
+          "text": "Julia ist auch aus London.",
+          "en": "Julia is from London too.",
           "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "out of (movement out of a place)",
+      "base": "aus",
+      "pos": "ADP",
+      "morph": "preposition (+ dative)",
+      "sentences": [
+        {
+          "text": "Sie kommt aus dem Haus.",
+          "en": "She's coming out of the house.",
+          "grammar_notes": [],
+          "ahead": true
+        },
+        {
+          "text": "Er geht aus dem Haus.",
+          "en": "He's leaving the house.",
+          "grammar_notes": [],
+          "ahead": true
         }
       ]
     },

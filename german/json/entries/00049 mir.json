@@ -39,6 +39,11 @@
           "en": "Not with me, you don't!",
           "grammar_notes": [],
           "notes": "Idiomatic: 'You can't do that to me.'"
+        },
+        {
+          "text": "Er ist sehr gut zu mir.",
+          "en": "He's very good to me.",
+          "grammar_notes": []
         }
       ]
     },
@@ -48,6 +53,36 @@
       "pos": "PRON",
       "morph": "personal pronoun, 1st person singular dative",
       "sentences": [
+        {
+          "text": "Kannst du mir das sagen?",
+          "en": "Can you tell me that?",
+          "grammar_notes": [],
+          "ahead": true
+        },
+        {
+          "text": "Das hat mir Karl gesagt.",
+          "en": "Karl told me that.",
+          "grammar_notes": [],
+          "ahead": true
+        }
+      ]
+    },
+    {
+      "gloss": "me (how I feel: mir ist ...)",
+      "base": "ich",
+      "pos": "PRON",
+      "morph": "personal pronoun, 1st person singular dative",
+      "sentences": [
+        {
+          "text": "Mir ist nicht gut.",
+          "en": "I don't feel well.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Mir ist heute nicht so gut, aber ich bin hier.",
+          "en": "I'm not feeling so well today, but I'm here.",
+          "grammar_notes": []
+        },
         {
           "text": "Mir auch.",
           "en": "Me too.",

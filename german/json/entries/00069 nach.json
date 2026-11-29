@@ -56,9 +56,29 @@
           "grammar_notes": []
         },
         {
-          "text": "Ich war nach Elke da.",
-          "en": "I got there after Elke.",
+          "text": "Ich war nach Marie da.",
+          "en": "I got there after Marie.",
           "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "home (nach Hause: going home)",
+      "base": "nach",
+      "pos": "ADP",
+      "morph": "preposition (+ dative)",
+      "sentences": [
+        {
+          "text": "Und jetzt nach Hause!",
+          "en": "And now, home!",
+          "grammar_notes": [],
+          "ahead": true
+        },
+        {
+          "text": "Ich will nach Hause.",
+          "en": "I want to go home.",
+          "grammar_notes": [],
+          "ahead": true
         }
       ]
     }

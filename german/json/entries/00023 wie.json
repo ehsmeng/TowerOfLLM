@@ -33,14 +33,34 @@
           "grammar_notes": []
         },
         {
-          "text": "Und wie ist Christoph?",
-          "en": "And what's Christoph like?",
+          "text": "Und wie ist Mark?",
+          "en": "And what's Mark like?",
           "grammar_notes": []
         },
         {
           "text": "Wie sind die?",
           "en": "What are they like?",
           "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "how (degree, manner: how much, how are you)",
+      "base": "wie",
+      "pos": "ADV",
+      "morph": "interrogative adverb",
+      "sentences": [
+        {
+          "text": "Wie viel ist das?",
+          "en": "How much is that?",
+          "grammar_notes": [],
+          "ahead": true
+        },
+        {
+          "text": "Wie geht es dir?",
+          "en": "How are you?",
+          "grammar_notes": [],
+          "ahead": true
         }
       ]
     },
@@ -63,8 +83,8 @@
           "grammar_notes": []
         },
         {
-          "text": "Rima ist wie Anne.",
-          "en": "Rima is like Anne.",
+          "text": "Skura ist wie Anne.",
+          "en": "Skura is like Anne.",
           "grammar_notes": []
         },
         {
