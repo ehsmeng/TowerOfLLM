@@ -49,3 +49,14 @@ Project: German vocabulary course for English speakers, with word frequencies fr
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Plan (build, 2026-11-29)
+
+- Same pipeline as 401-700: `tools/generate.py` unchanged (Opus 5.5, effort high), batches of 10 in order.
+- Driver `cache/run-701-1000.sh` (gitignored; copy of the 401-700 driver with range/ticket changed): per batch generate -> checker 1..hi -> line here -> commit `Content: german entries lo-hi`. Resume: rerun it (finished batches skipped; optional arg = start lo).
+- Commits per batch per the ticket's resumability rule (overrides the build step's "don't commit yet", as in earlier tickets).
+- Projection: ~$17-20 (401-700 averaged $0.57/10 words).
+
+## Full run 701-1000 (effort high)
+
+- batch 701-710 done, checker clean, $0.53, 0 item(s) dropped
