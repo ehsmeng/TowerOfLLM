@@ -39,3 +39,25 @@ Project: German vocabulary course for English speakers, with word frequencies fr
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Research (agent, 2026-11-29)
+
+Workflow `direct/body` attached and ticket activated (human OK'd). This machine is Linux, with no TTS API keys and no Mac, so it can't make samples yet.
+
+### Characters to synthesize (from german/json/entries, 1,000 words)
+| Option | Content per mp3 | Characters |
+|---|---|---|
+| A | word only | 5.6k |
+| B | word + German sentences (10,421) | 293k |
+| C | B + English translations | 565k |
+
+Even C costs under ~$100 with every candidate (ElevenLabs ≈ $0.165–0.20/1k chars → ~$93; Google Chirp 3 HD $30/M → ~$17). **Cost won't decide this; quality and licence will.**
+
+### Licence (CC BY 4.0 republication)
+- **OpenAI** (Services Agreement 4.1): customer "owns all Output"; OpenAI assigns its rights to the customer. TTS guide asks for disclosure that the voice is AI. Unread: Sharing & Publication Policy.
+- **ElevenLabs** (ToS 4(c)(ii)): "you retain all rights in and to your Output"; paid plans = commercial use (Starter $6/mo and up); ElevenLabs also gets a licence to your Content. No disclosure requirement found. Unread: Prohibited Use Policy, EEA terms (human may be EU → EEA terms apply).
+- **Google** (Service Terms §20): "Generated Output is Customer Data", no ownership claim, but only for "Generative AI Services"; whether TTS counts there is unconfirmed.
+- **Azure**: transparency note asks to disclose synthetic voice; doesn't address ownership. Product Terms unread. Price per 1M chars not readable from the pricing page.
+- **Apple `say`**: secondary sources (Apple forum, blog) say the macOS SLA limits system voices to personal, non-commercial use → **likely ruled out** for CC BY publication. Official SLA text not retrieved.
+
+Plan: settle mp3 contents (A/B/C); human creates keys for the 2–3 survivors; agent writes a sample script (same 5 test items per service) into tools/; human listens and chooses.
