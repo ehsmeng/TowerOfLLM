@@ -24,6 +24,7 @@ Project: German vocabulary course for English speakers, with word frequencies fr
 - Long unattended run (days): log each failed line and continue rather than stopping; skip files already written; one unexplained `UnicodeDecodeError` seen in the trial.
 - mp3 format per word: the word, then each German sentence followed by its English (decided in select-tts-service).
 - Depends on: produce-first-1000-german-words-pdf (TTS last, by request), select-tts-service.
+- Checkpoint pushes (decided 2026-11-29): after every 25 new mp3 files, commit them and push to GitHub (plain git, no LFS). A failed push is logged and retried at the next checkpoint without stopping generation; the final partial batch is pushed at the end. Before the long run starts, verify the machine can push non-interactively (git author identity set, GitHub auth via SSH key or credential helper) and fail loudly if not.
 
 <!-- coga:blackboard -->
 
