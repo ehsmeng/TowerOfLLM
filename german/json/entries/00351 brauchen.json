@@ -43,12 +43,6 @@
           "grammar_notes": []
         },
         {
-          "text": "Sie brauchen keine Angst zu haben.",
-          "en": "You don't need to be afraid.",
-          "grammar_notes": [],
-          "review": "This sentence introduces the construction 'nicht/kein … brauchen + zu + infinitive' (= don't need to) with no grammar note; it is a distinct and important pattern, so consider attaching a note or replacing the sentence."
-        },
-        {
           "text": "Menschen brauchen Liebe.",
           "en": "People need love.",
           "grammar_notes": []
@@ -61,6 +55,24 @@
         {
           "text": "Wir brauchen dich hier.",
           "en": "We need you here.",
+          "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "not need to (do something), with nicht/kein + zu + infinitive",
+      "base": "brauchen",
+      "pos": "VERB",
+      "morph": "present, 1st/3rd person plural and formal Sie",
+      "sentences": [
+        {
+          "text": "Sie brauchen keine Angst zu haben.",
+          "en": "You don't need to be afraid.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Sie brauchen nicht zu warten.",
+          "en": "You don't need to wait.",
           "grammar_notes": []
         }
       ]

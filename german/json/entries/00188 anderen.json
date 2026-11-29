@@ -8,7 +8,7 @@
   "meanings": [
     {
       "gloss": "other, different (with an ending)",
-      "base": "ander",
+      "base": "andere",
       "pos": "ADJ",
       "morph": "weak/mixed ending: masc. accusative, dative singular, plural",
       "sentences": [
@@ -42,8 +42,7 @@
           "en": "I don't want any other man.",
           "grammar_notes": []
         }
-      ],
-      "notes": "REVIEW warning: The meaning's base is 'ander' while the entry and the pronoun meaning use 'andere'; use one lemma consistently (dictionary form 'andere')."
+      ]
     },
     {
       "gloss": "the others",

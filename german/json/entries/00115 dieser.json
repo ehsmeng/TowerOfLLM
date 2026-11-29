@@ -76,10 +76,9 @@
           ]
         },
         {
-          "text": "Zu dieser Zeit ist er nie da.",
-          "en": "He's never around at this time.",
-          "grammar_notes": [],
-          "review": "'Zu dieser Zeit' usually means 'at that time (back then)'; for a recurring time of day natives say 'Um diese Zeit ist er nie da', so the sentence and translation clash slightly. Consider replacing it or translating it as 'At that time he's never around'."
+          "text": "Zu dieser Zeit war er nie da.",
+          "en": "At that time he was never around.",
+          "grammar_notes": []
         }
       ]
     }

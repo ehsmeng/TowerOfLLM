@@ -14,10 +14,7 @@
         {
           "text": "Er geht durch das Haus.",
           "en": "He's walking through the house.",
-          "grammar_notes": [
-            "preposition.durch.accusative"
-          ],
-          "review": "The accusative note is attached to \"durch das Haus\", where the neuter accusative looks the same as the nominative, so the case isn't visible; \"Durch dich weiß ich das jetzt\" shows it."
+          "grammar_notes": []
         },
         {
           "text": "Wir kommen durch München.",
@@ -39,13 +36,19 @@
         {
           "text": "Durch dich weiß ich das jetzt.",
           "en": "Thanks to you, I know that now.",
+          "grammar_notes": [
+            "preposition.durch.accusative"
+          ]
+        },
+        {
+          "text": "Durch seine Frau hat er jetzt viel Geld.",
+          "en": "Thanks to his wife, he now has a lot of money.",
           "grammar_notes": []
         },
         {
-          "text": "Er hat sein Geld durch seine Frau.",
-          "en": "He got his money through his wife.",
-          "grammar_notes": [],
-          "review": "\"Er hat sein Geld durch seine Frau\" is present tense (\"has his money through his wife\") and sounds odd, while the English uses past tense \"got\"; consider \"Er hat das Geld durch seine Frau\" translated in the present, or a clearer cause sentence."
+          "text": "Durch dich bin ich hier.",
+          "en": "I'm here because of you.",
+          "grammar_notes": []
         }
       ]
     },
@@ -63,6 +66,11 @@
         {
           "text": "Er kommt da nicht durch.",
           "en": "He won't get through there.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Wir kommen hier nicht durch.",
+          "en": "We can't get through here.",
           "grammar_notes": []
         }
       ]

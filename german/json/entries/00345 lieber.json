@@ -26,9 +26,8 @@
         },
         {
           "text": "Kaffee oder Wasser? – Lieber Wasser.",
-          "en": "Coffee or water? – Water, please.",
-          "grammar_notes": [],
-          "review": "The translation 'Water, please.' loses the preference that lieber expresses, which is the point of the example. Suggest 'Coffee or water? – I'd rather have water.' or '– Water, preferably.'"
+          "en": "Coffee or water? – I'd rather have water.",
+          "grammar_notes": []
         },
         {
           "text": "Ich gehe lieber allein.",
@@ -68,7 +67,7 @@
       ]
     },
     {
-      "gloss": "dear (in greetings, to a man)",
+      "gloss": "dear (in greetings and when addressing a man)",
       "base": "lieb",
       "pos": "ADJ",
       "morph": "masculine nominative singular",
@@ -86,8 +85,7 @@
         {
           "text": "Mein lieber Freund, das ist nicht so einfach.",
           "en": "My dear friend, it's not that simple.",
-          "grammar_notes": [],
-          "review": "The gloss says 'in greetings', but 'Mein lieber Freund, das ist nicht so einfach' is a form of address, not a letter greeting. Suggest the gloss 'dear (in greetings and when addressing a man)'."
+          "grammar_notes": []
         }
       ]
     }

@@ -91,12 +91,6 @@
       "pos": "ADV",
       "sentences": [
         {
-          "text": "Er war doch da.",
-          "en": "He was there after all.",
-          "grammar_notes": [],
-          "review": "Out of context, 'Er war doch da.' reads most naturally as the modal particle ('He was there, you know!') rather than 'after all', which only comes through with stress on doch; consider a clearer example such as 'Er war dann doch da.'"
-        },
-        {
           "text": "Es wurde doch noch gut.",
           "en": "It turned out fine after all.",
           "grammar_notes": []
@@ -110,12 +104,6 @@
           "text": "Ich werde doch gehen.",
           "en": "I'll go after all.",
           "grammar_notes": []
-        },
-        {
-          "text": "Er hat doch Zeit.",
-          "en": "He has time after all.",
-          "grammar_notes": [],
-          "review": "'Er hat doch Zeit.' is also most naturally read as the modal 'He does have time, you know'; consider 'Er hat dann doch Zeit.' to show 'after all' unambiguously."
         }
       ]
     }

@@ -33,9 +33,8 @@
         },
         {
           "text": "Das ist leicht gesagt.",
-          "en": "That's easy to say.",
-          "grammar_notes": [],
-          "review": "'Das ist leicht gesagt' is an idiom meaning 'That's easier said than done' or 'That's easy for you to say'; the literal 'That's easy to say' misses this nuance. Suggest 'That's easier said than done.'"
+          "en": "That's easier said than done.",
+          "grammar_notes": []
         },
         {
           "text": "Das Leben ist nicht immer leicht.",

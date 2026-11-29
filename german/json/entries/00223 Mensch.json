@@ -15,10 +15,14 @@
         {
           "text": "Ich bin auch nur ein Mensch.",
           "en": "I'm only human.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Wer ist dieser Mensch? Ich habe diesen Menschen noch nie gesehen.",
+          "en": "Who is this person? I've never seen them before.",
           "grammar_notes": [
             "noun.weak_masculine"
-          ],
-          "review": "The noun.weak_masculine note is attached to a nominative sentence ('ein Mensch') that does not show the -en ending the concept is about. None of this entry's sentences show it, so the note would sit better on a sentence with den/dem/diesen Menschen, perhaps under a later or earlier entry."
+          ]
         },
         {
           "text": "Kein Mensch weiß das.",

@@ -73,10 +73,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Wie geht es dir, meine Liebe?",
-          "en": "How are you, my dear?",
-          "grammar_notes": [],
-          "review": "In 'meine Liebe' the word is a noun-like term of address ('my dear', said to a woman), not the 'Liebe + name' greeting adjective, so it fits the gloss 'dear (in greetings and letters)' and the ADJ pos poorly; move it or replace it with a true greeting such as 'Liebe Mutter, ...'."
+          "text": "Liebe Mutter, hier in Berlin ist es sehr schön.",
+          "en": "Dear Mother, it's very nice here in Berlin.",
+          "grammar_notes": []
         }
       ]
     }

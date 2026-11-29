@@ -41,9 +41,8 @@
         },
         {
           "text": "Tony ist gestern aus Australien gekommen.",
-          "en": "Tony came back from Australia yesterday.",
-          "grammar_notes": [],
-          "review": "The English adds 'back', which isn't in the German ('aus Australien gekommen' = came from Australia); use 'Tony came from Australia yesterday' or change the German to 'zurückgekommen'."
+          "en": "Tony arrived from Australia yesterday.",
+          "grammar_notes": []
         },
         {
           "text": "Wie ist das Leben in Australien?",

@@ -104,6 +104,16 @@
           "text": "Wir lassen das machen.",
           "en": "We'll have that done.",
           "grammar_notes": []
+        },
+        {
+          "text": "Wir müssen das machen lassen.",
+          "en": "We have to get that done.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Wir müssen ihn kommen lassen.",
+          "en": "We have to send for him.",
+          "grammar_notes": []
         }
       ]
     }

@@ -15,6 +15,16 @@
           "text": "Was steht darauf?",
           "en": "What does it say on it?",
           "grammar_notes": []
+        },
+        {
+          "text": "Das Auto ist alt, und darauf steht etwas auf Englisch.",
+          "en": "The car is old, and there's something written on it in English.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Da steht nichts darauf.",
+          "en": "There's nothing written on it.",
+          "grammar_notes": []
         }
       ]
     },

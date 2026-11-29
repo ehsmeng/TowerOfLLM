@@ -66,6 +66,16 @@
           "text": "Sie mag jeden.",
           "en": "She likes everyone.",
           "grammar_notes": []
+        },
+        {
+          "text": "Diese Arbeit ist nicht für jeden.",
+          "en": "This work isn't for everyone.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Ich mag nicht jeden.",
+          "en": "I don't like everybody.",
+          "grammar_notes": []
         }
       ]
     }

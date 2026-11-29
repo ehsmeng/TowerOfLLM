@@ -34,18 +34,16 @@
           "grammar_notes": []
         },
         {
-          "text": "Ganz wie Sie meinen.",
-          "en": "Just as you like.",
-          "grammar_notes": [],
-          "review": "Here 'meinen' is the verb 'to think/mean', not the taught possessive 'meinen' (my), so it sneaks in an untaught word; also 'Ganz wie Sie meinen' is closer to 'Whatever you say / As you see fit' than 'Just as you like'. Consider replacing it, e.g. with 'Ganz wie Sie wollen' after entry 182, or marking it ahead."
-        },
-        {
           "text": "Die Arbeit ist ganz gut.",
           "en": "The job is pretty good.",
           "grammar_notes": []
+        },
+        {
+          "text": "Das hat sie ganz ohne mich gemacht.",
+          "en": "She did it completely without me.",
+          "grammar_notes": []
         }
-      ],
-      "notes": "REVIEW warning: The gloss lists 'completely, entirely', but almost every sentence shows only the 'quite/pretty' sense; add a clear 'completely' example (e.g. 'Das ist ganz anders' later) or narrow the gloss."
+      ]
     },
     {
       "gloss": "whole, all of (before a place name, no ending)",

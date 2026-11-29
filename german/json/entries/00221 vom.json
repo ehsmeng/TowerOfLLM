@@ -16,6 +16,21 @@
           "text": "Das Geld kommt vom Vater.",
           "en": "The money comes from Dad.",
           "grammar_notes": []
+        },
+        {
+          "text": "Ich weiß das vom Vater.",
+          "en": "I know that from Dad.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Das Buch ist vom Vater, nicht von der Mutter.",
+          "en": "The book is from Dad, not from Mom.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Wir kommen gerade vom Vater.",
+          "en": "We're just coming from Dad's.",
+          "grammar_notes": []
         }
       ]
     },

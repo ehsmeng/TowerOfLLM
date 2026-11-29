@@ -33,10 +33,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Gestern gab es keine Schule.",
-          "en": "There was no school yesterday.",
-          "grammar_notes": [],
-          "review": "'Gestern gab es keine Schule' is unidiomatic for 'there was no school (no classes) yesterday'; natives say 'Gestern war keine Schule' or 'hatten wir keine Schule', and 'es gab keine Schule' suggests no school existed. Consider 'Hier gab es keine Schule.' ('There was no school here.')."
+          "text": "Hier gab es keine Schule.",
+          "en": "There was no school here.",
+          "grammar_notes": []
         },
         {
           "text": "Es gab nur ein Zimmer.",

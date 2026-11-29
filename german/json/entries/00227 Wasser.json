@@ -54,9 +54,8 @@
         },
         {
           "text": "Ist das Wasser gut?",
-          "en": "Is the water OK to drink?",
-          "grammar_notes": [],
-          "review": "Translating 'Ist das Wasser gut?' as 'Is the water OK to drink?' over-specifies the meaning; 'Is the water good?' is more faithful, as the German could also refer to quality, e.g. for swimming."
+          "en": "Is the water good?",
+          "grammar_notes": []
         },
         {
           "text": "Wo ist das Wasser?",

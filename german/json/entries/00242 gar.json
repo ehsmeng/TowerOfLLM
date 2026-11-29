@@ -30,9 +30,8 @@
         },
         {
           "text": "Das weiß ich gar nicht.",
-          "en": "I don't know that at all.",
-          "grammar_notes": [],
-          "review": "'I don't know that at all' is unnatural English; 'Das weiß ich gar nicht' is closer to 'I really don't know' or 'I have no idea.'"
+          "en": "I really don't know that.",
+          "grammar_notes": []
         },
         {
           "text": "Du musst gar nichts tun.",
@@ -41,9 +40,8 @@
         },
         {
           "text": "Das ist gar nicht so einfach.",
-          "en": "That's not so easy at all.",
-          "grammar_notes": [],
-          "review": "'Das ist gar nicht so einfach' usually means 'That's actually not that easy' (harder than expected); 'That's not so easy at all' misses this nuance. Suggest 'That's actually not so easy.'"
+          "en": "That's actually not that easy.",
+          "grammar_notes": []
         },
         {
           "text": "Ich habe gar kein Geld.",

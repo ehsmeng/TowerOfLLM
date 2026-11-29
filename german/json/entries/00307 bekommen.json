@@ -38,7 +38,7 @@
           "text": "Was bekommen Sie?",
           "en": "What can I get you?",
           "grammar_notes": [],
-          "review": "'Was bekommen Sie?' is ambiguous out of context: a server says it to mean 'What can I get you?', but a customer also says it to mean 'What do I owe you?'; add a note covering both uses."
+          "notes": "Said by a server, it means 'What can I get you?'. Said by a customer when paying, it means 'What do I owe you?'."
         },
         {
           "text": "Wo kann man hier etwas zu essen bekommen?",
@@ -64,10 +64,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Er hat die Arbeit bekommen.",
-          "en": "He got the job.",
-          "grammar_notes": [],
-          "review": "'die Arbeit bekommen' for 'got the job' is a bit unnatural, since natives say 'die Stelle' or 'den Job'; consider 'Er hat Arbeit bekommen' ('He got work/found a job') or adjust the translation."
+          "text": "Er hat Arbeit bekommen.",
+          "en": "He found work.",
+          "grammar_notes": []
         },
         {
           "text": "Ich habe nie Geld von ihm bekommen.",

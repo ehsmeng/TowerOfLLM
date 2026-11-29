@@ -48,10 +48,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Das ist eine Frage der Zeit.",
-          "en": "It's a matter of time.",
-          "grammar_notes": [],
-          "review": "The idiom is almost always 'Das ist nur eine Frage der Zeit' ('only a matter of time'); without nur it sounds incomplete, so consider adding nur and 'only' to the translation."
+          "text": "Das ist nur eine Frage der Zeit.",
+          "en": "It's only a matter of time.",
+          "grammar_notes": []
         },
         {
           "text": "Das kommt nicht in Frage!",

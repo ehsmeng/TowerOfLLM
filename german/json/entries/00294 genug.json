@@ -14,15 +14,14 @@
         {
           "text": "Ich habe genug Geld.",
           "en": "I have enough money.",
-          "grammar_notes": [],
-          "review": "Sentence 0 is the first to show the 'genug before a noun' pattern from adverb.genug_position (it is also the concept's first example), but the note sits on sentence 1; consider moving the note to sentence 0."
+          "grammar_notes": [
+            "adverb.genug_position"
+          ]
         },
         {
           "text": "Du bist alt genug.",
           "en": "You're old enough.",
-          "grammar_notes": [
-            "adverb.genug_position"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Das ist genug.",

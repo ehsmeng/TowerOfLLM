@@ -57,9 +57,8 @@
         },
         {
           "text": "Hier sind wir unter uns.",
-          "en": "Here we're among ourselves.",
-          "grammar_notes": [],
-          "review": "'Here we're among ourselves' is unidiomatic English and misses the nuance of 'unter uns sein'; suggest 'Here it's just us' or 'Here we're on our own.'"
+          "en": "Here it's just us.",
+          "grammar_notes": []
         }
       ]
     },
@@ -71,6 +70,16 @@
         {
           "text": "Für Kinder unter drei ist das nichts.",
           "en": "That's not for children under three.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Sie hat zwei Kinder unter drei.",
+          "en": "She has two children under three.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Kinder unter drei müssen mit der Mutter oder dem Vater kommen.",
+          "en": "Children under three have to come with their mother or father.",
           "grammar_notes": []
         }
       ]

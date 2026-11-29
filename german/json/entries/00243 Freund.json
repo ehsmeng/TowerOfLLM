@@ -28,21 +28,14 @@
           "grammar_notes": []
         },
         {
-          "text": "Mein Freund kommt aus Wien.",
-          "en": "My friend is from Vienna.",
-          "grammar_notes": [],
-          "review": "The course's own note says 'mein/dein Freund' often means 'boyfriend', so 'Mein Freund kommt aus Wien' is ambiguous under the plain 'friend' meaning; consider 'Ein Freund von mir kommt aus Wien.'"
+          "text": "Ein Freund von mir kommt aus Wien.",
+          "en": "A friend of mine is from Vienna.",
+          "grammar_notes": []
         },
         {
           "text": "Ich war bei einem Freund.",
           "en": "I was at a friend's place.",
           "grammar_notes": []
-        },
-        {
-          "text": "Wo ist dein Freund?",
-          "en": "Where's your friend?",
-          "grammar_notes": [],
-          "review": "'Wo ist dein Freund?' is very often understood as 'Where's your boyfriend?', which makes it a poor example of the plain 'friend' meaning; consider using an unambiguous sentence."
         },
         {
           "text": "Er war immer mein Freund.",

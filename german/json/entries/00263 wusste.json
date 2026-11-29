@@ -51,9 +51,8 @@
         },
         {
           "text": "Ich wusste nicht, dass er einen Hund hat.",
-          "en": "I didn't know he has a dog.",
-          "grammar_notes": [],
-          "review": "The English 'I didn't know he has a dog' is unnatural; normal English backshifts here. Suggest 'I didn't know he had a dog.'"
+          "en": "I didn't know he had a dog.",
+          "grammar_notes": []
         },
         {
           "text": "Er wusste die Wahrheit.",

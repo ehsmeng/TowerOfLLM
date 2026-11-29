@@ -14,11 +14,10 @@
       "sentences": [
         {
           "text": "Der Weg ist lang.",
-          "en": "The way is long.",
+          "en": "It's a long way.",
           "grammar_notes": [
             "adjective.lang_vs_lange"
-          ],
-          "review": "'The way is long' is unidiomatic English; suggest 'It's a long way.' (this also applies to the same example in adjective.lang_vs_lange)."
+          ]
         },
         {
           "text": "Die Nacht war lang.",
@@ -37,9 +36,8 @@
         },
         {
           "text": "Wie lang ist der Weg?",
-          "en": "How long is the way?",
-          "grammar_notes": [],
-          "review": "'How long is the way?' is unnatural English; suggest 'How long is the route?' or 'How far is it?' (this also applies to the same example in adjective.lang_vs_lange)."
+          "en": "How long is the route?",
+          "grammar_notes": []
         },
         {
           "text": "Der Tag war lang.",

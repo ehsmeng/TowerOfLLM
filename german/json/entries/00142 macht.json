@@ -78,7 +78,7 @@
       ]
     },
     {
-      "gloss": "(it) doesn't matter; (it) bothers (in das macht nichts, etwas ausmachen)",
+      "gloss": "(it) doesn't matter (in das macht nichts)",
       "base": "machen",
       "pos": "VERB",
       "morph": "present, 3rd person singular",
@@ -94,23 +94,29 @@
           "text": "Macht nichts!",
           "en": "Never mind!",
           "grammar_notes": []
-        },
+        }
+      ]
+    },
+    {
+      "gloss": "(it) bothers, (one) minds (in etwas ausmachen)",
+      "base": "ausmachen",
+      "pos": "VERB",
+      "morph": "present, 3rd person singular (separable verb)",
+      "sentences": [
         {
           "text": "Das macht mir nichts aus.",
           "en": "I don't mind.",
-          "grammar_notes": [],
-          "review": "In 'Das macht mir nichts aus' and the two 'Macht es … etwas aus?' sentences, the verb is the separable verb ausmachen ('to mind'), not machen. The meaning's base 'machen' is therefore misleading for these sentences. Consider noting base 'ausmachen' or moving these sentences into a separate meaning."
+          "grammar_notes": []
         },
         {
           "text": "Macht es Ihnen etwas aus?",
-          "en": "Do you mind?",
+          "en": "Do you mind? (formal)",
           "grammar_notes": []
         },
         {
           "text": "Macht es dir etwas aus?",
-          "en": "Do you mind?",
-          "grammar_notes": [],
-          "review": "'Macht es dir etwas aus?' and 'Macht es Ihnen etwas aus?' have identical translations, so the learner can't see the informal/formal difference. Consider adding '(informal)' / '(formal)' to the translations."
+          "en": "Do you mind? (informal)",
+          "grammar_notes": []
         }
       ]
     }

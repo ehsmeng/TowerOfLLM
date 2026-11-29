@@ -30,9 +30,8 @@
         },
         {
           "text": "Seit wann hast du ein Auto?",
-          "en": "Since when have you had a car?",
-          "grammar_notes": [],
-          "review": "'Since when have you had a car?' can sound accusatory in English, and it is inconsistent with the other 'Seit wann' sentences; suggest 'How long have you had a car?'"
+          "en": "How long have you had a car?",
+          "grammar_notes": []
         },
         {
           "text": "Seit wann sprechen Sie Französisch?",
@@ -52,6 +51,11 @@
         {
           "text": "Ann ist seit heute wieder zu Hause.",
           "en": "Ann has been back home since today.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Sie ist seit einem Tag in Berlin.",
+          "en": "She's been in Berlin for a day.",
           "grammar_notes": []
         }
       ]

@@ -45,6 +45,11 @@
           "text": "Ich bin um drei Uhr zurück.",
           "en": "I'll be back at three o'clock.",
           "grammar_notes": []
+        },
+        {
+          "text": "Er ging zurück ins Haus.",
+          "en": "He went back into the house.",
+          "grammar_notes": []
         }
       ]
     },
@@ -67,11 +72,6 @@
         {
           "text": "Sie kam nie zurück.",
           "en": "She never came back.",
-          "grammar_notes": []
-        },
-        {
-          "text": "Er ging zurück ins Haus.",
-          "en": "He went back into the house.",
           "grammar_notes": []
         },
         {

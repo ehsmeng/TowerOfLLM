@@ -55,9 +55,8 @@
         },
         {
           "text": "Bis wann bist du hier?",
-          "en": "Until when are you here?",
-          "grammar_notes": [],
-          "review": "'Until when are you here?' is unnatural English; better 'How long will you be here?' or 'Until when will you be here?'"
+          "en": "How long will you be here?",
+          "grammar_notes": []
         },
         {
           "text": "Wann, wenn nicht jetzt?",

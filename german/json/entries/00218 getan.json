@@ -59,9 +59,8 @@
         },
         {
           "text": "Damit ist es nicht getan.",
-          "en": "That's not the end of it.",
-          "grammar_notes": [],
-          "review": "'Damit ist es nicht getan' means 'That alone isn't enough / That won't do it', not really 'That's not the end of it'; suggest 'That alone won't do it.'"
+          "en": "That alone isn't enough.",
+          "grammar_notes": []
         }
       ]
     }

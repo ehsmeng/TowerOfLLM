@@ -61,10 +61,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Mike sagte ab, er hatte keine Zeit.",
-          "en": "Mike cancelled; he didn't have time.",
-          "grammar_notes": [],
-          "review": "'sagte ab' is a separable-verb particle meaning 'cancel', not the adverb 'off, away' of this meaning, so it doesn't really show the gloss. The comma splice also reads abruptly; consider moving the sentence or using 'Mike sagte ab, denn er hatte keine Zeit.'"
+          "text": "Mike sagte ab, denn er hatte keine Zeit.",
+          "en": "Mike cancelled because he didn't have time.",
+          "grammar_notes": []
         }
       ]
     },

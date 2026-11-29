@@ -76,10 +76,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Wie dem auch sei, ich muss jetzt nach Hause.",
-          "en": "Be that as it may, I have to go home now.",
-          "grammar_notes": [],
-          "review": "\"Wie dem auch sei\" is a fixed concessive idiom, not reported speech, so it doesn't show the meaning \"is, was (in reported speech)\"; replace it with a reported-speech sentence."
+          "text": "Ali sagte, seine Frau sei heute nicht da.",
+          "en": "Ali said his wife wasn't in today.",
+          "grammar_notes": []
         }
       ]
     }

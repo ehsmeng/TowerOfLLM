@@ -35,9 +35,8 @@
         },
         {
           "text": "Was hast du denn?",
-          "en": "What's wrong with you?",
-          "grammar_notes": [],
-          "review": "'What's wrong with you?' sounds accusatory in English, whereas 'Was hast du denn?' is usually a sympathetic question; suggest 'What's wrong?' or 'What's the matter?'."
+          "en": "What's the matter?",
+          "grammar_notes": []
         },
         {
           "text": "Wie geht es dir denn?",

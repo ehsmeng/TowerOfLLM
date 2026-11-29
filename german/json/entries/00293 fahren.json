@@ -26,9 +26,8 @@
         },
         {
           "text": "Ich will nach Hause fahren.",
-          "en": "I want to drive home.",
-          "grammar_notes": [],
-          "review": "fahren doesn't specify that the speaker drives, and the entry's own concept stresses it just means going by vehicle, so 'drive home' is too specific; suggest 'I want to go home.'"
+          "en": "I want to go home.",
+          "grammar_notes": []
         },
         {
           "text": "Jack und Jane fahren zusammen nach Paris.",

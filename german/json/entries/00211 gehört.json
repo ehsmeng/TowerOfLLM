@@ -40,11 +40,6 @@
           "grammar_notes": []
         },
         {
-          "text": "Gehört das Ihnen?",
-          "en": "Does this belong to you?",
-          "grammar_notes": []
-        },
-        {
           "text": "Das Buch gehört Stefan.",
           "en": "The book belongs to Stefan.",
           "grammar_notes": []
@@ -58,12 +53,29 @@
           "text": "Das gehört zur Arbeit.",
           "en": "That's part of the job.",
           "grammar_notes": []
-        },
+        }
+      ]
+    },
+    {
+      "gloss": "is proper, is the done thing (sich gehören)",
+      "base": "sich gehören",
+      "pos": "VERB",
+      "morph": "present, 3rd person singular",
+      "sentences": [
         {
           "text": "Das gehört sich nicht.",
           "en": "That's not the done thing.",
-          "grammar_notes": [],
-          "review": "Reflexive 'sich gehören' means 'to be proper/fitting', a separate meaning from 'belong to / be part of'. It doesn't illustrate this gloss and may confuse learners; consider removing it or adding a separate meaning."
+          "grammar_notes": []
+        },
+        {
+          "text": "So etwas gehört sich nicht.",
+          "en": "You just don't do that sort of thing.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Er hat alles gemacht, wie es sich gehört.",
+          "en": "He did everything properly.",
+          "grammar_notes": []
         }
       ]
     },
@@ -101,11 +113,6 @@
         {
           "text": "Wir haben gehört, dass er in Berlin ist.",
           "en": "We heard that he's in Berlin.",
-          "grammar_notes": []
-        },
-        {
-          "text": "Habt ihr das gehört?",
-          "en": "Did you guys hear that?",
           "grammar_notes": []
         },
         {

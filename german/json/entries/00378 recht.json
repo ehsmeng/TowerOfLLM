@@ -9,7 +9,7 @@
     {
       "gloss": "right (in recht haben: to be right)",
       "base": "recht",
-      "pos": "NOUN",
+      "pos": "ADJ",
       "sentences": [
         {
           "text": "Du hast recht.",
@@ -48,8 +48,7 @@
           "en": "Is she right?",
           "grammar_notes": []
         }
-      ],
-      "notes": "REVIEW warning: The pos NOUN clashes with the lowercase spelling 'recht haben' used throughout; lowercase recht here is not a noun (only the variant 'Recht haben' treats it as one). Suggest pos ADJ/ADV, or note that the noun reading belongs to the capitalized variant."
+      ]
     },
     {
       "gloss": "all right, OK (with someone)",

@@ -44,6 +44,16 @@
           "text": "Wir gehen mit dir bis nach Hause.",
           "en": "We'll walk with you all the way home.",
           "grammar_notes": []
+        },
+        {
+          "text": "Er kommt nur bis München mit.",
+          "en": "He's only coming along as far as Munich.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Von Wien bis München hat Tom nichts gesagt.",
+          "en": "Tom didn't say a word all the way from Vienna to Munich.",
+          "grammar_notes": []
         }
       ]
     },
@@ -55,6 +65,16 @@
         {
           "text": "Wir sagen nichts, bis er hier ist.",
           "en": "We won't say anything until he's here.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Wir machen das, bis es gut ist.",
+          "en": "We'll keep doing it until it's right.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Ich bin noch hier, bis Linda kommt.",
+          "en": "I'll still be here until Linda comes.",
           "grammar_notes": []
         }
       ]

@@ -61,8 +61,18 @@
       "pos": "ADV",
       "sentences": [
         {
-          "text": "Das ist mein Zimmer, und darüber ist das Zimmer von Adam.",
-          "en": "This is my room, and above it is Adam's room.",
+          "text": "Das ist mein Zimmer, und darüber ist das Zimmer von Emily.",
+          "en": "This is my room, and above it is Emily's room.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Hier ist die Tür, und darüber steht etwas auf Englisch.",
+          "en": "Here's the door, and above it there's something written in English.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Wer ist im Zimmer darüber?",
+          "en": "Who's in the room above?",
           "grammar_notes": []
         }
       ]

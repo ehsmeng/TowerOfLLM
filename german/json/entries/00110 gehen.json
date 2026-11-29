@@ -39,9 +39,9 @@
         },
         {
           "text": "Ich will nach Berlin gehen.",
-          "en": "I want to go to Berlin.",
+          "en": "I want to move to Berlin.",
           "grammar_notes": [],
-          "review": "'nach Berlin gehen' usually means moving to live or work in Berlin, since you would normally 'fahren' to travel there, so a plain 'I want to go to Berlin' misleads learners; suggest translating as 'I want to move to Berlin' or adding a note."
+          "notes": "With a city or country, 'nach ... gehen' usually means moving there to live or work; for a trip you would say 'fahren'."
         }
       ]
     },
@@ -79,10 +79,9 @@
         },
         {
           "text": "Gehen Sie auch nach Wien?",
-          "en": "Are you going to Vienna too?",
+          "en": "Are you moving to Vienna too?",
           "grammar_notes": [],
-          "review": "'nach Wien gehen' suggests relocating to Vienna rather than taking a trip (which would be 'fahren'); suggest 'Are you moving to Vienna too?' or a note explaining the nuance.",
-          "notes": "Formal address."
+          "notes": "Formal address. 'Nach Wien gehen' suggests moving there; for a trip you would say 'fahren'."
         }
       ]
     },

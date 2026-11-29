@@ -23,9 +23,8 @@
         },
         {
           "text": "Das gibt es nur einmal.",
-          "en": "That only happens once.",
-          "grammar_notes": [],
-          "review": "'Das gibt es nur einmal' normally means 'There's only one of those / That's unique', not 'That only happens once'; suggest 'There's only one of that.'"
+          "en": "There's only one of those.",
+          "grammar_notes": []
         }
       ]
     },
