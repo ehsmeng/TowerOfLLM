@@ -53,9 +53,7 @@
         {
           "text": "Ich komme auf jeden Fall.",
           "en": "I'm definitely coming.",
-          "grammar_notes": [
-            "expression.auf_jeden_fall"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Auf keinen Fall!",

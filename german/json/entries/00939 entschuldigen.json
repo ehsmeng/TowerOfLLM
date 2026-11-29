@@ -55,9 +55,7 @@
         {
           "text": "Entschuldigen Sie, wo ist der Bahnhof?",
           "en": "Excuse me, where's the train station?",
-          "grammar_notes": [
-            "expression.entschuldigen_sie"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Entschuldigen Sie, wie spät ist es?",

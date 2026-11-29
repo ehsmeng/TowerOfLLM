@@ -78,9 +78,7 @@
         {
           "text": "Das liegt mir sehr am Herzen.",
           "en": "That really matters to me.",
-          "grammar_notes": [
-            "expression.am_herzen_liegen"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Die Familie liegt ihm am Herzen.",

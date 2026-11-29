@@ -54,9 +54,7 @@
         {
           "text": "Wir waren eine Woche lang in Rom.",
           "en": "We were in Rome for a week.",
-          "grammar_notes": [
-            "time.duration_lang"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Tony war zwei Jahre lang in Wien.",

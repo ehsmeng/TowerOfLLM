@@ -14,9 +14,7 @@
         {
           "text": "Das ist gar nicht gut.",
           "en": "That's not good at all.",
-          "grammar_notes": [
-            "negation.gar_nicht"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ich habe gar nichts gesagt.",

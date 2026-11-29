@@ -53,9 +53,7 @@
         {
           "text": "Ist Stefan da?",
           "en": "Is Stefan here?",
-          "grammar_notes": [
-            "verb.da_sein"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ich bin da.",

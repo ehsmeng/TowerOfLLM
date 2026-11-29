@@ -55,9 +55,7 @@
         {
           "text": "Was heißt das?",
           "en": "What does that mean?",
-          "grammar_notes": [
-            "verb.heissen.mean"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Das heißt, wir haben keine Zeit mehr.",

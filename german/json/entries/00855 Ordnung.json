@@ -15,9 +15,7 @@
         {
           "text": "Ist alles in Ordnung?",
           "en": "Is everything all right?",
-          "grammar_notes": [
-            "expression.in_ordnung"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Alles in Ordnung.",

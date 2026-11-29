@@ -53,9 +53,7 @@
         {
           "text": "Meine Eltern leben auf dem Land.",
           "en": "My parents live in the countryside.",
-          "grammar_notes": [
-            "expression.auf_dem_land"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ich will nicht auf dem Land leben.",

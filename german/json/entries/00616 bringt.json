@@ -68,9 +68,7 @@
         {
           "text": "Das bringt nichts.",
           "en": "That's no use.",
-          "grammar_notes": [
-            "expression.das_bringt_nichts"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Was bringt das?",

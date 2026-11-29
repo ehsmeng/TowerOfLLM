@@ -80,9 +80,7 @@
         {
           "text": "Ich habe dich gern.",
           "en": "I'm fond of you.",
-          "grammar_notes": [
-            "expression.gern_haben"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Sie hat ihn sehr gern.",

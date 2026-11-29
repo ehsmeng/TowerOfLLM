@@ -68,9 +68,7 @@
         {
           "text": "Ich bin es leid.",
           "en": "I'm tired of it.",
-          "grammar_notes": [
-            "expression.es_leid_sein"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ich bin es leid, immer zu warten.",

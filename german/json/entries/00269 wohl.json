@@ -14,9 +14,7 @@
         {
           "text": "Er ist wohl zu Hause.",
           "en": "He's probably at home.",
-          "grammar_notes": [
-            "particle.wohl.probably"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Das wird wohl so sein.",

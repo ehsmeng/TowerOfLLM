@@ -111,9 +111,7 @@
         {
           "text": "Wir halten das für richtig.",
           "en": "We think that's right.",
-          "grammar_notes": [
-            "verb.halten_fuer"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ich würde das für einen Fehler halten.",

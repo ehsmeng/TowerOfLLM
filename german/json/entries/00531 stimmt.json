@@ -15,9 +15,7 @@
         {
           "text": "Das stimmt.",
           "en": "That's right.",
-          "grammar_notes": [
-            "verb.stimmen"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Stimmt!",

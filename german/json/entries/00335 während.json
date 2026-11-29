@@ -43,9 +43,7 @@
         {
           "text": "Maria sagt nichts, während er spricht.",
           "en": "Maria says nothing while he's talking.",
-          "grammar_notes": [
-            "conjunction.waehrend"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ich war in London, während sie in Paris war.",

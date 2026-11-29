@@ -65,9 +65,7 @@
         {
           "text": "Wir haben keine Kinder, aber sie haben welche.",
           "en": "We don't have any children, but they have some.",
-          "grammar_notes": [
-            "pronoun.welche.some"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Es gibt welche, die das nicht wissen.",

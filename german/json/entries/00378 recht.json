@@ -58,9 +58,7 @@
         {
           "text": "Ist dir das recht?",
           "en": "Is that OK with you?",
-          "grammar_notes": [
-            "expression.recht_sein"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ist Ihnen das recht?",

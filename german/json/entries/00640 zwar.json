@@ -53,9 +53,7 @@
         {
           "text": "Komm her, und zwar sofort!",
           "en": "Come here, and I mean right now!",
-          "grammar_notes": [
-            "expression.und_zwar"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ich brauche Hilfe, und zwar jetzt.",

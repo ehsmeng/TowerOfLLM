@@ -15,9 +15,7 @@
         {
           "text": "Sag mir Bescheid!",
           "en": "Let me know!",
-          "grammar_notes": [
-            "expression.bescheid"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ich sage dir morgen Bescheid.",

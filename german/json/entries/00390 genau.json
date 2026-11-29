@@ -73,9 +73,7 @@
         {
           "text": "Genau, so ist es.",
           "en": "Exactly, that's how it is.",
-          "grammar_notes": [
-            "particle.genau.agreement"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Er hat recht. – Genau!",

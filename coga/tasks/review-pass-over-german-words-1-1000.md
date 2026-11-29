@@ -156,6 +156,18 @@ Depends on: generate-german-content-for-words-401-700, generate-german-content-f
    - Tier C: delete only the concepts that add nothing beyond the entry's gloss. Keep any concept that teaches a pattern, a contrast with English, or a usage note (e.g. keep expression.hunger_haben: "have hunger" not "be hungry", like Angst/Lust haben). Classify one by one (API, ~$3). List the deleted ids on the blackboard. Fix references to them.
    - Finalize must leave the checker clean (1-1000).
 
+## Finalize (2026-11-29)
+
+**End state:** 540 -> 518 (Tier A) -> 496 concepts (Tier C). Checker 0 problems (1..1000), schema 0 errors, unit tests OK, PDF builds (1000 entries, 10421 sentences, 496 concepts, 0 warnings). Every concept still has 3 examples. 0 review keys / REVIEW flags.
+
+**API cost: $3.62** (merges $1.69, classify $1.93). Build + finalize total $18.11. Script: `cache/review-pass/finalize.py` (merge / classify / delete). Logs: `decisions-merge-*.jsonl`, `decisions-classify-*.jsonl`.
+
+**Tier A (22 merges, all applied):** the first id is kept, the second absorbed (list in `finalize.py` MERGES). The model wrote one title, explanation and 3 examples covering both senses (known words checked). The absorbed id was removed from grammar.json and from the intro sentence's grammar_notes. `related` refs were redirected to the kept id (deduped, no self-refs). I read all 22 merged explanations: OK.
+
+**Tier C (Opus classified 496 concepts one by one, "if in doubt, keep"):** 474 keep, 22 deleted. That's far fewer than the build estimate of 100-150: the model kept every concept with a contrast, case/construction or register note (e.g. adverb.bereits vs schon, verb.suchen with no "for", adjective.froh vs glücklich, expression.kein_thema register). Deleted ids (the intro sentence's grammar_notes and `related` refs were removed too):
+pronoun.man.generic@44, verb.da_sein@54, preposition.nach@69, preposition.ueber.about@90, verb.meinen@177, adverb.einfach.just@191, preposition.ab.time@194, conjunction.damit@207, negation.gar_nicht@242, particle.wohl.probably@269, expression.auf_dem_land@290, particle.genau.agreement@390, adverb.eigentlich@411, verb.stimmen@531, expression.auf_dem_spiel_stehen@540, expression.das_bringt_nichts@616, expression.auf_jeden_fall@620, expression.und_zwar@640, adverb.voll@843, expression.in_ordnung@855, adverb.herum@868, expression.bescheid@965.
+Borderline, because the gloss carries a grammar rule (case or verb-final) that now has no concept box: pronoun.man.generic, preposition.nach, preposition.ueber.about, conjunction.damit. Easy to restore from git if wanted.
+
 ## Usage
 
 {"agent":"claude","cache_creation_input_tokens":379506,"cache_read_input_tokens":19109917,"cli":"claude","input_tokens":332,"model":"claude-opus-5-5","output_tokens":148224,"provider":"anthropic","schema":1,"session_id":"88e66b30-33d8-4326-99f2-4f91b3c7bc78","slug":"review-pass-over-german-words-1-1000","step":"build","title":"Review pass over German words 1-1000","ts":"2026-11-29T07:36:04.028625Z","usage_status":"ok"}

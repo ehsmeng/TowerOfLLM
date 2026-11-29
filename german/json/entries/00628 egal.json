@@ -68,9 +68,7 @@
         {
           "text": "Egal, was du machst, ich bin für dich da.",
           "en": "No matter what you do, I'm there for you.",
-          "grammar_notes": [
-            "expression.egal_no_matter"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Egal, wo du bist, ich denke an dich.",

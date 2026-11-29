@@ -43,9 +43,7 @@
         {
           "text": "Was meinen Sie?",
           "en": "What do you think?",
-          "grammar_notes": [
-            "verb.meinen"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Wie meinen Sie das?",

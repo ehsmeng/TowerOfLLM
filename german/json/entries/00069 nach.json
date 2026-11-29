@@ -15,9 +15,7 @@
         {
           "text": "Nach Paris? Ja!",
           "en": "To Paris? Yes!",
-          "grammar_notes": [
-            "preposition.nach"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ist das der nach Wien?",

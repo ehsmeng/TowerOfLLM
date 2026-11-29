@@ -69,9 +69,7 @@
         {
           "text": "Ich danke dir.",
           "en": "Thank you.",
-          "grammar_notes": [
-            "verb.danken.dative"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Ich danke Ihnen für Ihre Hilfe.",

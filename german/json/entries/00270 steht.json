@@ -83,9 +83,7 @@
         {
           "text": "Das steht dir gut.",
           "en": "That suits you.",
-          "grammar_notes": [
-            "verb.stehen.suits"
-          ]
+          "grammar_notes": []
         },
         {
           "text": "Das steht Ihnen sehr gut.",
