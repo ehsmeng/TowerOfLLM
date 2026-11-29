@@ -48,8 +48,26 @@
           "grammar_notes": []
         },
         {
+          "text": "Die Kinder gehen hinter das Auto.",
+          "en": "The children go behind the car.",
+          "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "behind (in the past; supporting someone)",
+      "base": "hinter",
+      "pos": "ADP",
+      "morph": "with dative",
+      "sentences": [
+        {
           "text": "Das liegt jetzt hinter uns.",
           "en": "That's behind us now.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Die Schule liegt schon lange hinter mir.",
+          "en": "School has been behind me for a long time.",
           "grammar_notes": []
         },
         {
@@ -57,6 +75,11 @@
           "en": "The whole family is behind you.",
           "grammar_notes": [],
           "notes": "hinter jemandem stehen = to support someone (also literal)."
+        },
+        {
+          "text": "Mein Vater steht immer hinter mir.",
+          "en": "My father always backs me up.",
+          "grammar_notes": []
         }
       ]
     }

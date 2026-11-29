@@ -49,9 +49,8 @@
         },
         {
           "text": "Der Lehrer ließ uns früher gehen.",
-          "en": "The teacher let us go earlier.",
-          "grammar_notes": [],
-          "review": "'let us go earlier' is awkward and misleading; 'früher gehen' here means leaving before the usual time. Suggested fix: 'The teacher let us leave early.'"
+          "en": "The teacher let us leave early.",
+          "grammar_notes": []
         },
         {
           "text": "Mark ließ nichts von sich hören.",

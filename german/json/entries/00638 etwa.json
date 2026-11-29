@@ -4,7 +4,7 @@
   "order": 638,
   "form": "etwa",
   "base": "etwa",
-  "translation": "about, approximately; (in questions) by any chance",
+  "translation": "about, approximately; (in questions) surely not, don't tell me",
   "meanings": [
     {
       "gloss": "about, approximately",
@@ -44,7 +44,7 @@
       ]
     },
     {
-      "gloss": "(in questions) by any chance, surely not (surprise or suspicion)",
+      "gloss": "(in questions) surely not, don't tell me (surprise or suspicion)",
       "base": "etwa",
       "pos": "PART",
       "sentences": [
@@ -72,9 +72,8 @@
         },
         {
           "text": "Ist das etwa dein Auto?",
-          "en": "Is that your car, by any chance?",
-          "grammar_notes": [],
-          "review": "Etwa here signals surprise or suspicion, not a neutral polite 'by any chance' (that would be 'zufällig' or 'vielleicht'), so the translation misses the nuance; suggest 'Don't tell me that's your car?' The 'by any chance' wording in the gloss should be reconsidered for the same reason."
+          "en": "Don't tell me that's your car!",
+          "grammar_notes": []
         },
         {
           "text": "Du willst doch nicht etwa allein fahren?",

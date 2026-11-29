@@ -89,6 +89,16 @@
           "text": "Das wird ihn schwer treffen.",
           "en": "That will hit him hard.",
           "grammar_notes": []
+        },
+        {
+          "text": "Der Tod seiner Mutter wird ihn sehr treffen.",
+          "en": "His mother's death will hit him very hard.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Ich wollte dich damit nicht treffen.",
+          "en": "I didn't mean to hurt you with that.",
+          "grammar_notes": []
         }
       ]
     }

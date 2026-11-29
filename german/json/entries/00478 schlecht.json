@@ -62,6 +62,11 @@
           "text": "Das hast du nicht schlecht gemacht.",
           "en": "You didn't do that badly.",
           "grammar_notes": []
+        },
+        {
+          "text": "Es geht mir schlecht.",
+          "en": "I'm not doing well.",
+          "grammar_notes": []
         }
       ]
     },
@@ -86,12 +91,6 @@
           "text": "Nach dem Essen war mir schlecht.",
           "en": "I felt sick after the meal.",
           "grammar_notes": []
-        },
-        {
-          "text": "Es geht mir schlecht.",
-          "en": "I'm not doing well.",
-          "grammar_notes": [],
-          "review": "'Es geht mir schlecht' is a general wellbeing expression, not the 'mir ist schlecht' (nauseous) construction this meaning is about, and the grammar note itself contrasts the two; consider moving it to the 'badly' meaning or replacing it with e.g. 'Mir war gestern schlecht.'"
         },
         {
           "text": "Ihm ist schlecht.",

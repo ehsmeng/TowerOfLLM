@@ -15,8 +15,7 @@
         {
           "text": "Du hast kein Recht, das zu sagen.",
           "en": "You have no right to say that.",
-          "grammar_notes": [],
-          "review": "The first sentence already shows the 'Recht, … zu + infinitive' pattern that noun.recht_auf explains, but the note is only attached to sentence 1; move the note to sentence 0 or reorder so 'Jeder Mensch hat das Recht auf Leben' comes first."
+          "grammar_notes": []
         },
         {
           "text": "Jeder Mensch hat das Recht auf Leben.",

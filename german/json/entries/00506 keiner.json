@@ -8,7 +8,7 @@
   "meanings": [
     {
       "gloss": "nobody, no one",
-      "base": "keiner",
+      "base": "kein",
       "pos": "PRON",
       "morph": "nominative singular masculine",
       "sentences": [
@@ -44,12 +44,11 @@
           "en": "Nobody knows him.",
           "grammar_notes": []
         }
-      ],
-      "notes": "REVIEW warning: The pronoun meanings give base 'keiner' while the entry base is 'kein'. The usual lemma is 'kein'; make the bases consistent."
+      ]
     },
     {
       "gloss": "none (of), not one",
-      "base": "keiner",
+      "base": "kein",
       "pos": "PRON",
       "morph": "nominative singular masculine",
       "sentences": [

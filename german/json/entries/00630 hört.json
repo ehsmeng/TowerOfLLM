@@ -33,10 +33,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Er hört mir nie zu.",
-          "en": "He never listens to me.",
-          "grammar_notes": [],
-          "review": "'Er hört mir nie zu' uses the separable verb zuhören (+ dative), not plain hören, so it doesn't belong under base 'hören' with gloss 'hears, listens'; move it to its own zuhören meaning or replace it with a plain hören sentence such as 'Er hört nie Musik.'"
+          "text": "Er hört mich nicht.",
+          "en": "He can't hear me.",
+          "grammar_notes": []
         }
       ]
     },
@@ -48,9 +47,8 @@
       "sentences": [
         {
           "text": "Hört das nie auf?",
-          "en": "Does it never stop?",
-          "grammar_notes": [],
-          "review": "'Does it never stop?' is unnatural English; suggest 'Will it never stop?' or 'Doesn't it ever stop?'."
+          "en": "Will it never stop?",
+          "grammar_notes": []
         },
         {
           "text": "Er hört einfach nicht auf.",

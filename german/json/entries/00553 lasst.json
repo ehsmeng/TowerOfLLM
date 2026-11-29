@@ -44,9 +44,8 @@
         },
         {
           "text": "Lasst mich doch mal sprechen!",
-          "en": "Let me speak for once!",
-          "grammar_notes": [],
-          "review": "'doch mal' here is impatient, not 'for once'; 'for once' suggests a rarity the German doesn't express. Suggested fix: 'Just let me speak!'"
+          "en": "Just let me speak!",
+          "grammar_notes": []
         }
       ]
     },

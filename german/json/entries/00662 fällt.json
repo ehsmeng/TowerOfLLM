@@ -30,7 +30,7 @@
       ]
     },
     {
-      "gloss": "schwer / leicht fallen: is hard / easy (for someone)",
+      "gloss": "schwerfallen / leichtfallen: is hard / easy (for someone)",
       "base": "fallen",
       "pos": "VERB",
       "morph": "present, 3rd person singular",
@@ -62,8 +62,7 @@
           "en": "The work doesn't come easily to him.",
           "grammar_notes": []
         }
-      ],
-      "notes": "REVIEW warning: Under current spelling rules the verbs are written as one word, schwerfallen / leichtfallen, so 'schwer / leicht fallen' in the gloss is outdated. Suggested gloss: 'schwerfallen / leichtfallen: is hard / easy (for someone)'. The base could also be schwerfallen, to match how einfallen and ausfallen are handled."
+      ]
     },
     {
       "gloss": "einfallen: occurs to (someone), comes to mind",

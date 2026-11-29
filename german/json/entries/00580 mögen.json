@@ -60,7 +60,7 @@
       ]
     },
     {
-      "gloss": "may (possibility)",
+      "gloss": "may (formal concession: 'may well', 'granted')",
       "base": "mögen",
       "pos": "AUX",
       "morph": "present, 1st/3rd person plural",
@@ -68,8 +68,17 @@
         {
           "text": "Sie mögen recht haben, aber ich glaube das nicht.",
           "en": "You may be right, but I don't believe it.",
-          "grammar_notes": [],
-          "review": "Epistemic 'mögen' (= may) is formal or literary and quite different from 'like', yet this first and only example has no grammar note; consider adding a short note saying it is a formal concession ('Sie mögen recht haben, aber…') and that everyday speech would use 'Sie haben vielleicht recht'."
+          "grammar_notes": []
+        },
+        {
+          "text": "Sie mögen viel Geld haben, aber glücklich sind sie nicht.",
+          "en": "They may have a lot of money, but they aren't happy.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Die anderen mögen das anders sehen, aber ich bin mir sicher.",
+          "en": "The others may see it differently, but I'm sure.",
+          "grammar_notes": []
         }
       ]
     }

@@ -55,13 +55,40 @@
           "grammar_notes": []
         },
         {
-          "text": "Außer Peter hat es niemand gesehen.",
-          "en": "Nobody saw it except Peter.",
+          "text": "Außer Hans hat es niemand gesehen.",
+          "en": "Nobody saw it except Hans.",
           "grammar_notes": []
         },
         {
           "text": "Ich habe nichts außer diesem Buch.",
           "en": "I have nothing but this book.",
+          "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "except when, except that (außer wenn / außer dass)",
+      "base": "außer",
+      "pos": "CCONJ",
+      "sentences": [
+        {
+          "text": "Ich gehe jeden Tag zur Schule, außer wenn ich krank bin.",
+          "en": "I go to school every day, except when I'm sick.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Wir essen immer im Garten, außer wenn es kalt ist.",
+          "en": "We always eat in the garden, except when it's cold.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Das Zimmer ist gut, außer dass es kein Fenster hat.",
+          "en": "The room is fine, except that it has no window.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Ich weiß nichts über ihn, außer dass er in Berlin lebt.",
+          "en": "I know nothing about him, except that he lives in Berlin.",
           "grammar_notes": []
         }
       ]

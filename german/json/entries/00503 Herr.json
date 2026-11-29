@@ -13,21 +13,20 @@
       "morph": "masculine, singular, nominative",
       "sentences": [
         {
-          "text": "Guten Tag, Herr Paul!",
-          "en": "Hello, Mr. Paul!",
+          "text": "Guten Tag, Herr Müller!",
+          "en": "Hello, Mr. Müller!",
           "grammar_notes": [
             "address.herr"
-          ],
-          "review": "'Paul' is overwhelmingly a first name in German, so 'Herr Paul' reads like Herr + first name, which is wrong usage and contradicts the note's 'before a surname'. Use a clear surname, e.g. 'Herr Müller' or 'Herr Schmidt', across the Herr sentences."
+          ]
         },
         {
-          "text": "Herr Paul ist unser Lehrer.",
-          "en": "Mr. Paul is our teacher.",
+          "text": "Herr Müller ist unser Lehrer.",
+          "en": "Mr. Müller is our teacher.",
           "grammar_notes": []
         },
         {
-          "text": "Wie geht es Ihnen, Herr Paul?",
-          "en": "How are you, Mr. Paul?",
+          "text": "Wie geht es Ihnen, Herr Müller?",
+          "en": "How are you, Mr. Müller?",
           "grammar_notes": []
         }
       ]

@@ -61,10 +61,14 @@
           "grammar_notes": []
         },
         {
-          "text": "Neben der Arbeit hat er keine Zeit für seine Familie.",
-          "en": "Alongside his work he has no time for his family.",
-          "grammar_notes": [],
-          "review": "'Neben der Arbeit hat er keine Zeit für seine Familie' reads oddly, because 'neben' means 'in addition to' and so clashes with 'no time', and the English 'Alongside his work he has no time' is awkward. Suggested fix: 'Neben der Arbeit hat er kaum Zeit für seine Familie' with the English 'Besides work, he has hardly any time for his family', or a clearer 'besides' example."
+          "text": "Neben dem Hund hat sie auch eine Katze.",
+          "en": "Besides the dog, she also has a cat.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Neben der Arbeit will er noch Englisch lernen.",
+          "en": "Alongside his job, he also wants to learn English.",
+          "grammar_notes": []
         }
       ]
     }

@@ -108,6 +108,16 @@
           "text": "Kinder unter sechs Jahren fahren frei.",
           "en": "Children under six travel free.",
           "grammar_notes": []
+        },
+        {
+          "text": "Kaffee und Tee sind hier frei.",
+          "en": "Coffee and tea are free here.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Im Bus fahren Kinder bis sechs Jahre frei.",
+          "en": "On the bus, children up to six ride free.",
+          "grammar_notes": []
         }
       ]
     }

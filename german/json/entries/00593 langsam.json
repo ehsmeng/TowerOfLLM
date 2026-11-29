@@ -42,12 +42,6 @@
           "grammar_notes": []
         },
         {
-          "text": "Kannst du bitte langsam sprechen?",
-          "en": "Can you please speak slowly?",
-          "grammar_notes": [],
-          "review": "Native speakers asking someone to slow down almost always use the comparative ('Kannst du bitte langsamer sprechen?'); plain 'langsam' sounds slightly off here, and the same applies to sentence 0 to a lesser degree."
-        },
-        {
           "text": "Ich kann nur langsam lesen.",
           "en": "I can only read slowly.",
           "grammar_notes": []
@@ -76,9 +70,8 @@
         },
         {
           "text": "Langsam habe ich genug.",
-          "en": "I'm starting to have had enough.",
-          "grammar_notes": [],
-          "review": "The English 'I'm starting to have had enough' is awkward; a more natural rendering is 'I've just about had enough' or 'I'm getting fed up.'"
+          "en": "I've just about had enough.",
+          "grammar_notes": []
         },
         {
           "text": "Es wird langsam kalt.",

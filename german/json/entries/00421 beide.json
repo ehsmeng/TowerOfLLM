@@ -15,8 +15,7 @@
         {
           "text": "Beide Kinder sind in der Schule.",
           "en": "Both children are at school.",
-          "grammar_notes": [],
-          "review": "This is the first sentence showing beide, but the 'pronoun.beide' note only appears later on 'Beide sind hier.' The concept explanation also covers 'beide + plural noun', so consider moving the note to this sentence."
+          "grammar_notes": []
         },
         {
           "text": "Beide Mädchen spielen auf der Straße.",

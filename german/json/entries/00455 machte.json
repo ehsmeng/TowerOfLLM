@@ -41,18 +41,42 @@
           "text": "Früher machte mein Vater jeden Morgen Kaffee.",
           "en": "My father used to make coffee every morning.",
           "grammar_notes": []
-        },
+        }
+      ]
+    },
+    {
+      "gloss": "closed (with separable 'zu')",
+      "base": "zumachen",
+      "pos": "VERB",
+      "morph": "simple past, 1st/3rd person singular",
+      "sentences": [
         {
           "text": "Sie machte die Tür zu.",
           "en": "She closed the door.",
-          "grammar_notes": [],
-          "review": "'Sie machte die Tür zu' shows the separable verb zumachen ('close'), not machen in the sense 'made, did'; list it under its own meaning with base 'zumachen', as entry 451 does for mitnehmen, or replace it."
+          "grammar_notes": []
         },
+        {
+          "text": "Er machte die Augen zu.",
+          "en": "He closed his eyes.",
+          "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "opened (with separable 'auf')",
+      "base": "aufmachen",
+      "pos": "VERB",
+      "morph": "simple past, 1st/3rd person singular",
+      "sentences": [
         {
           "text": "Ich machte das Fenster auf.",
           "en": "I opened the window.",
-          "grammar_notes": [],
-          "review": "'Ich machte das Fenster auf' shows the separable verb aufmachen ('open'), not 'made, did'; give it its own meaning with base 'aufmachen', or replace it."
+          "grammar_notes": []
+        },
+        {
+          "text": "Marie machte die Tür auf.",
+          "en": "Marie opened the door.",
+          "grammar_notes": []
         }
       ]
     }

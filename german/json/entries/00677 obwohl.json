@@ -39,10 +39,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Er hat das Auto gekauft, obwohl er kein Geld hat.",
-          "en": "He bought the car even though he has no money.",
-          "grammar_notes": [],
-          "review": "The tense mix (hat gekauft ... hat) sounds a little off; 'obwohl er kein Geld hatte' is more natural for a past purchase. Suggest 'Er hat das Auto gekauft, obwohl er kein Geld hatte.'"
+          "text": "Er hat das Auto gekauft, obwohl er kein Geld hatte.",
+          "en": "He bought the car even though he had no money.",
+          "grammar_notes": []
         },
         {
           "text": "Obwohl sie reich ist, ist sie nicht glücklich.",

@@ -51,9 +51,8 @@
         },
         {
           "text": "Kennt ihr euch?",
-          "en": "Do you two know each other?",
-          "grammar_notes": [],
-          "review": "'ihr' can address any group, not only two people, so 'Do you two know each other?' over-narrows it. Suggested fix: 'Do you know each other?' or 'Do you guys know each other?'"
+          "en": "Do you guys know each other?",
+          "grammar_notes": []
         },
         {
           "text": "Kennt ihr Ken?",

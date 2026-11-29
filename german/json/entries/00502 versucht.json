@@ -94,9 +94,8 @@
         },
         {
           "text": "Versucht es doch mal!",
-          "en": "Go on, give it a try!",
-          "grammar_notes": [],
-          "review": "'Versucht es doch mal!' is a plural imperative (addressing several people), but the translation hides this; suggest 'Go on, give it a try, you guys!'."
+          "en": "Go on, give it a try, you guys!",
+          "grammar_notes": []
         }
       ]
     }

@@ -68,8 +68,7 @@
         {
           "text": "Ich brauche heute nicht zu arbeiten.",
           "en": "I don't need to work today.",
-          "grammar_notes": [],
-          "review": "This sentence appears to show 'nicht brauchen + zu + infinitive' (= don't have to) for the first time, but it has no grammar note. Unless the concept was introduced earlier, attach a note (e.g. 'verb.brauchen_zu') explaining that it replaces negated 'müssen'."
+          "grammar_notes": []
         },
         {
           "text": "Ich brauche das nicht zu wissen.",

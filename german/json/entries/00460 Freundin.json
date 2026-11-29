@@ -30,10 +30,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Meine Freundin Lisa lebt in Wien.",
-          "en": "My friend Lisa lives in Vienna.",
-          "grammar_notes": [],
-          "review": "'Meine Freundin Lisa' is ambiguous and is often heard as 'my girlfriend', especially from a male speaker, so it is a poor example of the plain 'friend' meaning; use 'Eine Freundin von mir, Lisa, ...' or add a note on the ambiguity."
+          "text": "Eine Freundin von mir lebt in Wien.",
+          "en": "A friend of mine lives in Vienna.",
+          "grammar_notes": []
         },
         {
           "text": "Sie war bei einer Freundin.",

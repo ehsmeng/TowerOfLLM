@@ -64,6 +64,16 @@
           "text": "Sie spricht Englisch, Französisch und so weiter.",
           "en": "She speaks English, French and so on.",
           "grammar_notes": []
+        },
+        {
+          "text": "Wir müssen noch Kaffee, Wasser und so weiter kaufen.",
+          "en": "We still have to buy coffee, water and so on.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Er spricht immer über seine Arbeit, sein Auto und so weiter.",
+          "en": "He always talks about his work, his car and so on.",
+          "grammar_notes": []
         }
       ]
     },
@@ -74,15 +84,19 @@
       "morph": "comparative",
       "sentences": [
         {
-          "text": "Berlin ist weiter, als ich dachte.",
-          "en": "Berlin is farther than I thought.",
+          "text": "Berlin ist weiter weg, als ich dachte.",
+          "en": "Berlin is farther away than I thought.",
           "grammar_notes": []
         },
         {
-          "text": "Von hier ist Rom weiter als Wien.",
-          "en": "From here, Rome is farther than Vienna.",
-          "grammar_notes": [],
-          "review": "'Von hier ist Rom weiter als Wien' sounds clipped; natives would say 'Von hier aus ist Rom weiter weg als Wien' or 'Von hier ist es nach Rom weiter als nach Wien'. Sentence 0 ('Berlin ist weiter, als ich dachte') would also be more natural with 'weiter weg'."
+          "text": "Von hier ist es nach Rom weiter als nach Wien.",
+          "en": "From here, it's farther to Rome than to Vienna.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Mein Weg zur Schule ist weiter als deiner.",
+          "en": "My way to school is longer than yours.",
+          "grammar_notes": []
         }
       ]
     }

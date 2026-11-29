@@ -14,11 +14,10 @@
       "sentences": [
         {
           "text": "Wem gehört das Buch?",
-          "en": "Whose book is this?",
+          "en": "Who does the book belong to?",
           "grammar_notes": [
             "question.wem"
-          ],
-          "review": "'Whose book is this?' hides the dative + gehören structure the sentence is meant to teach and turns 'das Buch' into 'this'; suggest 'Who does the book belong to? / Whose is the book?' (the same applies to the concept example)."
+          ]
         },
         {
           "text": "Mit wem hast du gesprochen?",

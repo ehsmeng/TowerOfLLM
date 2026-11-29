@@ -19,9 +19,8 @@
         },
         {
           "text": "Was denken die Leute?",
-          "en": "What will people think?",
-          "grammar_notes": [],
-          "review": "'Was denken die Leute?' is present tense, but the translation uses the future; for a learner, 'What do people think?' is the closer translation (or use 'Was werden die Leute denken?' for the future)."
+          "en": "What do people think?",
+          "grammar_notes": []
         },
         {
           "text": "Was denken die anderen über mich?",
@@ -73,9 +72,8 @@
         },
         {
           "text": "Daran darf man gar nicht denken.",
-          "en": "Don't even think about it.",
-          "grammar_notes": [],
-          "review": "'Daran darf man gar nicht denken' means 'It doesn't bear thinking about' / 'One mustn't even think about it'; the English 'Don't even think about it' is a warning not to do something and gives the wrong meaning. Suggested fix: 'It doesn't bear thinking about.'"
+          "en": "It doesn't bear thinking about.",
+          "grammar_notes": []
         },
         {
           "text": "Sie denken nur an Geld.",
