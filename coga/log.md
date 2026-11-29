@@ -119,3 +119,4 @@
 2026-11-29 08:42 [review-pass-over-german-words-1-1000] [agent:ehsmeng] advanced to step 3 (finalize) → assigned to claude — Review done: Tier A merges yes, B no, C delete gloss-only concepts
 2026-11-29 08:43 [review-pass-over-german-words-1-1000] [human:ehsmeng] launched in interactive mode (assignee=claude, agent=claude)
 2026-11-29 08:51 [review-pass-over-german-words-1-1000] [human:ehsmeng] task done
+2026-11-29 08:52 [bootstrap/orient] [human:ehsmeng] launched in interactive mode (assignee=claude, agent=claude)
