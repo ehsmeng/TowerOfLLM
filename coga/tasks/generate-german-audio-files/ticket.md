@@ -1,12 +1,21 @@
 ---
 title: Generate German audio files
-status: draft
+status: active
 owner: ehsmeng
 agent: claude
-contexts: []
-skills: []
-workflow: build/agent-then-review
-secrets: null
+workflow:
+  name: build/agent-then-review
+  steps:
+  - name: build
+    skills: []
+    assignee: agent
+  - name: review
+    skills: []
+    assignee: owner
+  - name: finalize
+    skills: []
+    assignee: agent
+step: 1 (build)
 ---
 
 ## Description
