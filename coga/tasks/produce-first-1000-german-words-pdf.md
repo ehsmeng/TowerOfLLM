@@ -1,7 +1,7 @@
 ---
 slug: produce-first-1000-german-words-pdf
 title: Produce first 1000 german words PDF
-status: draft
+status: active
 autonomy: interactive
 owner: ehsmeng
 human: ehsmeng
@@ -9,9 +9,16 @@ agent: claude
 assignee: ehsmeng
 contexts: []
 skills: []
-workflow: direct/body
+workflow:
+  name: direct/body
+  steps:
+  - name: execute
+    skills:
+    - direct/body
+    assignee: agent
 secrets: null
 script: null
+step: 1 (execute)
 ---
 
 ## Description

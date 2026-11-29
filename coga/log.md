@@ -120,3 +120,4 @@
 2026-11-29 08:43 [review-pass-over-german-words-1-1000] [human:ehsmeng] launched in interactive mode (assignee=claude, agent=claude)
 2026-11-29 08:51 [review-pass-over-german-words-1-1000] [human:ehsmeng] task done
 2026-11-29 08:52 [bootstrap/orient] [human:ehsmeng] launched in interactive mode (assignee=claude, agent=claude)
+2026-11-29 08:56 [produce-first-1000-german-words-pdf] [human:ehsmeng] activated (draft → active)
