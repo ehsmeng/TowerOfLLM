@@ -6,7 +6,7 @@ autonomy: interactive
 owner: ehsmeng
 human: ehsmeng
 agent: claude
-assignee: claude
+assignee: ehsmeng
 contexts: []
 skills: []
 workflow:
@@ -24,7 +24,7 @@ workflow:
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 script: null
-step: 1 (build)
+step: 2 (review)
 ---
 
 ## Description
@@ -105,3 +105,42 @@ Depends on: generate-german-content-for-words-401-700, generate-german-content-f
 - Moving or adding sentences in early entries must still use only words known at that rank. Adding beim Essen at 238 is only possible if Essen comes before 238.
 - `produce-first-1000-german-words-pdf` depends only on 701-1000, not on this ticket. Decide whether the PDF should wait for this pass.
 - Rejected comments are noted on the blackboard but disappear from the data. Should there be an audit trail in `notes`?
+
+## Build (2026-11-29) — done, committed
+
+**End state:** checker 0 problems (1..1000), schema 0 errors. 0 `review` keys and 0 `REVIEW` flags left (entries and grammar.json): nothing kept printed. All 540 concepts have 3 examples. Per-entry limits respected. Commits: 8f3fb80 (1-100), d949574 (101-400), 8f3a606 (401-700), ce765bf (701-1000), ac15a4d (grammar.json).
+
+**API cost: $14.49** (Opus 5.5): pilot $0.92, comments $6.11 + redo $0.29, audit $5.14, concepts $2.03.
+
+**How:** `cache/review-pass/review_pass.py` (gitignored, reuses `tools.generate.Generator`). Per entry/concept, the model returns decisions + the revised object. The code checks: known-words (checker `Vocabulary`), `validate_entry`, every grammar_notes id kept exactly once in its entry, no empty meaning, decisions cover every comment. On failure it retries up to 2x. Full decision logs: `cache/review-pass/decisions-*.jsonl`.
+
+**Recount at start:** 169 sentence review (16/59/38/56), 13 grammar-example review, 40 REVIEW in grammar.json (not 41), 24 in entries, 13 thin concepts.
+
+**Entry comments (193):** 166 resolve, 22 drop, 8 reject, 0 keep (after agent audit):
+- The 3 model "keeps" (51, 199, 410) asked for concepts that already exist earlier (du_dich_dir@52, possessive.standalone@31, brauchen.nicht_zu@330) -> rejected.
+- 8 "resolves" only added unprinted notes (19, 76, 170, 190, 351, 440, 580, 934) -> redone: 4 drop, 3 real fix, 1 reject.
+- Spot-checked ~25 resolves + all collateral diffs (6 entries; all comment-driven, plus 2 harmless name swaps).
+- Rejected (comment wrong): 24 so (morph for an uninflected word), 51 dir, 199 meiner, 410 brauche (concepts already exist), 372 Dinge (idiomatic), 421 beide (note belongs on pronoun use), 700 Recht (note on the right sentence), 707 verstanden (sich_verstehen@692 exists), 190 seiner (gloss/morph already say it).
+- Drops (meaning keeps other sentences): 19, 31, 50, 78, 114 (x2), 136, 170, 181, 238, 243, 287, 311, 440, 593, 655, 759, 775, 914, 934, 946, 990.
+- By hand: 520 "Es bleibt dabei" -> "We're sticking with that." 211/320 already in the right meanings.
+
+**Grammar (53 comments, 13 thin):** all 53 resolved (incl. the "Hab ich doch gesagt" error: the dropped word is "das", not "ich"). All 13 thin concepts backfilled to 3. By hand: gesundheit_sneeze example 3 was "health" -> "Gesundheit! Bist du krank?".
+
+**Thin-entry audit (100 entries: ADP/contractions + every meaning with <=1 sentence):** 93 changed, +193 net sentences, 31 new meanings (e.g. 238 beim: "beim Vater" (at someone's) + "beim Essen" (ahead); 63 im: seasons; 40 in: time; 41 mit: means; 572 außer wenn/dass). Many early ones are `ahead: true` (ahead total now 163).
+
+**For the human to judge:**
+1. noun.gender@106 examples all use *die Zeit*: it's the only noun known by 106. adjective.attributive@174 has only "lange Zeit" variants (only inflected adjective by 174). case.dative.masc_neut@61 shows only pronoun "dem" (no nouns by 61). Better fix: move these concepts' intro to a later sentence (finalize, if wanted).
+2. The audit added many `ahead` sentences in entries 1-100 (e.g. 6 sie "Ich mag sie."). OK, or prefer fewer?
+3. Rejects leave no trace in the data (only here + the JSONL). Fine?
+
+**Concept-merge proposal (nothing merged; 540 concepts, ~5.4 per 10 words):**
+- *Tier A, recommended: same word, same first_entry.* No explanation moves earlier, and one intro note is removed. 22 merges:
+  - verb.heissen.name+mean; halten_von+fuer; liegen.position+liegen_an; stehen.written+suits; es_geht.wellbeing+es_geht_um; modal.soll+soll_hearsay; haben.konjunktiv2+conditional.past.haette
+  - adverb.dabei+dabei.concessive; dafuer.compensation+expression.dafuer_sein
+  - expression.recht_haben+recht_sein; leid_tun+es_leid_sein; egal_sein+egal_no_matter; was_ist_los+los_sein; haette_gern+gern_haben
+  - question.welcher+pronoun.welche.some; preposition.ohne+infinitive.ohne_zu; statt+infinitive.statt_zu; waehrend+conjunction.waehrend
+  - adjective.lang_vs_lange+time.duration_lang; expression.danke_bitte+verb.danken.dative; verb.sich_entschuldigen+expression.entschuldigen_sie; noun.herz_herzen+expression.am_herzen_liegen
+  - Result: 540 -> 518.
+- *Not recommended (same entry, different things):* answer.doch / particle.doch.modal; denn.question / denn.because; werden.become / future.werden; damit conj. / da_compound; zwar_aber / und_zwar.
+- *Tier B, not recommended: families across entries* (kein+keinen 42/172, jemand+accusative, niemand+dative, ein_endings.er+es, noun.suffix.*, noun.plural.*, comparative+umlaut). A merged concept is explained at its earliest entry, before the later forms are taught, and its examples are limited to that early vocabulary.
+- *Tier C, needs a decision on the rule:* roughly 100-150 concepts are single-word or idiom glosses that repeat the entry gloss (adverb.bereits, adjective.froh, verb.suchen, expression.hunger_haben, expression.kein_thema...). Options: demote them (delete the concept; the gloss carries it) or keep. If approved, finalize classifies them one by one (API, ~$3).
