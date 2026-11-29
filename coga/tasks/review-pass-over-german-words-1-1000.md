@@ -30,6 +30,7 @@ Questions to work through:
 - **Concept grain:** ~6.5 new concepts per 10 words in 101-400. Too fine for the PDF?
 - **Wrong-meaning placements** (e.g. 136 "Habt ihr heute etwas vor?" under haben; 211 "Das gehört sich nicht." under belong; 320 "meine Liebe" under the greeting adjective).
 - **From 401-700** (review 2026-11-29): reviewer 3 errors + 59 warnings, 37 sentence `review` comments. One error is a wrong concept note in grammar.json (the dropped-"das" explanation for "Hab ich doch gesagt!"). Thin concept: `expression.nur_bahnhof` (<3 examples). 520 bleibt: "Es bleibt dabei" -> "That's settled, then" is loose (closer to "we're sticking with that").
+- **From 701-1000** (review 2026-11-29): reviewer 5 errors + 67 warnings, 56 sentence `review` comments. No new REVIEW notes in grammar.json. New thin concepts: `expression.gesundheit_sneeze`, `expression.um_jeden_preis` (<3 examples).
 - Keep the per-entry rules: <=10 sentences per meaning, <=20 per entry, known-words constraint (checker clean).
 
 Depends on: generate-german-content-for-words-401-700, generate-german-content-for-words-701-1000. Workflow not chosen yet.
