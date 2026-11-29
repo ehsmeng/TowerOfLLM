@@ -123,3 +123,4 @@
 2026-11-29 08:56 [produce-first-1000-german-words-pdf] [human:ehsmeng] activated (draft → active)
 2026-11-29 08:56 [produce-first-1000-german-words-pdf] [human:ehsmeng] task done — Full PDF rendered: 1,142 pages, 11.8 MB, 0 warnings
 2026-11-29 08:58 [select-tts-service] [human:ehsmeng] activated (draft → active)
+2026-11-29 13:33 [select-tts-service] [human:ehsmeng] task done — TTS: Chatterbox Multilingual, CPU, on a separate machine

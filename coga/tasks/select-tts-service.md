@@ -1,7 +1,7 @@
 ---
 slug: select-tts-service
 title: Select TTS service
-status: active
+status: done
 autonomy: interactive
 owner: ehsmeng
 human: ehsmeng
@@ -18,7 +18,6 @@ workflow:
     assignee: agent
 secrets: null
 script: null
-step: 1 (execute)
 ---
 
 ## Description
