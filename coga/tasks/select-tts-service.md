@@ -81,3 +81,8 @@ New script (scratchpad `verified.py`): one line at a time → Whisper `small` tr
 - Failures caught: hallucinated speech ("Laube, Meist. Datas ist tragisch…"), doubled sentences ("Ich glaube schon, ich glaube schon"), English tails ("…and section to bars"), and a 14.2 s "Ich glaube nicht." that Whisper read correctly but was mostly padding/noise (caught by the duration check only).
 - Lower temperature isn't reliably better (t=0.4 produced gibberish); retrying with a new seed matters as much.
 - Cost: ~2.1 tries per line → full course on CPU ≈ **3–4 weeks**. Not practical without a GPU.
+
+## v2 of #157 (agent, 2026-11-29)
+Human on v1: content correct, but "space battle" noise between DE and EN, uneven volume (missed the quiet final line), German sounds like an American speaking German.
+Changes: German voice = Chatterbox imitating a 6 s reference made with Piper `de_DE-thorsten-high` (dataset CC0; **but the Piper model was fine-tuned from the US "lessac" voice, whose licence may restrict commercial use** — fine as a prompt-only reference here, recheck if Piper itself is used); English keeps the default voice. Each clip trimmed to Whisper's word span (−0.08 s / +0.25 s, 20 ms fades), normalised to −20 dBFS RMS; pauses 0.5 s after DE, 0.9 s after EN.
+Result: tries per line [5, 1, 2, 1, 1, 1, 2]; file 12.4 s (was 20.6 s); a full re-transcription reads every line correctly, with clean silence between lines. The single word kept coming out doubled ("Glaube, Glaube") until try 5. Some English lines are very fast (e.g. "I think he's at home." ≈ 0.9 s) → listen for clipping.
