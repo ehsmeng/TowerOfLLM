@@ -54,9 +54,8 @@
         },
         {
           "text": "Das würde zu weit führen.",
-          "en": "That would be going too far.",
-          "grammar_notes": [],
-          "review": "'Das würde zu weit führen' means 'That would take us too far afield / go into too much detail', not 'That would be going too far' (which is 'Das geht zu weit'); fix the translation, e.g. 'That would take too long to go into.'"
+          "en": "That would take too long to go into.",
+          "grammar_notes": []
         }
       ]
     },

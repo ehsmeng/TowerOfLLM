@@ -7,7 +7,7 @@
   "translation": "listen! (du)",
   "meanings": [
     {
-      "gloss": "listen! (du command); hör zu: listen",
+      "gloss": "listen! (du command)",
       "base": "hören",
       "pos": "VERB",
       "morph": "imperative, 2nd person singular",
@@ -15,19 +15,6 @@
         {
           "text": "Hör mal, ich muss dir etwas sagen.",
           "en": "Listen, I have to tell you something.",
-          "grammar_notes": []
-        },
-        {
-          "text": "Hör mir gut zu!",
-          "en": "Listen to me carefully!",
-          "grammar_notes": [
-            "verb.zuhoeren"
-          ],
-          "review": "'Hör mir gut zu!' (and sentence 2, 'Hör zu, ...') use the separable verb zuhören, yet the meaning lists base 'hören'; consider a separate meaning with base 'zuhören', or at least adjust the base."
-        },
-        {
-          "text": "Hör zu, das ist wichtig.",
-          "en": "Listen, this is important.",
           "grammar_notes": []
         },
         {
@@ -43,6 +30,26 @@
         {
           "text": "Hör auf deine Mutter!",
           "en": "Listen to your mother!",
+          "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "hör zu: listen!",
+      "base": "zuhören",
+      "pos": "VERB",
+      "morph": "imperative, 2nd person singular, separable",
+      "sentences": [
+        {
+          "text": "Hör mir gut zu!",
+          "en": "Listen to me carefully!",
+          "grammar_notes": [
+            "verb.zuhoeren"
+          ]
+        },
+        {
+          "text": "Hör zu, das ist wichtig.",
+          "en": "Listen, this is important.",
           "grammar_notes": []
         }
       ]

@@ -47,9 +47,8 @@
         },
         {
           "text": "Wann wollt ihr in die neue Wohnung ziehen?",
-          "en": "When are you moving into the new apartment?",
-          "grammar_notes": [],
-          "review": "The translation drops the modal 'wollt' (want to); suggest 'When do you want to move into the new apartment?'"
+          "en": "When do you want to move into the new apartment?",
+          "grammar_notes": []
         },
         {
           "text": "Ich würde gern nach Rom ziehen.",

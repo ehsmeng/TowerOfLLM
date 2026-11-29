@@ -36,9 +36,8 @@
         },
         {
           "text": "Jede Person hat ein Recht auf Hilfe.",
-          "en": "Every person has a right to help.",
-          "grammar_notes": [],
-          "review": "The English 'a right to help' is ambiguous: it could mean a right to assist others, whereas 'Recht auf Hilfe' means a right to receive help; suggest 'Every person has a right to assistance' or 'a right to be helped'."
+          "en": "Every person has a right to assistance.",
+          "grammar_notes": []
         },
         {
           "text": "Sie ist die erste Person, die ich in Berlin getroffen habe.",

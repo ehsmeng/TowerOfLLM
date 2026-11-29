@@ -54,9 +54,8 @@
         },
         {
           "text": "Euer Sohn ist schon groß.",
-          "en": "Your son is already big.",
-          "grammar_notes": [],
-          "review": "'Your son is already big' is awkward English; 'schon groß' here means 'all grown up', so suggest 'Your son is all grown up already.'"
+          "en": "Your son is all grown up already.",
+          "grammar_notes": []
         },
         {
           "text": "Danke für euer Geschenk!",

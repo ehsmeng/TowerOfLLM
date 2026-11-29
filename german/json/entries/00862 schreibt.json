@@ -39,9 +39,8 @@
         },
         {
           "text": "Sie schreibt sehr schön.",
-          "en": "She has very nice handwriting.",
-          "grammar_notes": [],
-          "review": "'Sie schreibt sehr schön' can equally mean she writes beautifully (style); translating only as 'handwriting' hides that ambiguity. Suggest 'She writes beautifully / has very nice handwriting.'"
+          "en": "She writes beautifully.",
+          "grammar_notes": []
         },
         {
           "text": "Er schreibt nie zurück.",

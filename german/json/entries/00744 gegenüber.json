@@ -73,6 +73,39 @@
           "text": "Der Polizei gegenüber hat er nichts gesagt.",
           "en": "He didn't say anything to the police.",
           "grammar_notes": []
+        },
+        {
+          "text": "Ich habe ihr gegenüber kein Wort gesagt.",
+          "en": "I didn't say a word to her.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Meiner Mutter gegenüber würde ich das nie sagen.",
+          "en": "I would never say that to my mother.",
+          "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "compared to",
+      "base": "gegenüber",
+      "pos": "ADP",
+      "morph": "takes the dative",
+      "sentences": [
+        {
+          "text": "Gegenüber dem letzten Jahr haben wir jetzt mehr Arbeit.",
+          "en": "Compared to last year, we have more work now.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Gegenüber früher ist das heute sehr einfach.",
+          "en": "Compared to the past, that's very easy today.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Gegenüber seinem Bruder ist er ziemlich klein.",
+          "en": "Compared to his brother, he's quite small.",
+          "grammar_notes": []
         }
       ]
     }

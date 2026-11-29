@@ -91,10 +91,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Ihr könnt ruhig bleiben.",
-          "en": "You're welcome to stay.",
-          "grammar_notes": [],
-          "review": "'Ihr könnt ruhig bleiben' is ambiguous: it can also be read as 'You can stay calm', with ruhig meaning 'calm', so it does not clearly show the particle. Consider an unambiguous sentence such as 'Ihr könnt ruhig hier bleiben.'"
+          "text": "Ihr könnt ruhig länger bleiben.",
+          "en": "You're welcome to stay longer.",
+          "grammar_notes": []
         },
         {
           "text": "Das kannst du ruhig glauben.",

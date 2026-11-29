@@ -44,11 +44,10 @@
         },
         {
           "text": "Hier gibt es gutes Essen.",
-          "en": "The food here is good.",
+          "en": "There's good food here.",
           "grammar_notes": [
             "adjective.strong_endings"
-          ],
-          "review": "The translation 'The food here is good' hides the 'es gibt' structure and the adjective-before-noun pattern that the grammar note is about; 'There's good food here' would map more clearly (same for the concept example)."
+          ]
         },
         {
           "text": "Er spricht gutes Deutsch.",

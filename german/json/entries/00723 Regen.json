@@ -59,9 +59,8 @@
         },
         {
           "text": "Was für ein Regen!",
-          "en": "What rain!",
-          "grammar_notes": [],
-          "review": "'What rain!' is unnatural English and does not convey the exclamation; suggest 'What a downpour!' or 'Such rain!'"
+          "en": "What a downpour!",
+          "grammar_notes": []
         }
       ]
     }

@@ -29,6 +29,28 @@
       ]
     },
     {
+      "gloss": "firm, solid; fixed (not changing)",
+      "base": "fest",
+      "pos": "ADJ",
+      "sentences": [
+        {
+          "text": "Der Preis ist fest, da kann man nichts machen.",
+          "en": "The price is fixed; there's nothing you can do about it.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Hier ist der Boden wieder fest.",
+          "en": "The ground is firm again here.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Der Schnee ist ganz fest.",
+          "en": "The snow is packed really hard.",
+          "grammar_notes": []
+        }
+      ]
+    },
+    {
       "gloss": "(separable particle) festhalten 'hold tight', feststehen 'be settled', festsitzen 'be stuck'",
       "base": "fest",
       "pos": "ADP",

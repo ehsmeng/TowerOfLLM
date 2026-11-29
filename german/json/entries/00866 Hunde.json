@@ -54,9 +54,8 @@
         },
         {
           "text": "Hunde sind die besten Freunde des Menschen.",
-          "en": "Dogs are man's best friends.",
-          "grammar_notes": [],
-          "review": "The saying is singular in both languages ('Der Hund ist der beste Freund des Menschen' / 'man's best friend'); the plural version and 'man's best friends' sound unidiomatic."
+          "en": "Dogs are man's best friend.",
+          "grammar_notes": []
         }
       ]
     }

@@ -35,15 +35,8 @@
         },
         {
           "text": "Ich würde eher sagen, er hat Angst.",
-          "en": "I'd rather say he's afraid.",
-          "grammar_notes": [],
-          "review": "'I'd rather say he's afraid' sounds like a preference about speaking in English; the German means 'I'd say it's more that he's afraid', which the learner needs to see. Suggest that translation."
-        },
-        {
-          "text": "Er spricht eher Englisch als Deutsch.",
-          "en": "He speaks English more than German.",
-          "grammar_notes": [],
-          "review": "'Er spricht eher Englisch als Deutsch' is a bit odd out of context; a native speaker would more likely say 'Er spricht lieber/besser Englisch als Deutsch'. The translation 'more than' also blurs whether this is about frequency or preference."
+          "en": "I'd say it's more that he's afraid.",
+          "grammar_notes": []
         },
         {
           "text": "Das ist eher ein Problem für dich.",

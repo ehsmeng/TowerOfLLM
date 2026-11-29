@@ -59,9 +59,8 @@
         },
         {
           "text": "Damit ist noch nichts gewonnen.",
-          "en": "That doesn't get us anywhere yet.",
-          "grammar_notes": [],
-          "review": "This is the only sentence that shows the 'gained' sense, but the free translation 'That doesn't get us anywhere yet' hides it; a closer translation would be 'Nothing has been gained by that yet.'"
+          "en": "Nothing has been gained by that yet.",
+          "grammar_notes": []
         }
       ]
     }

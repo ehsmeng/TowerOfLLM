@@ -55,10 +55,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Sie liebt ihn sogar nach all den Jahren.",
-          "en": "She loves him even after all these years.",
-          "grammar_notes": [],
-          "review": "'sogar nach all den Jahren' is a little odd for continuing love; 'Sie liebt ihn auch nach all den Jahren noch' or 'selbst nach all den Jahren' is more natural."
+          "text": "Sie liebt ihn auch nach all den Jahren noch.",
+          "en": "She still loves him, even after all these years.",
+          "grammar_notes": []
         }
       ]
     }

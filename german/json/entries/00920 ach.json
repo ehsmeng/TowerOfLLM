@@ -71,10 +71,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Ach, lass mal, ich mache das.",
-          "en": "Oh, leave it, I'll do it.",
-          "grammar_notes": [],
-          "review": "'Ach, lass mal, ich mache das.' uses neither 'ach was' nor 'ach komm' and does not mean 'nonsense / come on'; it belongs under the general 'oh' meaning."
+          "text": "Ach was, lass mal, ich mache das.",
+          "en": "Nah, don't bother, I'll do it.",
+          "grammar_notes": []
         }
       ]
     }

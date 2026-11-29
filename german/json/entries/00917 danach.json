@@ -67,12 +67,6 @@
           "text": "Wir müssen danach suchen.",
           "en": "We have to look for it.",
           "grammar_notes": []
-        },
-        {
-          "text": "Es sieht danach aus.",
-          "en": "It looks that way.",
-          "grammar_notes": [],
-          "review": "'Es sieht danach aus' ('it looks that way / looks like it') does not fit the gloss 'for it, about it'; move it to its own meaning or replace it."
         }
       ]
     },
@@ -96,6 +90,28 @@
         {
           "text": "Mir ist jetzt gar nicht danach.",
           "en": "I really don't feel like it right now.",
+          "grammar_notes": []
+        }
+      ]
+    },
+    {
+      "gloss": "danach aussehen: look like it, look that way",
+      "base": "danach",
+      "pos": "ADV",
+      "sentences": [
+        {
+          "text": "Es sieht danach aus.",
+          "en": "It looks that way.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Sie ist sehr reich, aber sie sieht nicht danach aus.",
+          "en": "She's very rich, but she doesn't look it.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Es sieht ganz danach aus, als ob er heute nicht mehr kommt.",
+          "en": "It really looks like he's not coming today after all.",
           "grammar_notes": []
         }
       ]

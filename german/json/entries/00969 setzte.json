@@ -61,10 +61,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Er setzte den Hut auf.",
-          "en": "He put his hat on.",
-          "grammar_notes": [],
-          "review": "Here setzte is part of the separable verb aufsetzen ('put on'), not plain setzen 'put, placed', so it does not cleanly illustrate this meaning; consider replacing it, e.g. 'Er setzte das Glas auf den Tisch.'"
+          "text": "Er setzte den Hut auf den Kopf.",
+          "en": "He put the hat on his head.",
+          "grammar_notes": []
         },
         {
           "text": "Sie setzte alle Hoffnung auf ihren Sohn.",

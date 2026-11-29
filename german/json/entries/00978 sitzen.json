@@ -63,13 +63,22 @@
       "gloss": "to fit (of clothes)",
       "base": "sitzen",
       "pos": "VERB",
-      "morph": "present, plural",
+      "morph": "infinitive",
       "sentences": [
         {
-          "text": "Die Schuhe sitzen gut.",
-          "en": "The shoes fit well.",
-          "grammar_notes": [],
-          "review": "'sitzen' meaning 'to fit' is mainly used for clothing such as dresses, trousers or jackets; for shoes, 'passen' is far more natural, so 'Die Schuhe sitzen gut' sounds slightly off. Consider a clothing subject instead, e.g. 'Die Hosen sitzen gut', if the vocabulary allows."
+          "text": "Das Kleid muss gut sitzen.",
+          "en": "The dress has to fit well.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Die Schuhe sitzen nicht gut.",
+          "en": "The shoes don't fit well.",
+          "grammar_notes": []
+        },
+        {
+          "text": "Wie sitzen die Schuhe?",
+          "en": "How do the shoes fit?",
+          "grammar_notes": []
         }
       ]
     }

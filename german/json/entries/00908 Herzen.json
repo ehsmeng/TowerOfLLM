@@ -89,9 +89,8 @@
         },
         {
           "text": "Was liegt dir am Herzen?",
-          "en": "What's on your mind?",
-          "grammar_notes": [],
-          "review": "'Was liegt dir am Herzen?' means 'What matters to you? / What do you care about?'; 'What's on your mind?' corresponds to 'Was liegt dir auf dem Herzen?', a different idiom, so the translation is misleading. Suggested fix: 'What matters to you?'"
+          "en": "What matters to you?",
+          "grammar_notes": []
         },
         {
           "text": "Diese Sache liegt uns allen am Herzen.",

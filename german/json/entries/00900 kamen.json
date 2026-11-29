@@ -48,10 +48,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Wann kamen Sie in Berlin an?",
-          "en": "When did you arrive in Berlin?",
-          "grammar_notes": [],
-          "review": "'Wann kamen Sie in Berlin an?' uses the separable verb ankommen ('arrive'), not kommen meaning 'came', so it doesn't really illustrate this meaning; consider 'Wann kamen Sie nach Berlin?' ('When did you come to Berlin?')."
+          "text": "Wann kamen Sie nach Berlin?",
+          "en": "When did you come to Berlin?",
+          "grammar_notes": []
         },
         {
           "text": "Meine Eltern kamen aus einem kleinen Dorf.",

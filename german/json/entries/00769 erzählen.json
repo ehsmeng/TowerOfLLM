@@ -10,7 +10,7 @@
       "gloss": "to tell (a story, about something)",
       "base": "erzählen",
       "pos": "VERB",
-      "morph": "infinitive; present, 1st/3rd person plural",
+      "morph": "infinitive; present, 1st/3rd person plural; imperative (Sie)",
       "sentences": [
         {
           "text": "Ich muss dir etwas erzählen.",
@@ -25,8 +25,7 @@
         {
           "text": "Erzählen Sie mir mehr darüber.",
           "en": "Tell me more about it.",
-          "grammar_notes": [],
-          "review": "'Erzählen Sie mir mehr darüber' is a formal imperative, but the meaning's morph lists only infinitive and present 1st/3rd plural. Suggested fix: add 'imperative (Sie)' to the morph, or replace the sentence with a non-imperative one."
+          "grammar_notes": []
         },
         {
           "text": "Willst du mir nicht erzählen, was passiert ist?",

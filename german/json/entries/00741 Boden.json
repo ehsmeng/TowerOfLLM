@@ -7,7 +7,7 @@
   "translation": "floor, ground",
   "meanings": [
     {
-      "gloss": "floor, ground",
+      "gloss": "floor, ground, soil",
       "base": "Boden",
       "pos": "NOUN",
       "morph": "masculine, singular",
@@ -55,8 +55,7 @@
         {
           "text": "Der Boden im Garten ist gut für Blumen.",
           "en": "The soil in the garden is good for flowers.",
-          "grammar_notes": [],
-          "review": "This sentence uses Boden in the sense 'soil', which the gloss 'floor, ground' does not cover, so learners may not connect the translation to the gloss; add 'soil' to the gloss (e.g. 'floor, ground, soil') or translate it as 'The ground in the garden is good for flowers.'"
+          "grammar_notes": []
         }
       ]
     }

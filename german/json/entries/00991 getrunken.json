@@ -34,9 +34,8 @@
         },
         {
           "text": "Hast du etwas getrunken?",
-          "en": "Have you been drinking?",
-          "grammar_notes": [],
-          "review": "Out of context, 'Hast du etwas getrunken?' literally means 'Have you had something to drink?'; the alcohol reading 'Have you been drinking?' depends on context. Suggest 'Have you had anything to drink?' or noting both readings."
+          "en": "Have you had anything to drink?",
+          "grammar_notes": []
         },
         {
           "text": "Ich habe noch nie Wein getrunken.",

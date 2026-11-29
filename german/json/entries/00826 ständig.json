@@ -52,10 +52,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Der Hund will ständig essen.",
-          "en": "The dog wants to eat all the time.",
-          "grammar_notes": [],
-          "review": "For animals, native speakers normally say 'fressen', not 'essen', so 'Der Hund will ständig essen' sounds off; consider changing the subject to a person, e.g. 'Das Kind will ständig essen.'"
+          "text": "Das Kind will ständig essen.",
+          "en": "The child wants to eat all the time.",
+          "grammar_notes": []
         }
       ]
     }

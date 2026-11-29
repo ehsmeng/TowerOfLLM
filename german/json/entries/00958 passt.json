@@ -10,7 +10,7 @@
       "gloss": "fits",
       "base": "passen",
       "pos": "VERB",
-      "morph": "present, 3rd person singular; also ihr",
+      "morph": "present, 2nd/3rd person singular; also ihr",
       "sentences": [
         {
           "text": "Das Kleid passt mir nicht.",
@@ -39,8 +39,7 @@
           "en": "Does everything fit in the bag?",
           "grammar_notes": []
         }
-      ],
-      "notes": "REVIEW warning: The morph omits the du form: passt is also 2nd person singular (du passt); suggest 'present, 2nd/3rd person singular; also ihr'."
+      ]
     },
     {
       "gloss": "goes with, suits (passen zu)",
@@ -69,10 +68,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Das Bild passt nicht in die Küche.",
+          "text": "Das Bild passt nicht zur Küche.",
           "en": "The picture doesn't go with the kitchen.",
-          "grammar_notes": [],
-          "review": "'Das Bild passt nicht in die Küche' uses 'in', not 'zu', and could just as well mean the picture physically doesn't fit, so it doesn't clearly show the 'passen zu' meaning it is listed under; suggest 'Das Bild passt nicht zur Küche.'"
+          "grammar_notes": []
         }
       ]
     },
@@ -113,7 +111,7 @@
       "gloss": "watches out, looks after (aufpassen)",
       "base": "aufpassen",
       "pos": "VERB",
-      "morph": "present, 3rd person singular; also ihr; separable",
+      "morph": "present, 2nd/3rd person singular; also ihr and ihr imperative; separable",
       "sentences": [
         {
           "text": "Er passt auf die Kinder auf.",
@@ -125,8 +123,7 @@
         {
           "text": "Passt du auf meinen Hund auf?",
           "en": "Will you look after my dog?",
-          "grammar_notes": [],
-          "review": "The morph says '3rd person singular; also ihr', but in 'Passt du auf meinen Hund auf?' passt is the du form (du passt, because the stem ends in -ss), and 'Passt gut auf euch auf!' is an ihr imperative; the morph should list 2nd person singular and the imperative plural too."
+          "grammar_notes": []
         },
         {
           "text": "Wer passt auf das Haus auf?",

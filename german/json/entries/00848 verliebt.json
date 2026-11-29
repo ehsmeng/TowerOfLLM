@@ -72,10 +72,9 @@
           "grammar_notes": []
         },
         {
-          "text": "Sie hat sich in Paris verliebt.",
-          "en": "She fell in love with Paris.",
-          "grammar_notes": [],
-          "review": "'Sie hat sich in Paris verliebt' is ambiguous: it can mean 'she fell in love with Paris' or 'she fell in love (with someone) while in Paris', which confuses the 'in + accusative' point; use a clearer object such as 'Sie hat sich in ihren Lehrer verliebt'."
+          "text": "Sie hat sich sofort in die Stadt verliebt.",
+          "en": "She fell in love with the city right away.",
+          "grammar_notes": []
         }
       ]
     }

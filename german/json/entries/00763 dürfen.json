@@ -72,9 +72,8 @@
         },
         {
           "text": "Er hätte nicht fahren dürfen.",
-          "en": "He shouldn't have been allowed to drive.",
-          "grammar_notes": [],
-          "review": "'Er hätte nicht fahren dürfen' normally means 'He shouldn't have driven', in the same pattern as the other hätte…dürfen sentences here; 'shouldn't have been allowed to drive' suggests someone else was at fault for permitting it. Suggested fix: 'He shouldn't have driven.'"
+          "en": "He shouldn't have driven.",
+          "grammar_notes": []
         },
         {
           "text": "Man muss auch mal nein sagen dürfen.",
