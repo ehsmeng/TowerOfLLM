@@ -112,3 +112,4 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 5. **"nicht" spoken as "nich"** (00009 line 1): Whisper normalises it to "nicht", so the check can't catch it. Accepted as a known limit for now; the owner spot-checks.
 6. **Regenerate the whole pilot** (00001–00100) with these fixes: most existing files are affected by point 3. Old versions stay in git history.
 7. **Pilot stopped** (2026-11-30 ~09:48, owner's request; PID 1128306 killed). State: 43 mp3s in ~/TowerOfLLM-audio, 36 pushed (b96d40f), 7 untracked there (00045–00053, not pushed, to be regenerated anyway). No .partial files left.
+8. **Second listen before the full run** (owner, 2026-11-30): finalize applies 1–6, regenerates 00001–00100 only (detached, as before), and stops there. Record the run's PID, log and status command here and end the session without starting 00101–01000. The owner listens to the new pilot, then tells a later session to start the full run.
