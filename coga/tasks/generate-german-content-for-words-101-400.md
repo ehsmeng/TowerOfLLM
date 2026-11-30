@@ -139,3 +139,10 @@ Driver: one `tools.generate` process per batch, then checker 1..hi, then a commi
 
 - Per human review decision: no content changes. Checker re-run: 0 problems for 101..400 and 1..end.
 - Deferred items (reviewer comments, thin entries like 238 beim, <3-example concepts, concept grain) carried to `review-pass-over-german-words-1-1000`.
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: German content-generation policy, costs and reviewer limits

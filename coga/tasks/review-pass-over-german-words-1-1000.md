@@ -167,3 +167,10 @@ Borderline, because the gloss carries a grammar rule (case or verb-final) that n
 {"agent":"claude","cache_creation_input_tokens":379506,"cache_read_input_tokens":19109917,"cli":"claude","input_tokens":332,"model":"claude-opus-5-5","output_tokens":148224,"provider":"anthropic","schema":1,"session_id":"88e66b30-33d8-4326-99f2-4f91b3c7bc78","slug":"review-pass-over-german-words-1-1000","step":"build","title":"Review pass over German words 1-1000","ts":"2026-11-29T07:36:04.028625Z","usage_status":"ok"}
 
 {"agent":"claude","cache_creation_input_tokens":124796,"cache_read_input_tokens":2999340,"cli":"claude","input_tokens":80,"model":"claude-opus-5-5","output_tokens":26447,"provider":"anthropic","schema":1,"session_id":"29ccb47d-4930-4d0a-97d0-4a689890832d","slug":"review-pass-over-german-words-1-1000","step":"finalize","title":"Review pass over German words 1-1000","ts":"2026-11-29T07:51:43.832220Z","usage_status":"ok"}
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: German content-generation policy, costs and reviewer limits

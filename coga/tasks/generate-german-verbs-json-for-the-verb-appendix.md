@@ -132,3 +132,10 @@ Applied review answers:
 - Repair run: 48 flags → 30 fixed, 27 dismissed across rounds (Konj I = indicative, bookish-but-correct forms, "add a note"), 0 open. wissen needed a second run with `--repair-rounds 3` (imperativ Sie calque). API ≈ $2.63. Notable fixes: können Futur II now epistemic ("Ich werde es damals wohl gekonnt haben" / "I probably knew how to do it back then"), gehen "heute Abend", werden Konj II now full-verb ("Ohne Schirm würdet ihr nass"), lassen du Präteritum ließt → ließest (still matches kaikki), several translations tightened.
 - Checks: `python -m tools.schema validate german` 0 errors; 65 tests OK; 0 kaikki mismatches; verbs.json has no `review`. PDF re-rendered (`python -m tools.pdf german --to 100`): 195 pages (was 203), 0 warnings; checked pp. 108 (sein, no split note), 122 (können Futur II, no hyphenation, no notes), 123; no reviewer/split text anywhere in the appendix.
 - Nothing left unfixed.
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: German content-generation policy, costs and reviewer limits

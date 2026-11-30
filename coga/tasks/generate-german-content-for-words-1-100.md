@@ -140,3 +140,10 @@ Code: `tools/generate.py`, `tools/test_generate.py` (11 tests), `requirements.tx
 - 40 different names used; Leana 6, Marcus 5, Erik 3, Zach 1; Sandra, Elsa, Nico, Norah didn't come up (random draw).
 - Point 4 (human, 2026-11-28): **keep the 70 fine concepts**; JSON is a redundant superset, merging/grouping happens in PDF post-processing (noted in build-pdf-generator-and-render-pilot).
 - Deleted the 3 wrong meinen `review` comments (46 ×2, 50 ×1) per human. Checker still 0 problems.
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: German content-generation policy, costs and reviewer limits
