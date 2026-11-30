@@ -48,3 +48,13 @@ task remains visible until a human resolves or parks it.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Skill Update
+
+Generated: 2026-11-30T17:41:30+00:00
+Command: `/home/ehsmeng/.local/share/uv/tools/coga/bin/python3 -m coga.cli skill update --all --json --pr --pr-title 'Update Coga-managed skills'`
+Task: `recurring/skill-update`
+
+Result: no managed update results.
+
+PR: none opened — nothing to update.
