@@ -102,3 +102,12 @@ The blackboard is a notepad to be written to often as the human and agent works 
 - Pilot keeps running detached (PID above). Check it with `.../tools/audio.py status --repo ~/TowerOfLLM-audio --range 1-100`.
 - **Don't edit `tools/audio.py` while the pilot runs** (it's loaded in memory, so edits don't apply until a restart; a restart costs only the word in progress). The code is uncommitted in the main checkout: `tools/audio.py`, `tools/test_audio.py` (19 tests), `tools/ref_de.wav`, `tools/audio-requirements.txt`. Finalize commits it.
 - Review checklist: points 1–3 (clipping, headword prosody, short English lines), 10 (repeat cut leaks), 13 (`er` cut, `es` verdict), the first checkpoint push, and the overall listen.
+
+### Review feedback (owner, 2026-11-30, recorded in a coga chat)
+Owner listened to the first pilot files. Decisions for finalize, **all applied before any re-run**:
+1. **German volume +3 dB.** Both languages are RMS-normalised to −20 dBFS (`tidy()`), but the lower German voice sounds quieter. Use a fixed per-language offset (German −17 dBFS, English −20), tune by ear. LUFS normalisation was considered and not chosen.
+2. **Checkpoint every 10 new mp3s** (was 25).
+3. **Exact Whisper match required (1.00), not ≥ 0.85.** Root cause of the garbage the owner heard: one extra word on a short line still scores 0.86–0.89, and the trim keeps every heard word. Examples from run.log: 'Ich bin nicht Anna.' heard 'Ich bin nicht Anna, Schüle.'; "It's not him." heard "It's not him. Wild."; 'Ist er Robert?' heard 'ist er Robert Arbeit.'. 52 of 925 accepted lines scored < 1.00, nearly all with junk or a dropped word (e.g. 'Er ist sehr gut.' heard 'ist sehr gut.'). Keep: case/punctuation ignored, the name tolerance, the doubled-copy cut. Cost: more retries (~6% of lines).
+4. **Carrier cut leaks "Wort":** 00005 starts like "0tt er". Whisper's word start is imprecise, so −0.08 s lands inside "Wort". Cut at the lowest-energy point between the end of "Wort" and the start of the headword instead of trusting the timestamp. Listen afterwards.
+5. **"nicht" spoken as "nich"** (00009 line 1): Whisper normalises it to "nicht", so the check can't catch it. Accepted as a known limit for now; the owner spot-checks.
+6. **Regenerate the whole pilot** (00001–00100) with these fixes: most existing files are affected by point 3. Old versions stay in git history.
