@@ -168,3 +168,4 @@
 2026-11-30 18:56 v1 [fill-the-repo-base-context-with-the-project-brief] [human:ehsmeng] created (status=draft)
 2026-11-30 18:56 v1 [let-build-workflow-allow-commit-per-batch-for-long] [human:ehsmeng] created (status=draft)
 2026-11-30 18:57 v1 [recurring/dream] [agent:claude] slack: Dream: validate-drift clean, 4 knowledge PRs (#5-#8, 9 tickets) + 6 direct deletes, 3 drift/stale PRs (#2-#4), 2 gap drafts, 2 upstream findings; orphan cleanup no-op.
+2026-11-30 18:57 v1 [recurring/dream] [agent:claude] task done — Dream 2026-11-30: 7 PRs (#2-#8), 6 direct deletes, 2 gap drafts, 2 upstream findings
