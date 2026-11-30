@@ -93,3 +93,10 @@ Human: both voices great, no more noise. Asked for a full example and a GPU test
 ## Decision (human, 2026-11-29)
 **Chatterbox Multilingual on CPU**, run on a separate machine (not this Linux host). Free; MIT licence incl. weights; no account or API key.
 Recipe carried into generate-german-audio-files: German voice from a Thorsten reference clip, English default voice, Whisper check + retries per line, trim to speech, −20 dBFS, pauses 0.5 s / 0.9 s. On this 8-core host the full course is ~9–10 days of CPU; the other machine's speed decides the real figure.
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: course audio TTS choice and the CC BY licence rule
