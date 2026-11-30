@@ -243,3 +243,11 @@ deleter on itself in the same run.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dream Skill: validate-drift
+
+Generated: 2026-11-30T17:42:16+00:00
+Command: `/home/ehsmeng/.local/share/uv/tools/coga/bin/python3 -m coga.validate --json --fix`
+Task: `recurring/dream`
+
+Result: no remaining validation drift found.
