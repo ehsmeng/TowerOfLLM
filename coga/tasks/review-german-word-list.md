@@ -107,3 +107,10 @@ Human decision: in every language the words for "yes" and "no" may move earlier 
 {"agent":"claude","cache_creation_input_tokens":72575,"cache_read_input_tokens":1865398,"cli":"claude","input_tokens":68,"model":"claude-opus-5-5","output_tokens":28051,"provider":"anthropic","schema":1,"session_id":"f50d5993-30d3-44b6-8c13-3e58c3b159bb","slug":"review-german-word-list","step":"draft-order","title":"Review German word list","ts":"2026-11-27T07:59:04.617040Z","usage_status":"ok"}
 
 {"agent":"claude","cache_creation_input_tokens":49185,"cache_read_input_tokens":546469,"cli":"claude","input_tokens":24,"model":"claude-opus-5-5","output_tokens":6581,"provider":"anthropic","schema":1,"session_id":"f4bd6cb7-3553-4e78-b70a-b2666ddd213e","slug":"review-german-word-list","step":"finalize","title":"Review German word list","ts":"2026-11-27T09:09:38.045937Z","usage_status":"ok"}
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: German word-list decisions, gaps and porting rules

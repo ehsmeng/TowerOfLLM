@@ -87,3 +87,10 @@ Review done. Next: finalize (commit the build, then `coga mark done`).
 ## Usage
 
 {"agent":"claude","cache_creation_input_tokens":222039,"cache_read_input_tokens":3196810,"cli":"claude","input_tokens":98,"model":"claude-opus-5-5","output_tokens":91172,"provider":"anthropic","schema":1,"session_id":"cceb7977-d3ba-4acd-b836-99b60215d8ec","slug":"build-german-frequency-list-from-zauberberg","step":"build","title":"Build German frequency list from Zauberberg","ts":"2026-11-26T17:46:29.930738Z","usage_status":"ok"}
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: German word-list decisions, gaps and porting rules
