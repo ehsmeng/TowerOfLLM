@@ -1,0 +1,157 @@
+"""Tests for the pure helpers in tools/audio.py.  Run: python -m unittest tools.test_audio"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.audio import (PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
+                         failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
+                         order_of, parse_range, partial_path, pending)
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+class Naming(unittest.TestCase):
+    def test_audio_path_keeps_entry_stem(self):
+        self.assertEqual(audio_path(Path("x/00001 ich.json"), Path("german/audio")),
+                         Path("german/audio/00001 ich.mp3"))
+        self.assertEqual(audio_path(Path("00496 Film.json"), Path("a")), Path("a/00496 Film.mp3"))
+
+    def test_order_of(self):
+        self.assertEqual(order_of(Path("00157 glaube.json")), 157)
+        with self.assertRaises(ValueError):
+            order_of(Path("glaube.json"))
+
+    def test_partial_is_hidden_sibling(self):
+        self.assertEqual(partial_path(Path("a/00001 ich.mp3")), Path("a/.00001 ich.mp3.partial"))
+
+    def test_parse_range(self):
+        self.assertEqual(parse_range("1-100"), (1, 100))
+        self.assertEqual(parse_range("7"), (7, 7))
+        self.assertEqual(parse_range(None)[0], 1)
+        with self.assertRaises(ValueError):
+            parse_range("9-3")
+
+
+class SkipExisting(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.entries, self.audio = self.tmp / "entries", self.tmp / "audio"
+        self.entries.mkdir(), self.audio.mkdir()
+        for name in ("00001 ich", "00002 bin", "00003 du", "00101 wir"):
+            (self.entries / f"{name}.json").write_text("{}")
+
+    def test_done_requires_final_nonempty_file(self):
+        f = self.audio / "00001 ich.mp3"
+        self.assertFalse(is_done(f))
+        f.write_bytes(b"")
+        self.assertFalse(is_done(f))
+        f.write_bytes(b"ID3")
+        self.assertTrue(is_done(f))
+
+    def test_pending_skips_done_and_ignores_partials(self):
+        (self.audio / "00001 ich.mp3").write_bytes(b"ID3")
+        partial_path(self.audio / "00002 bin.mp3").write_bytes(b"half")
+        self.assertEqual([e.stem for e in pending(self.entries, self.audio, 1, 100)],
+                         ["00002 bin", "00003 du"])
+        self.assertEqual([e.stem for e in pending(self.entries, self.audio)],
+                         ["00002 bin", "00003 du", "00101 wir"])
+
+
+class LineAssembly(unittest.TestCase):
+    def test_word_then_de_en_pairs_across_meanings(self):
+        entry = {"form": "an", "meanings": [
+            {"sentences": [{"text": "Mach das Licht an.", "en": "Turn the light on."}]},
+            {"sentences": [{"text": "Ich denke an dich.", "en": "I'm thinking of you."},
+                           {"text": "An der Wand.", "en": "On the wall."}]}]}
+        self.assertEqual(lines(entry), [
+            ("de", "an"),
+            ("de", "Mach das Licht an."), ("en", "Turn the light on."),
+            ("de", "Ich denke an dich."), ("en", "I'm thinking of you."),
+            ("de", "An der Wand."), ("en", "On the wall.")])
+
+    def test_real_entry(self):
+        d = json.loads((REPO / "german/json/entries/00001 ich.json").read_text(encoding="utf-8"))
+        got = lines(d)
+        self.assertEqual(got[0], ("de", "ich"))
+        self.assertEqual(len(got), 1 + 2 * sum(len(m["sentences"]) for m in d["meanings"]))
+
+
+class ShortLines(unittest.TestCase):
+    def test_headword_spellings(self):
+        self.assertEqual(headword_spellings("er"), ["Das Wort: er.", "er, er.", "Er."])
+        self.assertEqual(headword_spellings("Film"), ["Das Wort: Film.", "Film, Film.", "Film."])
+
+    def test_failure_counts(self):
+        f = Path(tempfile.mkdtemp()) / "failed.jsonl"
+        self.assertEqual(failure_counts(f), {})
+        f.write_text('{"word": "00005 er", "line": "er"}\n{"word": "00005 er"}\n{"word": "00007 es"}\n')
+        self.assertEqual(failure_counts(f), {"00005 er": 2, "00007 es": 1})
+
+    def test_one_word_duration_is_relaxed(self):
+        self.assertTrue(duration_ok("du", 0.15, 4.0))        # short span, long non-speech total
+        self.assertFalse(duration_ok("du", 0.05, 1.0))
+        self.assertFalse(duration_ok("Ich glaube nicht.", 0.15, 1.0))
+        self.assertFalse(duration_ok("Ich glaube nicht.", 1.2, 14.2))  # mostly padding
+        self.assertTrue(duration_ok("Ich glaube nicht.", 1.2, 2.0))
+
+
+class Repeats(unittest.TestCase):
+    def words(self, heard):
+        return [norm(w) for w in heard.split()]
+
+    def test_whole_line_repeated(self):
+        self.assertEqual(first_copy_words(norm("I'm here."), self.words("I'm here. I'm here.")), 2)
+        self.assertEqual(first_copy_words(norm("Glaube"), self.words("Glaube! Glaube! Glaube!")), 1)
+
+    def test_not_a_clean_repeat(self):
+        t = norm("I'm here.")
+        self.assertIsNone(first_copy_words(t, self.words("I'm here.")))  # single copy: normal path
+        self.assertIsNone(first_copy_words(t, self.words("I'm here. I'm here. I'm problem-y.")))
+        self.assertIsNone(first_copy_words(t, self.words("I'm here. I'm")))
+        self.assertIsNone(first_copy_words(t, self.words("I'm there. I'm there.")))
+
+
+class NameMatch(unittest.TestCase):
+    names = {"leanna", "anna"}
+
+    def r(self, target, heard):
+        return match_ratio(norm(target), norm(heard), self.names)
+
+    def test_name_spelling_variants_pass(self):
+        for heard in ("Sie ist Leana.", "Sie ist Liana.", "Sie ist Lianna."):
+            self.assertEqual(self.r("Sie ist Leanna.", heard), 1.0, heard)
+
+    def test_other_words_still_exact(self):
+        self.assertLess(self.r("Sie ist Leanna.", "Sie isst Leanna."), 0.85)
+        self.assertLess(self.r("Sie ist Leanna.", "Sie ist Lerner, sie ist Lern."), 0.85)
+        self.assertLess(match_ratio(norm("Er."), norm("Ja."), self.names), 0.85)
+
+    def test_ordinary_words_are_not_rewritten_into_names(self):
+        names = {"karl", "thomas"}
+        self.assertEqual(match_ratio(norm("Is that Karl? – No, that's Thomas."),
+                                     norm("Is that Carl? No, that's Thomas."), names), 1.0)
+
+    def test_real_names_file(self):
+        names = load_names(REPO / "german/names.txt")
+        self.assertIn("leanna", names)
+        self.assertNotIn("#", "".join(names))
+
+
+class Patch(unittest.TestCase):
+    def test_patch_applies_once_and_is_idempotent(self):
+        src = f"x\n        {PATCH_OLD}\ny\n"
+        out = apply_patch(src)
+        self.assertIn(PATCH_NEW, out)
+        self.assertIsNone(apply_patch(out))
+
+    def test_unknown_source_fails_loudly(self):
+        with self.assertRaises(RuntimeError):
+            apply_patch("something else")
+
+
+if __name__ == "__main__":
+    unittest.main()

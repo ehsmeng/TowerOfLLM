@@ -1,0 +1,529 @@
+"""Generate one mp3 per word entry with Chatterbox Multilingual, verified by Whisper.
+
+Each mp3 holds the word, then each German sentence followed by its English
+translation. Every line is checked with Whisper `small` and retried with calmer
+settings until it matches; a word with any line that never passes gets no mp3
+(logged instead), so a rerun retries the whole word. Existing mp3s are skipped.
+
+Usage (run with the pinned venv, see tools/audio-requirements.txt):
+
+    .venv/bin/python tools/audio.py run --repo DIR [--range 1-100] [--push]
+    .venv/bin/python tools/audio.py status --repo DIR
+    .venv/bin/python tools/audio.py check-push --repo DIR
+
+`--repo` is the checkout whose german/json/entries are read and whose
+german/audio is written (a dedicated git worktree for long runs, so checkpoint
+commits never touch a working checkout). Logs go to DIR/../<name>-logs/ unless
+--log-dir is given: run.log, progress.jsonl (one line per word), failed.jsonl.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import difflib
+import json
+import locale
+import os
+import re
+import subprocess
+import sys
+import time
+import traceback
+from dataclasses import dataclass
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REF_DE = HERE / "ref_de.wav"  # 6 s Piper de_DE-thorsten-high clip (prompt-only reference)
+
+MIN_RATIO = 0.85
+# (temperature, cfg_weight, exaggeration); calmer down the list, repeated with new seeds
+ATTEMPTS = [(0.8, 0.5, 0.5), (0.6, 0.5, 0.4), (0.5, 0.4, 0.3), (0.4, 0.3, 0.3),
+            (0.5, 0.4, 0.3), (0.4, 0.3, 0.3), (0.3, 0.3, 0.25), (0.3, 0.3, 0.25)]
+# The headword alone is a very short prompt and often hallucinated ("Tschüss", "Bis bald"):
+# it gets 4 extra tries and rotates its spelling across tries (see headword_spellings).
+HEADWORD_ATTEMPTS = ATTEMPTS + [(0.6, 0.5, 0.4), (0.5, 0.4, 0.3), (0.4, 0.3, 0.3), (0.3, 0.3, 0.25)]
+TARGET_DBFS = -20.0
+PAD, TAIL = 0.08, 0.25            # seconds kept before / after Whisper's word span
+PAUSE = {"de": 0.5, "en": 0.9}    # silence after each line
+FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k"]
+BATCH = 25                        # new mp3s per checkpoint commit + push
+MAX_CONSECUTIVE_ERRORS = 5        # unexpected exceptions in a row before giving up
+
+# Chatterbox 0.1.7 crashes on texts of <= 5 tokens (empty slice); guard it.
+PATCH_FILE = "models/t3/inference/alignment_stream_analyzer.py"
+PATCH_OLD = "alignment_repetition = self.complete and (A[self.completed_at:, :-5].max(dim=1).values.sum() > 5)"
+PATCH_NEW = ("alignment_repetition = self.complete and A.shape[1] > 5 and "
+             "(A[self.completed_at:, :-5].max(dim=1).values.sum() > 5)")
+
+
+# ---------------------------------------------------------------- pure helpers
+
+def order_of(entry: Path) -> int:
+    """Learning order from an entry filename like '00001 ich.json'."""
+    m = re.match(r"(\d{5}) ", entry.name)
+    if not m:
+        raise ValueError(f"entry name lacks a 5-digit order prefix: {entry.name!r}")
+    return int(m.group(1))
+
+
+def audio_path(entry: Path, audio_dir: Path) -> Path:
+    """german/json/entries/00001 ich.json -> german/audio/00001 ich.mp3"""
+    order_of(entry)
+    return audio_dir / f"{entry.stem}.mp3"
+
+
+def partial_path(final: Path) -> Path:
+    """Temp name an mp3 is written under before the atomic rename."""
+    return final.with_name(f".{final.name}.partial")
+
+
+def is_done(final: Path) -> bool:
+    """An mp3 counts as done only once renamed into place and non-empty."""
+    return final.is_file() and final.stat().st_size > 0
+
+
+def lines(entry: dict) -> list[tuple[str, str]]:
+    """(lang, text) in playback order: word, then each DE sentence + its EN."""
+    out = [("de", entry["form"])]
+    for meaning in entry["meanings"]:
+        for s in meaning["sentences"]:
+            out += [("de", s["text"]), ("en", s["en"])]
+    return out
+
+
+CARRIER = "Das Wort: "  # headword said at the end of a short phrase, then cut to the last word
+
+
+def headword_spellings(form: str) -> list[str]:
+    """Texts to try for the headword line, cycled across attempts. A bare short word is
+    often hallucinated by Chatterbox ("Tschüss") or misheard by Whisper ("er" -> "ja"), so
+    the carrier phrase comes first: the whole phrase must be heard, then only its last word
+    is kept. The doubled form is cut to its first take by the repeat handling."""
+    cap = form[:1].upper() + form[1:]
+    return [f"{CARRIER}{form}.", f"{form}, {form}.", f"{cap}."]
+
+
+def failure_counts(path: Path) -> dict[str, int]:
+    """Earlier failed.jsonl records per word, used to move a rerun onto fresh seeds."""
+    counts: dict[str, int] = {}
+    if path.exists():
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            if raw.strip():
+                w = json.loads(raw)["word"]
+                counts[w] = counts.get(w, 0) + 1
+    return counts
+
+
+def duration_ok(text: str, dur: float, total: float) -> bool:
+    """Plausible speech span: 0.25 s per char + 1 s, and not mostly non-speech around it.
+    One-word lines: Whisper puts one-syllable words at ~0.2 s, so allow 0.1 s, and skip the
+    non-speech rule (the clip is trimmed to the word span anyway)."""
+    if len(norm(text)) == 1:
+        return 0.1 <= dur <= len(text) * 0.25 + 1.0
+    return 0.2 <= dur <= len(text) * 0.25 + 1.0 and total - dur <= 2.5
+
+
+def parse_range(spec: str | None) -> tuple[int, int]:
+    if not spec:
+        return 1, 10**9
+    a, _, b = spec.partition("-")
+    lo, hi = int(a), int(b or a)
+    if lo > hi:
+        raise ValueError(f"bad range {spec!r}")
+    return lo, hi
+
+
+def pending(entries_dir: Path, audio_dir: Path, lo: int = 1, hi: int = 10**9) -> list[Path]:
+    """Entries in [lo, hi] (learning order) without a finished mp3, in order."""
+    todo = [e for e in sorted(entries_dir.glob("*.json")) if lo <= order_of(e) <= hi]
+    return [e for e in todo if not is_done(audio_path(e, audio_dir))]
+
+
+def norm(s: str) -> list[str]:
+    return re.sub(r"[^\wäöüß ]+", "", s.lower()).split()
+
+
+NAME_RATIO = 0.6  # character similarity at which a heard word counts as a target name
+
+
+def load_names(path: Path) -> set[str]:
+    """Lowercased forms from <lang>/names.txt ('<form> <category>' lines, # comments)."""
+    if not path.exists():
+        return set()
+    out = set()
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].split()
+        if line:
+            out.add(line[0].lower())
+    return out
+
+
+def match_ratio(target: list[str], heard: list[str], names: set[str] = frozenset()) -> float:
+    """Word-level similarity of normalised token lists. Whisper spells names freely
+    ('Leanna' -> 'Leana'), so a heard word that is close in spelling to a name in the
+    target counts as that name; every other word must match exactly."""
+    target_names = [w for w in target if w in names]
+    fixed = []
+    for h in heard:
+        if h in target:  # an exact word of the line is never rewritten ("thats" vs "thomas")
+            fixed.append(h)
+            continue
+        best = max(target_names, key=lambda n: difflib.SequenceMatcher(None, n, h).ratio(), default=None)
+        if best and difflib.SequenceMatcher(None, best, h).ratio() >= NAME_RATIO:
+            h = best
+        fixed.append(h)
+    return difflib.SequenceMatcher(None, target, fixed).ratio()
+
+
+def first_copy_words(target: list[str], word_tokens: list[list[str]]) -> int | None:
+    """If Whisper heard the target exactly, followed only by whole further copies of it
+    ("I'm here. I'm here."), return how many Whisper words the first copy spans; else None.
+    `word_tokens` is norm() of each Whisper word, in order."""
+    flat = [(i, t) for i, toks in enumerate(word_tokens) for t in toks]
+    n = len(target)
+    if not n or len(flat) <= n or len(flat) % n or [t for _, t in flat] != target * (len(flat) // n):
+        return None
+    return flat[n - 1][0] + 1
+
+
+def apply_patch(source: str) -> str | None:
+    """Return patched analyzer source, or None if already patched. Fail loudly otherwise."""
+    if PATCH_NEW in source:
+        return None
+    if source.count(PATCH_OLD) != 1:
+        raise RuntimeError("chatterbox alignment_stream_analyzer.py changed; short-text patch no longer applies")
+    return source.replace(PATCH_OLD, PATCH_NEW)
+
+
+# ---------------------------------------------------------------- environment
+
+def ensure_utf8() -> None:
+    """Re-exec under UTF-8 mode if the locale isn't UTF-8 (trial hit an ascii UnicodeDecodeError)."""
+    if sys.flags.utf8_mode or locale.getpreferredencoding(False).lower().replace("-", "") == "utf8":
+        return
+    env = dict(os.environ, PYTHONUTF8="1", LC_ALL="C.UTF-8", LANG="C.UTF-8")
+    os.execve(sys.executable, [sys.executable, *sys.argv], env)
+
+
+def ensure_chatterbox_patched() -> None:
+    import importlib.util
+    spec = importlib.util.find_spec("chatterbox")
+    if spec is None or not spec.submodule_search_locations:
+        raise RuntimeError("chatterbox-tts not installed in this interpreter")
+    f = Path(list(spec.submodule_search_locations)[0]) / PATCH_FILE
+    new = apply_patch(f.read_text(encoding="utf-8"))
+    if new is not None:
+        f.write_text(new, encoding="utf-8")
+        print(f"patched {f}", flush=True)
+
+
+class Log:
+    def __init__(self, log_dir: Path):
+        log_dir.mkdir(parents=True, exist_ok=True)
+        self.dir = log_dir
+        self.run = open(log_dir / "run.log", "a", encoding="utf-8", buffering=1)
+
+    def __call__(self, msg: str) -> None:
+        line = f"{dt.datetime.now():%Y-%m-%d %H:%M:%S} {msg}"
+        print(line, flush=True)
+        self.run.write(line + "\n")
+
+    def record(self, name: str, obj: dict) -> None:
+        with open(self.dir / name, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"time": f"{dt.datetime.now():%Y-%m-%dT%H:%M:%S}", **obj},
+                               ensure_ascii=False) + "\n")
+
+
+# ---------------------------------------------------------------- git checkpoints
+
+def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+    return subprocess.run(["git", "-C", str(repo), *args], env=env, check=check,
+                          capture_output=True, text=True)
+
+
+def check_push(repo: Path) -> None:
+    """Fail loudly unless this checkout can commit and push to origin/main non-interactively."""
+    for key in ("user.name", "user.email"):
+        if not git(repo, "config", key, check=False).stdout.strip():
+            raise SystemExit(f"git {key} not set in {repo}")
+    for args in (("fetch", "origin", "main"), ("push", "--dry-run", "origin", "HEAD:refs/heads/main")):
+        r = git(repo, *args, check=False)
+        if r.returncode:
+            raise SystemExit(f"git {' '.join(args)} failed in {repo}:\n{r.stderr.strip()}")
+    print(f"push check OK in {repo}", flush=True)
+
+
+def untracked_mp3s(repo: Path) -> list[Path]:
+    """Finished (non-hidden) mp3s under german/audio that git doesn't track yet."""
+    out = git(repo, "ls-files", "--others", "--exclude-standard", "-z", "--", "german/audio").stdout
+    return [repo / p for p in out.split("\0") if p.endswith(".mp3") and not Path(p).name.startswith(".")]
+
+
+def checkpoint(repo: Path, files: list[Path], log: Log) -> bool:
+    """Commit `files` (if any), rebase onto origin/main, push HEAD:main. Never raises."""
+    try:
+        # Also pick up finished mp3s an earlier, interrupted or unpushed run left uncommitted.
+        files = sorted(set(files) | set(untracked_mp3s(repo)))
+        if files:
+            git(repo, "add", "--", *[str(f.relative_to(repo)) for f in files])
+            span = f"{files[0].stem.split()[0]}–{files[-1].stem.split()[0]}"
+            git(repo, "commit", "-q", "-m", f"Audio: german {span} ({len(files)} files)\n\n"
+                "Generated by tools/audio.py (Chatterbox Multilingual, Whisper-checked).\n\n"
+                "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
+        git(repo, "fetch", "-q", "origin", "main")
+        r = git(repo, "rebase", "-q", "origin/main", check=False)
+        if r.returncode:
+            git(repo, "rebase", "--abort", check=False)
+            log(f"CHECKPOINT rebase failed, will retry: {r.stderr.strip()}")
+            return False
+        r = git(repo, "push", "-q", "origin", "HEAD:refs/heads/main", check=False)
+        if r.returncode:
+            log(f"CHECKPOINT push failed, will retry: {r.stderr.strip()}")
+            return False
+        log(f"CHECKPOINT pushed {len(files)} new file(s); HEAD {git(repo, 'rev-parse', '--short', 'HEAD').stdout.strip()}")
+        return True
+    except subprocess.CalledProcessError as e:
+        log(f"CHECKPOINT git error, will retry: {e.cmd} -> {(e.stderr or '').strip()}")
+        return False
+
+
+# ---------------------------------------------------------------- synthesis
+
+class LineFailed(Exception):
+    def __init__(self, lang: str, text: str, tries: int):
+        super().__init__(f"[{lang}] {text!r} failed after {tries} tries")
+        self.lang, self.text = lang, text
+
+
+@dataclass
+class Engine:
+    """Chatterbox + Whisper, loaded once per process."""
+    device: str
+    tmp_dir: Path
+    log: Log
+    names: set[str] = frozenset()
+
+    def __post_init__(self):
+        import torch
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+        from faster_whisper import WhisperModel
+        self.torch = torch
+        torch.set_num_threads(os.cpu_count() or 8)
+        t = time.time()
+        self.tts = ChatterboxMultilingualTTS.from_pretrained(device=self.device)
+        self.asr = WhisperModel("small", device="cpu", compute_type="int8")
+        self.sr = self.tts.sr
+        self.voices = {"en": self.tts.conds}  # English keeps the default voice
+        self.tts.prepare_conditionals(str(REF_DE))
+        self.voices["de"] = self.tts.conds
+        self.tmp_dir.mkdir(parents=True, exist_ok=True)
+        self.log(f"models loaded in {time.time() - t:.0f}s on {self.device}")
+
+    def tidy(self, wav, start: float, end: float):
+        """Cut to the detected speech span, fade, normalise to TARGET_DBFS RMS."""
+        torch = self.torch
+        a = max(0, int((start - PAD) * self.sr))
+        b = min(wav.shape[-1], int((end + TAIL) * self.sr))
+        wav = wav[..., a:b].clone().cpu()
+        fade = min(int(0.02 * self.sr), wav.shape[-1] // 4)
+        if fade:
+            ramp = torch.linspace(0, 1, fade)
+            wav[..., :fade] *= ramp
+            wav[..., -fade:] *= ramp.flip(0)
+        rms = wav.pow(2).mean().sqrt().clamp_min(1e-6)
+        wav = wav * (10 ** (TARGET_DBFS / 20) / rms)
+        peak = wav.abs().max()
+        return wav / peak * 0.95 if peak > 0.95 else wav
+
+    def check(self, wav, text: str, lang: str, keep_last: str | None = None):
+        """Whisper-verify `text`. With keep_last (the carrier case), the whole phrase must
+        match, and span/duration refer to its last word only, which must be `keep_last`."""
+        import torchaudio
+        tmp = self.tmp_dir / "_check.wav"
+        torchaudio.save(str(tmp), wav.cpu(), self.sr)
+        segs, _ = self.asr.transcribe(str(tmp), language=lang, beam_size=5, word_timestamps=True)
+        words = [w for s in segs for w in (s.words or [])]
+        heard = "".join(w.word for w in words).strip()
+        span = (words[0].start, words[-1].end) if words else (0.0, 0.0)
+        target = norm(text)
+        # Short lines often come out repeated ("Glaube! Glaube!", "I'm here. I'm here."):
+        # keep the first copy only, cut at the end of its last word.
+        k = first_copy_words(target, [norm(w.word) for w in words])
+        last = len(words) - 1
+        if k:
+            copies = len([t for w in words for t in norm(w.word)]) // len(target)
+            heard = "".join(w.word for w in words[:k]).strip() + f" [first of {copies}]"
+            span = (words[0].start, words[k - 1].end)
+            last = k - 1
+        ratio = match_ratio(target, norm(heard.split(" [first of")[0]), self.names)
+        total = wav.shape[-1] / self.sr
+        if keep_last is not None:
+            if not words or norm(words[last].word) != norm(keep_last):
+                ratio = 0.0
+            else:
+                span = (words[last].start, words[last].end)
+                heard += f" [keep {words[last].word.strip()!r}]"
+        dur = span[1] - span[0]
+        ok_dur = duration_ok(keep_last or text, dur, total)
+        return ratio, heard, dur, ok_dur, span
+
+    def line(self, text: str, lang: str, headword: bool = False, seed_base: int = 1000):
+        """Generate `text` until Whisper confirms it."""
+        attempts = HEADWORD_ATTEMPTS if headword else ATTEMPTS
+        spellings = headword_spellings(text) if headword else [text]
+        for i, (temp, cfg, exa) in enumerate(attempts, 1):
+            self.torch.manual_seed(seed_base + i)
+            self.tts.conds = self.voices[lang]
+            spoken = spellings[(i - 1) % len(spellings)]
+            t = time.time()
+            wav = self.tts.generate(spoken, language_id=lang, temperature=temp,
+                                    cfg_weight=cfg, exaggeration=exa)
+            carrier = spoken.startswith(CARRIER)
+            ratio, heard, dur, ok_dur, span = self.check(
+                wav, spoken if carrier else text, lang, keep_last=text if carrier else None)
+            good = ratio >= MIN_RATIO and ok_dur
+            self.log(f"  [{lang}] try {i} {spoken!r} t={temp} cfg={cfg} ex={exa}: {ratio:.2f} {dur:.1f}s "
+                     f"{'OK' if good else 'RETRY'} heard {heard!r} ({time.time() - t:.0f}s)")
+            if good:
+                return self.tidy(wav, *span), i
+        raise LineFailed(lang, text, len(attempts))
+
+    def word(self, entry: Path, final: Path, seed_base: int = 1000) -> list[int]:
+        """Synthesize one entry into `final` atomically. Returns tries per line."""
+        import torchaudio
+        torch = self.torch
+        clips, tries = [], []
+        for k, (lang, text) in enumerate(lines(json.loads(entry.read_text(encoding="utf-8")))):
+            self.log(f" {text}")
+            wav, n = self.line(text, lang, headword=k == 0, seed_base=seed_base)
+            tries.append(n)
+            clips += [wav, torch.zeros(1, int(self.sr * PAUSE[lang]))]
+        wav_path = self.tmp_dir / "_word.wav"
+        torchaudio.save(str(wav_path), torch.cat(clips, dim=-1), self.sr)
+        part = partial_path(final)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(wav_path), *FFMPEG_ENC,
+                        "-f", "mp3", str(part)], check=True)
+        os.replace(part, final)  # atomic: "skip existing" never sees a truncated file
+        wav_path.unlink(missing_ok=True)
+        return tries
+
+
+# ---------------------------------------------------------------- commands
+
+def run(args) -> int:
+    repo = args.repo.resolve()
+    entries_dir, audio_dir = repo / "german/json/entries", repo / "german/audio"
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    log = Log(args.log_dir)
+    if args.push:
+        check_push(repo)
+    for stale in audio_dir.glob(".*.partial"):
+        stale.unlink()
+    lo, hi = parse_range(args.range)
+    todo = pending(entries_dir, audio_dir, lo, hi)
+    log(f"RUN start: {len(todo)} pending in {lo}-{hi if hi < 10**9 else 'end'}; repo {repo}; push={args.push}")
+    if not todo:
+        if args.push:  # still commit/push anything left uncommitted
+            checkpoint(repo, [], log)
+        return 0
+    ensure_chatterbox_patched()
+    earlier = failure_counts(args.log_dir / "failed.jsonl")
+    eng = Engine(args.device, args.log_dir / "tmp", log, load_names(repo / "german/names.txt"))
+    batch: list[Path] = []
+    unpushed = False
+    errors = done = failed = 0
+    t_run = time.time()
+    for entry in todo:
+        final = audio_path(entry, audio_dir)
+        log(f"WORD {entry.stem}")
+        t = time.time()
+        try:
+            seed_base = 1000 + 100 * earlier.get(entry.stem, 0)  # a rerun samples fresh takes
+            if seed_base != 1000:
+                log(f"WORD {entry.stem} rerun after {earlier[entry.stem]} failure(s): seeds from {seed_base}")
+            tries = eng.word(entry, final, seed_base)
+        except LineFailed as e:
+            failed += 1
+            log(f"WORD {entry.stem} FAILED: {e} (no mp3 written)")
+            log.record("failed.jsonl", {"word": entry.stem, "lang": e.lang, "line": e.text})
+            log.record("progress.jsonl", {"word": entry.stem, "status": "failed",
+                                          "seconds": round(time.time() - t)})
+            continue
+        except Exception as e:  # keep a days-long run alive; stop if it's systematic
+            errors += 1
+            log(f"WORD {entry.stem} ERROR {type(e).__name__}: {e}\n{traceback.format_exc()}")
+            log.record("failed.jsonl", {"word": entry.stem, "error": f"{type(e).__name__}: {e}"})
+            if errors >= MAX_CONSECUTIVE_ERRORS:
+                log(f"RUN abort: {errors} unexpected errors in a row")
+                break
+            continue
+        errors = 0
+        done += 1
+        secs = time.time() - t
+        log(f"WORD {entry.stem} OK {secs:.0f}s, {len(tries)} lines, {sum(tries)} attempts {tries}")
+        log.record("progress.jsonl", {"word": entry.stem, "status": "ok", "seconds": round(secs),
+                                      "lines": len(tries), "attempts": sum(tries), "tries": tries})
+        batch.append(final)
+        if args.push and len(batch) >= args.batch:
+            unpushed = not checkpoint(repo, batch, log)  # a failed push retries at the next one
+            batch = []
+    if args.push and (batch or unpushed):
+        checkpoint(repo, batch, log)
+    log(f"RUN end: {done} written, {failed} failed, {time.time() - t_run:.0f}s")
+    return 1 if errors >= MAX_CONSECUTIVE_ERRORS else 0
+
+
+def status(args) -> int:
+    repo = args.repo.resolve()
+    entries = sorted((repo / "german/json/entries").glob("*.json"))
+    lo, hi = parse_range(args.range)
+    entries = [e for e in entries if lo <= order_of(e) <= hi]
+    left = pending(repo / "german/json/entries", repo / "german/audio", lo, hi)
+    print(f"{len(entries) - len(left)}/{len(entries)} mp3s present in {repo}/german/audio")
+    prog = args.log_dir / "progress.jsonl"
+    if prog.exists():
+        rows = [json.loads(l) for l in prog.read_text(encoding="utf-8").splitlines() if l]
+        ok = [r for r in rows if r["status"] == "ok"]
+        if ok:
+            avg = sum(r["seconds"] for r in ok) / len(ok)
+            print(f"{len(ok)} words this log, avg {avg:.0f}s/word; ~{avg * len(left) / 3600:.1f} h left")
+    fails = args.log_dir / "failed.jsonl"
+    if fails.exists():
+        present = {e.stem for e in entries} - {e.stem for e in left}
+        rows = [json.loads(l) for l in fails.read_text(encoding="utf-8").splitlines() if l]
+        latest = {r["word"]: r for r in rows if r["word"] not in present}
+        rows = [latest[w] for w in sorted(latest)]
+        print(f"{len(rows)} word(s) with a logged failure and no mp3 (latest reason):")
+        for r in rows:
+            print(f"  {r['word']}: {r.get('line') or r.get('error')}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = p.add_subparsers(dest="cmd", required=True)
+    for name in ("run", "status", "check-push"):
+        s = sub.add_parser(name)
+        s.add_argument("--repo", type=Path, default=HERE.parent)
+        s.add_argument("--log-dir", type=Path)
+        s.add_argument("--range", help="learning-order range, e.g. 1-100")
+        if name == "run":
+            s.add_argument("--push", action="store_true", help="commit+push every --batch new mp3s")
+            s.add_argument("--batch", type=int, default=BATCH)
+            s.add_argument("--device", default=os.environ.get("DEVICE", "cpu"))
+    args = p.parse_args(argv)
+    if args.log_dir is None:
+        r = args.repo.resolve()
+        args.log_dir = r.parent / f"{r.name}-logs"
+    if args.cmd == "check-push":
+        check_push(args.repo.resolve())
+        return 0
+    if args.cmd == "status":
+        return status(args)
+    ensure_utf8()
+    return run(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
