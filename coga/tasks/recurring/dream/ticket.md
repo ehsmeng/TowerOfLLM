@@ -251,3 +251,40 @@ Command: `/home/ehsmeng/.local/share/uv/tools/coga/bin/python3 -m coga.validate 
 Task: `recurring/dream`
 
 Result: no remaining validation drift found.
+
+## Findings
+
+Phase 2 (knowledge scan): shards k1, k2 complete → `reported`. Phase 3 (contract
+audit): shard c1 complete → `reported`. 18 shard findings, 17 after de-dup
+(k1/k2 `coga/context.md` gap merged). Full text, including draft content:
+`coga/tasks/recurring/dream/findings.md` (attachment).
+
+Extract (Phase 4 input, all `source: done`):
+- E1 build-german-frequency-list-from-zauberberg → area german/word-list (new context draft)
+- E2 review-german-word-list → german/word-list (learning-order rules, sign-off lessons)
+- E3 generate-german-content-for-words-1-100 → german/content-generation (generator usage, model/key, content rules)
+- E4 generate-german-content-for-words-101-400 → german/content-generation (batched runs, cost, resume, reviewer limits)
+- E5 generate-german-verbs-json-for-the-verb-appendix → german/content-generation (verb appendix method)
+- E6 review-pass-over-german-words-1-1000 → german/content-generation (review-comment policy, grammar grain)
+- E7 build-pdf-generator-and-render-pilot → course/book-pdf (owner design decisions, declined options)
+- E8 select-tts-service → course/audio (Chatterbox, CC BY licence criterion, rejected candidates)
+
+Stale / drift (Phase 6 → proposal PRs):
+- S1 (stale, local) + D1 (drift, local) `coga/recurring/digest/` — leftover template: owner `nick`, workflow `digest/post` and skill `coga/digest/flush` exist nowhere, never ran
+- D2+D3 (drift) `docs/format.md` — layout block omits tools/{generate,checker,verbs,audio}.py, audio-requirements.txt, german/order.txt; example language.toml called a "copy" but lacks reorder_exempt
+- D4 (drift) `CLAUDE.md`/`AGENTS.md` — stale agent guide: `coga/contexts/coga/` absent, `principles` context and `coga panic` command don't exist
+
+Gap (Phase 6 → draft tickets):
+- G1 `coga/context.md` still the placeholder while 14 tickets paste a drifting project paragraph (5k vs 1k target)
+- G2 `coga/workflows/build/agent-then-review.md` "Don't commit yet" overridden by 5 batched tickets (commit-per-batch pattern)
+
+owner: coga (Phase 6 → `coga/upstream-coga.md`):
+- U1 (stale) `coga/workflows/build/onboarding.md` — outdated local copy of packaged workflow (note: Rule A excluded it; it reached k2 through a Dream manifest error)
+- U2 (drift) `coga/recurring/digest/` describes a `coga digest` command the installed CLI lacks
+
+## Dream Skill: cleanup-orphan-markers
+
+Generated: 2026-11-30T17:56:10+00:00
+Task: `recurring/dream`
+
+Result: no-op. No cleanup-eligible processed done tickets still have task directories.
