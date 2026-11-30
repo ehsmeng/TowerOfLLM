@@ -123,3 +123,11 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
   - Status: `/home/ehsmeng/TowerOfLLM/.venv/bin/python /home/ehsmeng/TowerOfLLM/tools/audio.py status --repo ~/TowerOfLLM-audio --range 1-100`. Alive: `pgrep -af "tools/audio.py run --repo"`. Live: `tail -f ~/TowerOfLLM-audio-logs/run.log`; stdout `~/TowerOfLLM-audio-logs/pilot.out`.
   - Expect more retries (exact match), so it will take longer than v1's ~4 min/word.
 - **Next (owner):** listen to the v2 pilot (German level, headword cuts, no junk words). Then tell a session to start the full run (`--range 1-1000`, or no range; it skips what exists), or give more feedback. `coga mark done` only after the full run and the final push.
+
+### Finalize, part 2: owner feedback on pilot v2 (2026-11-30)
+- Owner: "nicht" is fixed, and German +3 dB is perfect. Wants the same boost on the **headword** and a **1.5 s pause after the headword**.
+- Measured v2 before changing anything: the headword was already ~−16 dBFS RMS (German sentences −17), but a single word still sounds quieter. So the headword now gets its own level: `TARGET_DBFS["head"] = -14` (+3 dB over German; the peak cap at 0.95 still applies) and `PAUSE["head"] = 1.5`. Commit 22eeea3, pushed.
+- v2 stopped at 15:2x (13 files; 00006 sie, 00007 es and 00012 nein failed). Its files were removed in cedb03a (pushed), and its logs are in `~/TowerOfLLM-audio-logs/pilot-v2/`.
+- **Pilot v3 running**, PID **594987**, range 1–100, same command, status and log paths as in part 1. Check on 00001: headword −14.1 dBFS, then a 1.53 s gap.
+- Still open: `es` (see part 1). Also `nein`: the authored line "Nein, nein, nein!" failed in v2 under the exact match, most likely from repeat/merge handling. Look at `pilot-v2/run.log` if it fails again.
+- **Next (owner):** listen to v3, then start the full run or give more feedback.
