@@ -4,6 +4,7 @@ name = "German"
 native_name = "Deutsch"
 word_count = 5000                    # ranked forms kept in words.json; books below cover a range
 max_reorder = 50                     # learning order may differ from frequency rank by at most this
+reorder_exempt = ["ja", "nein"]      # "yes"/"no" may move earlier without limit
 source = "Tatoeba German sentences (CC BY 2.0 FR); word counts only, course sentences are newly written"
 source_url = "https://tatoeba.org"
 
