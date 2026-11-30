@@ -45,9 +45,11 @@ ATTEMPTS = [(0.8, 0.5, 0.5), (0.6, 0.5, 0.4), (0.5, 0.4, 0.3), (0.4, 0.3, 0.3),
 # it gets 4 extra tries and rotates its spelling across tries (see headword_spellings).
 HEADWORD_ATTEMPTS = ATTEMPTS + [(0.6, 0.5, 0.4), (0.5, 0.4, 0.3), (0.4, 0.3, 0.3), (0.3, 0.3, 0.25)]
 # RMS level per language: the lower German voice sounds quieter at equal RMS (owner, by ear).
-TARGET_DBFS = {"de": -17.0, "en": -20.0}
+# "head" = the headword: a single short word sounds quieter than a sentence at equal RMS
+# (measured -16 dBFS in pilot v2, still heard as quiet), so it gets another +3 dB.
+TARGET_DBFS = {"head": -14.0, "de": -17.0, "en": -20.0}
 PAD, TAIL = 0.08, 0.25            # seconds kept before / after Whisper's word span
-PAUSE = {"de": 0.5, "en": 0.9}    # silence after each line
+PAUSE = {"head": 1.5, "de": 0.5, "en": 0.9}  # silence after each line
 FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k"]
 BATCH = 10                        # new mp3s per checkpoint commit + push
 MAX_CONSECUTIVE_ERRORS = 5        # unexpected exceptions in a row before giving up
@@ -351,8 +353,8 @@ class Engine:
         self.tmp_dir.mkdir(parents=True, exist_ok=True)
         self.log(f"models loaded in {time.time() - t:.0f}s on {self.device}")
 
-    def tidy(self, wav, cut: tuple[float, float], lang: str):
-        """Cut to `cut` (seconds), fade, normalise to the language's RMS level."""
+    def tidy(self, wav, cut: tuple[float, float], level: str):
+        """Cut to `cut` (seconds), fade, normalise to TARGET_DBFS[level] RMS."""
         torch = self.torch
         a = max(0, int(cut[0] * self.sr))
         b = min(wav.shape[-1], int(cut[1] * self.sr))
@@ -363,7 +365,7 @@ class Engine:
             wav[..., :fade] *= ramp
             wav[..., -fade:] *= ramp.flip(0)
         rms = wav.pow(2).mean().sqrt().clamp_min(1e-6)
-        wav = wav * (10 ** (TARGET_DBFS[lang] / 20) / rms)
+        wav = wav * (10 ** (TARGET_DBFS[level] / 20) / rms)
         peak = wav.abs().max()
         return wav / peak * 0.95 if peak > 0.95 else wav
 
@@ -423,7 +425,7 @@ class Engine:
                      f"{'OK' if good else 'RETRY'} heard {heard!r} cut {cut[0]:.2f}-{cut[1]:.2f}"
                      f" ({time.time() - t:.0f}s)")
             if good:
-                return self.tidy(wav, cut, lang), i
+                return self.tidy(wav, cut, "head" if headword else lang), i
         raise LineFailed(lang, text, len(attempts))
 
     def word(self, entry: Path, final: Path, seed_base: int = 1000) -> list[int]:
@@ -435,7 +437,7 @@ class Engine:
             self.log(f" {text}")
             wav, n = self.line(text, lang, headword=k == 0, seed_base=seed_base)
             tries.append(n)
-            clips += [wav, torch.zeros(1, int(self.sr * PAUSE[lang]))]
+            clips += [wav, torch.zeros(1, int(self.sr * PAUSE["head" if k == 0 else lang]))]
         wav_path = self.tmp_dir / "_word.wav"
         torchaudio.save(str(wav_path), torch.cat(clips, dim=-1), self.sr)
         part = partial_path(final)
