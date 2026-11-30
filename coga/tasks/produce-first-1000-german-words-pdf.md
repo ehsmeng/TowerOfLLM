@@ -39,3 +39,10 @@ The blackboard is a notepad to be written to often as the human and agent works 
 - **1,142 pages, 11.8 MB, built in 5.7 s wall-clock, 0.8 GB peak RAM.** Build time and size are fine at this scale.
 - Spot-checked: title page, colophon (shows NOTE label, 496 grammar notes, build date), How-to-use, word pages (1 ich, 496 Film), verb appendix (sagen, denken: future tenses with example sentences), word index, grammar index (§ · word number).
 - Note: the pilot PDF `german/first 1000 german words (pilot 1-100).pdf` is tracked in git; the full PDF is not yet.
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: course book PDF owner decisions and declined options

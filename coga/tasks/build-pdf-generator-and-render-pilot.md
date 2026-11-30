@@ -130,3 +130,10 @@ Done so far:
 - Tests: 48 green (ahead checker/schema/generate/pdf, verb rows).
 - Ahead pass run on 1–100 (`--fill-ahead`, Opus, $0.82): all 50 empty meanings filled on the first attempt, 52 sentences, 0 dropped, checker clean. Reviewer gave 13 remarks; 11 said "first X shown but no grammar note". Ahead sentences can't carry notes by design, so those were removed (text kept in the sentence `notes`) and the review prompt now says so. Kept: 40 in ("in die Schule" translation), 70 uns (reciprocal vs gloss "ourselves").
 - Pilot re-rendered: 119 pages, 1.2 MB. Spot-checked p.20 (die, ahead notes), p.3 (How to use), p.112 (verb table).
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: course book PDF owner decisions and declined options
