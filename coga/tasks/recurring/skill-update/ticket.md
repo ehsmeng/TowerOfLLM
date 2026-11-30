@@ -1,6 +1,6 @@
 ---
 title: Skill update
-status: in_progress
+status: done
 owner: ehsmeng
 agent: claude
 contexts:
@@ -14,7 +14,6 @@ workflow:
     - bootstrap/skill-update
     assignee: agent
     checkout: manual
-step: 1 (update)
 ---
 
 ## Description
