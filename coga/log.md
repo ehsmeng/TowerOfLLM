@@ -166,3 +166,4 @@
 2026-11-30 18:41 v1 [recurring/dream] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-11-30 18:41 v1 [recurring/dream] [human:ehsmeng] launched (operator=claude, agent=claude)
 2026-11-30 18:56 v1 [fill-the-repo-base-context-with-the-project-brief] [human:ehsmeng] created (status=draft)
+2026-11-30 18:56 v1 [let-build-workflow-allow-commit-per-batch-for-long] [human:ehsmeng] created (status=draft)
