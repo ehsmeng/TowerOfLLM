@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tools.audio import (PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
-                         order_of, parse_range, partial_path, pending)
+                         order_of, parse_range, partial_path, pending, pause_cut)
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -139,6 +139,26 @@ class NameMatch(unittest.TestCase):
         names = load_names(REPO / "german/names.txt")
         self.assertIn("leanna", names)
         self.assertNotIn("#", "".join(names))
+
+
+class CarrierCut(unittest.TestCase):
+    sr = 1000
+
+    def test_cuts_just_before_the_word_after_the_pause(self):
+        # 0.0-0.3 "Wort" (loud), 0.3-0.5 pause, 0.5-0.8 headword
+        wav = [0.5] * 300 + [0.001] * 200 + [0.5] * 300
+        cut = pause_cut(wav, self.sr, 0.2, 0.8)
+        self.assertTrue(0.44 <= cut <= 0.5, cut)
+
+    def test_skips_the_short_t_closure(self):
+        # "t" closure 0.25-0.3, burst 0.3-0.35, pause 0.35-0.55, headword 0.55-0.85
+        wav = [0.5] * 250 + [0.001] * 50 + [0.4] * 50 + [0.001] * 200 + [0.5] * 300
+        cut = pause_cut(wav, self.sr, 0.2, 0.85)
+        self.assertTrue(0.45 <= cut <= 0.55, cut)
+
+    def test_no_pause_or_short_window_returns_lo(self):
+        self.assertEqual(pause_cut([0.0] * 100, self.sr, 0.05, 0.055), 0.05)
+        self.assertEqual(pause_cut([0.5] * 1000, self.sr, 0.2, 0.8), 0.2)
 
 
 class Patch(unittest.TestCase):

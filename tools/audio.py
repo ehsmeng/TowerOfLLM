@@ -35,18 +35,21 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REF_DE = HERE / "ref_de.wav"  # 6 s Piper de_DE-thorsten-high clip (prompt-only reference)
 
-MIN_RATIO = 0.85
+# Exact word match (case/punctuation ignored, name spellings tolerated): at 0.85 one extra
+# junk word on a short line still passed, and the trim keeps every heard word.
+MIN_RATIO = 1.0
 # (temperature, cfg_weight, exaggeration); calmer down the list, repeated with new seeds
 ATTEMPTS = [(0.8, 0.5, 0.5), (0.6, 0.5, 0.4), (0.5, 0.4, 0.3), (0.4, 0.3, 0.3),
             (0.5, 0.4, 0.3), (0.4, 0.3, 0.3), (0.3, 0.3, 0.25), (0.3, 0.3, 0.25)]
 # The headword alone is a very short prompt and often hallucinated ("Tschüss", "Bis bald"):
 # it gets 4 extra tries and rotates its spelling across tries (see headword_spellings).
 HEADWORD_ATTEMPTS = ATTEMPTS + [(0.6, 0.5, 0.4), (0.5, 0.4, 0.3), (0.4, 0.3, 0.3), (0.3, 0.3, 0.25)]
-TARGET_DBFS = -20.0
+# RMS level per language: the lower German voice sounds quieter at equal RMS (owner, by ear).
+TARGET_DBFS = {"de": -17.0, "en": -20.0}
 PAD, TAIL = 0.08, 0.25            # seconds kept before / after Whisper's word span
 PAUSE = {"de": 0.5, "en": 0.9}    # silence after each line
 FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k"]
-BATCH = 25                        # new mp3s per checkpoint commit + push
+BATCH = 10                        # new mp3s per checkpoint commit + push
 MAX_CONSECUTIVE_ERRORS = 5        # unexpected exceptions in a row before giving up
 
 # Chatterbox 0.1.7 crashes on texts of <= 5 tokens (empty slice); guard it.
@@ -121,6 +124,34 @@ def duration_ok(text: str, dur: float, total: float) -> bool:
     if len(norm(text)) == 1:
         return 0.1 <= dur <= len(text) * 0.25 + 1.0
     return 0.2 <= dur <= len(text) * 0.25 + 1.0 and total - dur <= 2.5
+
+
+def pause_cut(samples, sr: int, lo: float, hi: float, frame: float = 0.02,
+              hop: float = 0.01, drop_db: float = 35.0, lead: float = 0.04) -> float:
+    """Cut point (s) between the carrier's "Wort" and the headword. Whisper's word start
+    is far too early (it once marked "er" at 0.56 s against a real onset at 0.88 s), so a
+    fixed offset lands inside "Wort". Instead: the longest run of frames `drop_db` below
+    the window's peak is the pause (the "t" closure before the burst is shorter); cut
+    `lead` before the run ends, i.e. just before the headword's onset."""
+    import math
+    n, h = max(1, int(frame * sr)), max(1, int(hop * sr))
+    a, b = max(0, int(lo * sr)), min(len(samples), int(hi * sr))
+    if b - a < n:
+        return lo
+    energy = [(i, 10 * math.log10(sum(x * x for x in samples[i:i + n]) / n + 1e-12))
+              for i in range(a, b - n + 1, h)]
+    quiet = max(db for _, db in energy) - drop_db
+    best, run = None, None  # (start, end) sample indices
+    for i, db in energy:
+        if db <= quiet:
+            run = (run[0] if run else i, i + n)
+            if best is None or run[1] - run[0] > best[1] - best[0]:
+                best = run
+        else:
+            run = None
+    if best is None:
+        return lo
+    return max(best[0], best[1] - int(lead * sr)) / sr
 
 
 def parse_range(spec: str | None) -> tuple[int, int]:
@@ -320,11 +351,11 @@ class Engine:
         self.tmp_dir.mkdir(parents=True, exist_ok=True)
         self.log(f"models loaded in {time.time() - t:.0f}s on {self.device}")
 
-    def tidy(self, wav, start: float, end: float):
-        """Cut to the detected speech span, fade, normalise to TARGET_DBFS RMS."""
+    def tidy(self, wav, cut: tuple[float, float], lang: str):
+        """Cut to `cut` (seconds), fade, normalise to the language's RMS level."""
         torch = self.torch
-        a = max(0, int((start - PAD) * self.sr))
-        b = min(wav.shape[-1], int((end + TAIL) * self.sr))
+        a = max(0, int(cut[0] * self.sr))
+        b = min(wav.shape[-1], int(cut[1] * self.sr))
         wav = wav[..., a:b].clone().cpu()
         fade = min(int(0.02 * self.sr), wav.shape[-1] // 4)
         if fade:
@@ -332,7 +363,7 @@ class Engine:
             wav[..., :fade] *= ramp
             wav[..., -fade:] *= ramp.flip(0)
         rms = wav.pow(2).mean().sqrt().clamp_min(1e-6)
-        wav = wav * (10 ** (TARGET_DBFS / 20) / rms)
+        wav = wav * (10 ** (TARGET_DBFS[lang] / 20) / rms)
         peak = wav.abs().max()
         return wav / peak * 0.95 if peak > 0.95 else wav
 
@@ -366,7 +397,12 @@ class Engine:
                 heard += f" [keep {words[last].word.strip()!r}]"
         dur = span[1] - span[0]
         ok_dur = duration_ok(keep_last or text, dur, total)
-        return ratio, heard, dur, ok_dur, span
+        cut = (span[0] - PAD, span[1] + TAIL)
+        if keep_last is not None and ratio and last > 0:
+            # Cut in the quietest spot between the carrier's last word and the headword.
+            lo = max(words[last - 1].start, words[last - 1].end - 0.1)
+            cut = (pause_cut(wav[0].cpu().tolist(), self.sr, lo, span[1]), cut[1])
+        return ratio, heard, dur, ok_dur, cut
 
     def line(self, text: str, lang: str, headword: bool = False, seed_base: int = 1000):
         """Generate `text` until Whisper confirms it."""
@@ -380,13 +416,14 @@ class Engine:
             wav = self.tts.generate(spoken, language_id=lang, temperature=temp,
                                     cfg_weight=cfg, exaggeration=exa)
             carrier = spoken.startswith(CARRIER)
-            ratio, heard, dur, ok_dur, span = self.check(
+            ratio, heard, dur, ok_dur, cut = self.check(
                 wav, spoken if carrier else text, lang, keep_last=text if carrier else None)
             good = ratio >= MIN_RATIO and ok_dur
             self.log(f"  [{lang}] try {i} {spoken!r} t={temp} cfg={cfg} ex={exa}: {ratio:.2f} {dur:.1f}s "
-                     f"{'OK' if good else 'RETRY'} heard {heard!r} ({time.time() - t:.0f}s)")
+                     f"{'OK' if good else 'RETRY'} heard {heard!r} cut {cut[0]:.2f}-{cut[1]:.2f}"
+                     f" ({time.time() - t:.0f}s)")
             if good:
-                return self.tidy(wav, *span), i
+                return self.tidy(wav, cut, lang), i
         raise LineFailed(lang, text, len(attempts))
 
     def word(self, entry: Path, final: Path, seed_base: int = 1000) -> list[int]:
