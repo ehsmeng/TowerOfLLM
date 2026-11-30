@@ -111,3 +111,4 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 4. **Carrier cut leaks "Wort":** 00005 starts like "0tt er". Whisper's word start is imprecise, so −0.08 s lands inside "Wort". Cut at the lowest-energy point between the end of "Wort" and the start of the headword instead of trusting the timestamp. Listen afterwards.
 5. **"nicht" spoken as "nich"** (00009 line 1): Whisper normalises it to "nicht", so the check can't catch it. Accepted as a known limit for now; the owner spot-checks.
 6. **Regenerate the whole pilot** (00001–00100) with these fixes: most existing files are affected by point 3. Old versions stay in git history.
+7. **Pilot stopped** (2026-11-30 ~09:48, owner's request; PID 1128306 killed). State: 43 mp3s in ~/TowerOfLLM-audio, 36 pushed (b96d40f), 7 untracked there (00045–00053, not pushed, to be regenerated anyway). No .partial files left.
