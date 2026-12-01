@@ -217,7 +217,8 @@ def take_score(spoken: str, heard: list[str], ok_dur: bool) -> tuple:
     lost sound ("Ist" for "Bist") is a near miss rather than a total miss."""
     target = norm(spoken)
     sim = difflib.SequenceMatcher(None, " ".join(target), " ".join(heard)).ratio()
-    return (ok_dur, len(heard) == len(target), round(sim, 4))
+    # plain Python types: ok_dur can be a numpy bool, and the score goes into review.jsonl
+    return (bool(ok_dur), len(heard) == len(target), round(float(sim), 4))
 
 
 def first_copy_words(target: list[str], word_tokens: list[list[str]]) -> int | None:
@@ -283,7 +284,7 @@ class Log:
     def record(self, name: str, obj: dict) -> None:
         with open(self.dir / name, "a", encoding="utf-8") as f:
             f.write(json.dumps({"time": f"{dt.datetime.now():%Y-%m-%dT%H:%M:%S}", **obj},
-                               ensure_ascii=False) + "\n")
+                               ensure_ascii=False, default=str) + "\n")  # a log line must never crash a run
 
 
 # ---------------------------------------------------------------- git checkpoints

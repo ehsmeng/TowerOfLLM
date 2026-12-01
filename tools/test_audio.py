@@ -190,6 +190,13 @@ class Fallback(unittest.TestCase):
         self.assertEqual(self.best("Bist du es, Johann?", takes), 1)
         self.assertEqual(self.best("Dir auch!", [("Ja auch. Au.", True), ("Ihr auch.", True)]), 1)
 
+    def test_score_is_plain_json(self):
+        class NumpyLikeBool:  # duration_ok returns numpy.bool_ on Whisper's float timestamps
+            def __bool__(self):
+                return True
+        score = take_score("Ich bin hier.", norm("Ich bin hir."), NumpyLikeBool())
+        self.assertEqual(json.loads(json.dumps(score)), [True, True, score[2]])
+
     def test_plausible_duration_first(self):
         self.assertEqual(self.best("Ich bin hier.", [("Ich bin hier.", False), ("Ich bin hir.", True)]), 1)
 
