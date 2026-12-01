@@ -144,6 +144,12 @@ class NameMatch(unittest.TestCase):
         self.assertLess(self.r("Sie ist Leanna.", "Sie ist Lerner, sie ist Lern."), 0.85)
         self.assertLess(match_ratio(norm("Er."), norm("Ja."), self.names), 0.85)
 
+    def test_possessive_names(self):
+        names = {"stefan", "leanna", "ziri"}
+        self.assertEqual(match_ratio(norm("Is that Stefan's?"), norm("Is that Stephans?"), names), 1.0)
+        self.assertEqual(match_ratio(norm("Where's Leanna's?"), norm("Where's Lena's?"), names), 1.0)
+        self.assertLess(match_ratio(norm("That's Ziri's."), norm("That's zeroes."), names), 1.0)  # too far off
+
     def test_ordinary_words_are_not_rewritten_into_names(self):
         names = {"karl", "thomas"}
         self.assertEqual(match_ratio(norm("Is that Karl? – No, that's Thomas."),

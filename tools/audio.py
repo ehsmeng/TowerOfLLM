@@ -197,7 +197,8 @@ def match_ratio(target: list[str], heard: list[str], names: set[str] = frozenset
     """Word-level similarity of normalised token lists. Whisper spells names freely
     ('Leanna' -> 'Leana'), so a heard word that is close in spelling to a name in the
     target counts as that name; every other word must match exactly."""
-    target_names = [w for w in target if w in names]
+    # possessives count too: norm("Stefan's") is "stefans" (heard as "Stephans")
+    target_names = [w for w in target if w in names or (w.endswith("s") and w[:-1] in names)]
     fixed = []
     for h in heard:
         if h in target:  # an exact word of the line is never rewritten ("thats" vs "thomas")
