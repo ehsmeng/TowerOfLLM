@@ -43,3 +43,9 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
 - Throughput from the trials: ~37 s per line on 8 CPU cores, ~13 s on a
   4 GB GPU; the course is ~22,000 lines, so a full run takes days and must be
   detached and resumable. The owner chose CPU on a separate machine.
+- Measured in the German pilot (pilot v3, 2026-11-30, 8-core CPU, exact
+  Whisper match): 44 words (34 written, 10 failed) took 13.6 h, about 19 min
+  per word with failures included. Written words averaged 17.8 lines, 1.54
+  attempts per line and ~44 s per attempt. Failed words cost the most,
+  since they use up every retry. At that rate 1,000 words take roughly
+  two weeks, so plan the full run in weeks, not days.

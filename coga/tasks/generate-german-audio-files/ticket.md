@@ -3,6 +3,8 @@ title: Generate German audio files
 status: in_progress
 owner: ehsmeng
 agent: claude
+contexts:
+  - course/audio
 workflow:
   name: build/agent-then-review
   steps:
@@ -30,7 +32,7 @@ Project: German vocabulary course for English speakers, with word frequencies fr
 
 - Naming (decided): `german/audio/<5-digit zero-padded learning order> <form>.mp3` (same stem as the entry JSON), e.g. `german/audio/00001 ich.mp3`.
 - Contents per the decision in select-tts-service. Make reruns idempotent and resumable (skip existing files) to control cost.
-- TTS decided in select-tts-service (2026-11-29): **Chatterbox Multilingual, CPU, on this machine** — the repo checkout this ticket runs from *is* the separate CPU machine chosen in select-tts-service (x86_64, 8 cores, ~59 GB RAM; checked 2026-11-29). It has system Python 3.14, `uv` and `ffmpeg`, but no Python 3.11 and no cached Hugging Face weights yet, so setup must provision 3.11 (e.g. `uv python install 3.11` / `uv venv -p 3.11`) and download the model on first run. Read that ticket's blackboard for the trial findings; the prototype is in `prototype/` next to this ticket (`verified.py`, `ref_de.wav`, README with env + patch) — rebuild it as `tools/audio.py`.
+- TTS decided in select-tts-service (2026-11-29): **Chatterbox Multilingual, CPU, on this machine** — the repo checkout this ticket runs from *is* the separate CPU machine chosen in select-tts-service (x86_64, 8 cores, ~59 GB RAM; checked 2026-11-29). It has system Python 3.14, `uv` and `ffmpeg`, but no Python 3.11 and no cached Hugging Face weights yet, so setup must provision 3.11 (e.g. `uv python install 3.11` / `uv venv -p 3.11`) and download the model on first run. The trial findings and the reasons for the choice are in the `course/audio` context (select-tts-service itself was archived 2026-12-01, so read it from git history if needed); the prototype is in `prototype/` next to this ticket (`verified.py`, `ref_de.wav`, README with env + patch) — rebuild it as `tools/audio.py`.
 - Setup (decided 2026-11-29): this machine is the only run host, so making the run reproducible on a fresh machine is **out of scope**. Still keep a pinned venv here (Python 3.11, chatterbox-tts 0.1.7, CPU torch 2.6, `setuptools<81`, faster-whisper), and have the tool apply the short-text patch to Chatterbox's `alignment_stream_analyzer.py` itself so a venv rebuild needs no hand steps. Use the committed `prototype/ref_de.wav` as the German reference clip. Model weights (a few GB) download on first run.
 - Long unattended run (days): log each failed line and continue rather than stopping; skip files already written; one unexplained `UnicodeDecodeError` seen in the trial.
 - mp3 format per word: the word, then each German sentence followed by its English (decided in select-tts-service).
