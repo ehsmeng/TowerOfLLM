@@ -151,3 +151,10 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 - v4 at 11:0x: 47/100 written; failed 00007 es, 00032 bist, 00044 man, 00046 dass, 00051 dir. Their rejected takes are in `~/TowerOfLLM-audio-logs/rejected/<word>/`.
 - **Homophones (man, dass):** every take was heard as "Mann"/"das". Whisper can't tell them apart without context, so the model is almost certainly right. Proposal (not applied, needs the owner): a small homophone list for the **headword line only** (man↔Mann, dass↔das, …). Sentences keep the strict check, since there Whisper spells from context.
 - **Lost onset (bist, dir):** "Bist du es" was heard as "Ist/Bis", and "Dir auch!" as "Ihr/Ja/Hier auch". The 0.3 s Whisper padding didn't help, so it may be the model. Owner to listen to the rejected takes.
+
+### Fallback instead of gaps (owner decision, 2026-12-01)
+- **Replaces "a failed line means no mp3".** Owner: "If we do several retries for a mp3 file and they all fail whisper validation, let's just pick the one with least errors and log this mp3 for review."
+- Code 68871b9 (pushed, 27 tests): when no try passes, `take_score` ranks the takes by (plausible duration, heard word count == spoken, character similarity). Homophones (man/Mann, dass/das) and a lost onset (Ist/Bist) therefore rank as near misses, and junk ranks low. Carrier takes are cut to the last word even on a mismatch. The mp3 is written; each fallback line goes to `~/TowerOfLLM-audio-logs/review.jsonl` (word, line no., heard, which try), and its takes are saved in `rejected/<word>/`. `status` lists the lines to review. `failed.jsonl` now only gets unexpected errors.
+- Smoke: `dass` headword → all 12 tries heard "das"; the fallback took try 1 ("Das Wort das"), cut to 0.45 s of the headword.
+- v4 stopped 11:46 at 47 files (lost only the word in progress, 00052). **Run restarted 11:52, PID 823802**, range 1–100, same paths. It first redoes 00007, 00032, 00044, 00046 and 00051 (these will now get an mp3, plus review entries).
+- **Owner review list** = `status` output / `review.jsonl`. Done means every entry has an mp3, and the review lines have been listened to.
