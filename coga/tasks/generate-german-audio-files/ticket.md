@@ -131,3 +131,15 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 - **Pilot v3 running**, PID **594987**, range 1–100, same command, status and log paths as in part 1. Check on 00001: headword −14.1 dBFS, then a 1.53 s gap.
 - Still open: `es` (see part 1). Also `nein`: the authored line "Nein, nein, nein!" failed in v2 under the exact match, most likely from repeat/merge handling. Look at `pilot-v2/run.log` if it fails again.
 - **Next (owner):** listen to v3, then start the full run or give more feedback.
+
+### Finalize, part 3: gaps in pilot v3 (2026-12-01)
+- Owner on v3 (00001–00039): all good. "nicht" is fixed, and a small glitch on the first word of "ich" is accepted. Asked why mp3s are missing: 9 words failed (00006 sie, 00007 es, 00012 nein, 00021 Sie, 00023 wie, 00026 hat, 00029 haben, 00032 bist, 00036 gut), and v3 averaged 20 min/word.
+- Causes, from `pilot-v3/run.log`: (1) a **partial repeat** of the line's end ("have it. Have it.", "Yeah, okay. Okay.", "Wie sind die? Wie sind…", a fourth "nein"), which the exact match rejected; (2) **short headwords** heard as letters or "ist" (sie → "Z"/"C", es → "ist"); (3) the **first sound missing** ("Bist" → "Ist"/"Bis", "Er" → "Wer"/"Ja"/"der").
+- Owner chose all three fixes. **v3 stopped 2026-12-01 ~05:46** at 34 files, all pushed (last d750ad0). The list is in `~/TowerOfLLM-audio-logs/pilot-v3/pilot-v3-files.txt`, with v3 logs beside it. **Every mp3 not in that list was made by the new code (v4).**
+- Code (fbcbbc5, 8460dd5, pushed; 24 tests):
+  - `first_copy_words`: after the exact first copy, any extra words must all be words of the line; the cut goes in the pause before the repeat (`pause_cut`, clamped to [Whisper end, end + 0.25 s]). The v1 junk examples are still rejected (tests).
+  - Whisper gets 0.3 s of leading silence (`WHISPER_LEAD`).
+  - A failed line's rejected takes are saved as uncut wavs in `~/TowerOfLLM-audio-logs/rejected/<word>/`.
+  - Bug fix: `check_push` now rebases the run worktree onto origin/main before the push dry-run. A code push to main had made the first restart exit immediately.
+- Smoke with the real models: "Yeah, okay." and "Marcus and Anne have it." now pass on try 1 (repeat cut), and "Er hat es." passed on try 7. **"Bist du es, Johann?" still failed 8/8** ("Ist"/"Bis") even with the padding. So Whisper missing the onset is probably not the cause, and the model may really drop the B. The owner should listen to the saved takes once v4 reaches 00032.
+- **Pilot v4 running** since 2026-12-01 06:00, PID **104798**, range 1–100. It retries the 9 gaps first (`failed.jsonl` kept, so they get new seeds), then 00040+. Status, log and alive check are the same as in part 1.
