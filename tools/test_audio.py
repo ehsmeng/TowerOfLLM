@@ -107,12 +107,26 @@ class Repeats(unittest.TestCase):
         self.assertEqual(first_copy_words(norm("I'm here."), self.words("I'm here. I'm here.")), 2)
         self.assertEqual(first_copy_words(norm("Glaube"), self.words("Glaube! Glaube! Glaube!")), 1)
 
+    def test_partial_repeats_from_the_pilot(self):
+        w = self.words
+        self.assertEqual(first_copy_words(norm("Marcus and Anne have it."), w("Marcus and Anne have it. Have it.")), 5)
+        self.assertEqual(first_copy_words(norm("Yeah, okay."), w("Yeah, okay. Okay.")), 2)
+        self.assertEqual(first_copy_words(norm("Wie sind die?"), w("Wie sind die? Wie sind...")), 3)
+        self.assertEqual(first_copy_words(norm("Nein, nein, nein!"), w("Nein, nein, nein, nein.")), 3)
+        self.assertEqual(first_copy_words(norm("I'm here."), w("I'm here. I'm")), 2)
+
     def test_not_a_clean_repeat(self):
         t = norm("I'm here.")
         self.assertIsNone(first_copy_words(t, self.words("I'm here.")))  # single copy: normal path
         self.assertIsNone(first_copy_words(t, self.words("I'm here. I'm here. I'm problem-y.")))
-        self.assertIsNone(first_copy_words(t, self.words("I'm here. I'm")))
         self.assertIsNone(first_copy_words(t, self.words("I'm there. I'm there.")))
+        # junk the owner heard in pilot v1 still fails
+        self.assertIsNone(first_copy_words(norm("Ich bin nicht Anna."), self.words("Ich bin nicht Anna, Schüle.")))
+        self.assertIsNone(first_copy_words(norm("It's not him."), self.words("It's not him. Wild.")))
+        self.assertIsNone(first_copy_words(norm("Wie sind die?"), self.words("Wie sind die? Beerst...")))
+
+    def test_first_copy_must_end_on_a_word_boundary(self):
+        self.assertIsNone(first_copy_words(norm("ja"), [["ja", "ja"]]))
 
 
 class NameMatch(unittest.TestCase):

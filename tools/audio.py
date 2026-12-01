@@ -209,14 +209,21 @@ def match_ratio(target: list[str], heard: list[str], names: set[str] = frozenset
 
 
 def first_copy_words(target: list[str], word_tokens: list[list[str]]) -> int | None:
-    """If Whisper heard the target exactly, followed only by whole further copies of it
-    ("I'm here. I'm here."), return how many Whisper words the first copy spans; else None.
+    """If Whisper heard the target exactly, followed only by repeated pieces of it
+    ("I'm here. I'm here.", "have it. Have it.", "Yeah, okay. Okay."), return how many
+    Whisper words the first copy spans; else None. Every extra word must be a word of
+    the line, so junk ("Ich bin nicht Anna, Schüle.") still fails.
     `word_tokens` is norm() of each Whisper word, in order."""
     flat = [(i, t) for i, toks in enumerate(word_tokens) for t in toks]
     n = len(target)
-    if not n or len(flat) <= n or len(flat) % n or [t for _, t in flat] != target * (len(flat) // n):
+    if not n or len(flat) <= n or [t for _, t in flat[:n]] != target:
         return None
-    return flat[n - 1][0] + 1
+    end = flat[n - 1][0] + 1
+    if flat[n][0] < end:  # the first copy ends inside a Whisper word ("Hallo-Hallo")
+        return None
+    if any(t not in target for _, t in flat[n:]):
+        return None
+    return end
 
 
 def apply_patch(source: str) -> str | None:
@@ -324,9 +331,20 @@ def checkpoint(repo: Path, files: list[Path], log: Log) -> bool:
 # ---------------------------------------------------------------- synthesis
 
 class LineFailed(Exception):
-    def __init__(self, lang: str, text: str, tries: int):
+    def __init__(self, lang: str, text: str, tries: int, takes: list | None = None):
         super().__init__(f"[{lang}] {text!r} failed after {tries} tries")
         self.lang, self.text = lang, text
+        self.takes = takes or []  # (try, spoken text, raw wav) for listening afterwards
+
+
+@dataclass
+class Heard:
+    word: str
+    start: float
+    end: float
+
+
+WHISPER_LEAD = 0.3  # silence put before each take for Whisper, which tends to drop the first sound
 
 
 @dataclass
@@ -374,23 +392,34 @@ class Engine:
         match, and span/duration refer to its last word only, which must be `keep_last`."""
         import torchaudio
         tmp = self.tmp_dir / "_check.wav"
-        torchaudio.save(str(tmp), wav.cpu(), self.sr)
+        lead = self.torch.zeros(wav.shape[0], int(WHISPER_LEAD * self.sr))
+        torchaudio.save(str(tmp), self.torch.cat([lead, wav.cpu()], dim=-1), self.sr)
         segs, _ = self.asr.transcribe(str(tmp), language=lang, beam_size=5, word_timestamps=True)
-        words = [w for s in segs for w in (s.words or [])]
+        words = [Heard(w.word, max(0.0, w.start - WHISPER_LEAD), max(0.0, w.end - WHISPER_LEAD))
+                 for s in segs for w in (s.words or [])]
         heard = "".join(w.word for w in words).strip()
         span = (words[0].start, words[-1].end) if words else (0.0, 0.0)
         target = norm(text)
-        # Short lines often come out repeated ("Glaube! Glaube!", "I'm here. I'm here."):
-        # keep the first copy only, cut at the end of its last word.
+        total = wav.shape[-1] / self.sr
+        # Short lines often come out repeated, whole or in part ("I'm here. I'm here.",
+        # "have it. Have it."): keep the first copy only, cut before the repeat starts.
         k = first_copy_words(target, [norm(w.word) for w in words])
         last = len(words) - 1
+        end_cut = None
         if k:
-            copies = len([t for w in words for t in norm(w.word)]) // len(target)
-            heard = "".join(w.word for w in words[:k]).strip() + f" [first of {copies}]"
+            full = words[-1].end - words[0].start
+            heard = "".join(w.word for w in words[:k]).strip()
+            extra = "".join(w.word for w in words[k:]).strip()
             span = (words[0].start, words[k - 1].end)
             last = k - 1
-        ratio = match_ratio(target, norm(heard.split(" [first of")[0]), self.names)
-        total = wav.shape[-1] / self.sr
+            total -= full - (span[1] - span[0])  # the repeat isn't non-speech
+            # Cut in the pause before the repeat, but never before Whisper's end of the
+            # first copy nor later than the usual tail.
+            p = pause_cut(wav[0].cpu().tolist(), self.sr, span[1] - 0.05, words[k].end)
+            end_cut = min(max(p, span[1]), span[1] + TAIL)
+        ratio = match_ratio(target, norm(heard), self.names)
+        if k:
+            heard += f" [cut before repeat {extra!r}]"
         if keep_last is not None:
             if not words or norm(words[last].word) != norm(keep_last):
                 ratio = 0.0
@@ -399,7 +428,7 @@ class Engine:
                 heard += f" [keep {words[last].word.strip()!r}]"
         dur = span[1] - span[0]
         ok_dur = duration_ok(keep_last or text, dur, total)
-        cut = (span[0] - PAD, span[1] + TAIL)
+        cut = (span[0] - PAD, end_cut if end_cut is not None else span[1] + TAIL)
         if keep_last is not None and ratio and last > 0:
             # Cut in the quietest spot between the carrier's last word and the headword.
             lo = max(words[last - 1].start, words[last - 1].end - 0.1)
@@ -410,6 +439,7 @@ class Engine:
         """Generate `text` until Whisper confirms it."""
         attempts = HEADWORD_ATTEMPTS if headword else ATTEMPTS
         spellings = headword_spellings(text) if headword else [text]
+        takes = []
         for i, (temp, cfg, exa) in enumerate(attempts, 1):
             self.torch.manual_seed(seed_base + i)
             self.tts.conds = self.voices[lang]
@@ -426,7 +456,18 @@ class Engine:
                      f" ({time.time() - t:.0f}s)")
             if good:
                 return self.tidy(wav, cut, "head" if headword else lang), i
-        raise LineFailed(lang, text, len(attempts))
+            takes.append((i, spoken, wav.cpu()))
+        raise LineFailed(lang, text, len(attempts), takes)
+
+    def save_takes(self, word: str, e: LineFailed) -> Path:
+        """Keep a failed line's rejected takes (uncut) for listening: model or Whisper?"""
+        import torchaudio
+        d = self.log.dir / "rejected" / word
+        d.mkdir(parents=True, exist_ok=True)
+        for i, spoken, wav in e.takes:
+            safe = re.sub(r"[^\wäöüßÄÖÜ ,.!?'-]+", "", spoken)[:60]
+            torchaudio.save(str(d / f"{e.lang} try{i:02d} {safe}.wav"), wav, self.sr)
+        return d
 
     def word(self, entry: Path, final: Path, seed_base: int = 1000) -> list[int]:
         """Synthesize one entry into `final` atomically. Returns tries per line."""
@@ -484,7 +525,7 @@ def run(args) -> int:
             tries = eng.word(entry, final, seed_base)
         except LineFailed as e:
             failed += 1
-            log(f"WORD {entry.stem} FAILED: {e} (no mp3 written)")
+            log(f"WORD {entry.stem} FAILED: {e} (no mp3 written); takes in {eng.save_takes(entry.stem, e)}")
             log.record("failed.jsonl", {"word": entry.stem, "lang": e.lang, "line": e.text})
             log.record("progress.jsonl", {"word": entry.stem, "status": "failed",
                                           "seconds": round(time.time() - t)})
