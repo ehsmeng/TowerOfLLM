@@ -2,8 +2,9 @@
 
 Each mp3 holds the word, then each German sentence followed by its English
 translation. Every line is checked with Whisper `small` and retried with calmer
-settings until it matches; a word with any line that never passes gets no mp3
-(logged instead), so a rerun retries the whole word. Existing mp3s are skipped.
+settings until it matches. If no try matches, the take with the fewest errors is
+used (see take_score) and the line is logged to review.jsonl for the owner to
+listen to, with all its takes in rejected/<word>/. Existing mp3s are skipped.
 
 Usage (run with the pinned venv, see tools/audio-requirements.txt):
 
@@ -14,7 +15,8 @@ Usage (run with the pinned venv, see tools/audio-requirements.txt):
 `--repo` is the checkout whose german/json/entries are read and whose
 german/audio is written (a dedicated git worktree for long runs, so checkpoint
 commits never touch a working checkout). Logs go to DIR/../<name>-logs/ unless
---log-dir is given: run.log, progress.jsonl (one line per word), failed.jsonl.
+--log-dir is given: run.log, progress.jsonl (one line per word), review.jsonl
+(fallback lines), failed.jsonl (unexpected errors only).
 """
 from __future__ import annotations
 
@@ -208,6 +210,16 @@ def match_ratio(target: list[str], heard: list[str], names: set[str] = frozenset
     return difflib.SequenceMatcher(None, target, fixed).ratio()
 
 
+def take_score(spoken: str, heard: list[str], ok_dur: bool) -> tuple:
+    """Rank takes when none passes the check (higher is better): plausible duration
+    first, then as many heard words as spoken (no junk, nothing dropped), then
+    character similarity, so a homophone ("Mann" for "man", "das" for "dass") or one
+    lost sound ("Ist" for "Bist") is a near miss rather than a total miss."""
+    target = norm(spoken)
+    sim = difflib.SequenceMatcher(None, " ".join(target), " ".join(heard)).ratio()
+    return (ok_dur, len(heard) == len(target), round(sim, 4))
+
+
 def first_copy_words(target: list[str], word_tokens: list[list[str]]) -> int | None:
     """If Whisper heard the target exactly, followed only by repeated pieces of it
     ("I'm here. I'm here.", "have it. Have it.", "Yeah, okay. Okay."), return how many
@@ -332,13 +344,6 @@ def checkpoint(repo: Path, files: list[Path], log: Log) -> bool:
 
 # ---------------------------------------------------------------- synthesis
 
-class LineFailed(Exception):
-    def __init__(self, lang: str, text: str, tries: int, takes: list | None = None):
-        super().__init__(f"[{lang}] {text!r} failed after {tries} tries")
-        self.lang, self.text = lang, text
-        self.takes = takes or []  # (try, spoken text, raw wav) for listening afterwards
-
-
 @dataclass
 class Heard:
     word: str
@@ -422,23 +427,26 @@ class Engine:
         ratio = match_ratio(target, norm(heard), self.names)
         if k:
             heard += f" [cut before repeat {extra!r}]"
+        raw = [t for w in words for t in norm(w.word)]
         if keep_last is not None:
+            if words:  # cut to the last word even on a mismatch, for the fallback take
+                span = (words[last].start, words[last].end)
             if not words or norm(words[last].word) != norm(keep_last):
                 ratio = 0.0
             else:
-                span = (words[last].start, words[last].end)
                 heard += f" [keep {words[last].word.strip()!r}]"
         dur = span[1] - span[0]
         ok_dur = duration_ok(keep_last or text, dur, total)
         cut = (span[0] - PAD, end_cut if end_cut is not None else span[1] + TAIL)
-        if keep_last is not None and ratio and last > 0:
+        if keep_last is not None and words and last > 0:
             # Cut in the quietest spot between the carrier's last word and the headword.
             lo = max(words[last - 1].start, words[last - 1].end - 0.1)
             cut = (pause_cut(wav[0].cpu().tolist(), self.sr, lo, span[1]), cut[1])
-        return ratio, heard, dur, ok_dur, cut
+        return ratio, heard, dur, ok_dur, cut, raw
 
     def line(self, text: str, lang: str, headword: bool = False, seed_base: int = 1000):
-        """Generate `text` until Whisper confirms it."""
+        """Generate `text` until Whisper confirms it. Returns (wav, tries, review), where
+        review is None, or describes the fallback take used when no try passed."""
         attempts = HEADWORD_ATTEMPTS if headword else ATTEMPTS
         spellings = headword_spellings(text) if headword else [text]
         takes = []
@@ -450,36 +458,48 @@ class Engine:
             wav = self.tts.generate(spoken, language_id=lang, temperature=temp,
                                     cfg_weight=cfg, exaggeration=exa)
             carrier = spoken.startswith(CARRIER)
-            ratio, heard, dur, ok_dur, cut = self.check(
+            ratio, heard, dur, ok_dur, cut, raw = self.check(
                 wav, spoken if carrier else text, lang, keep_last=text if carrier else None)
             good = ratio >= MIN_RATIO and ok_dur
             self.log(f"  [{lang}] try {i} {spoken!r} t={temp} cfg={cfg} ex={exa}: {ratio:.2f} {dur:.1f}s "
                      f"{'OK' if good else 'RETRY'} heard {heard!r} cut {cut[0]:.2f}-{cut[1]:.2f}"
                      f" ({time.time() - t:.0f}s)")
+            level = "head" if headword else lang
             if good:
-                return self.tidy(wav, cut, "head" if headword else lang), i
-            takes.append((i, spoken, wav.cpu()))
-        raise LineFailed(lang, text, len(attempts), takes)
+                return self.tidy(wav, cut, level), i, None
+            score = take_score(spoken, raw, ok_dur)
+            takes.append((score, i, spoken, wav.cpu(), cut, heard, ratio))
+        score, i, spoken, wav, cut, heard, ratio = max(takes, key=lambda t: (t[0], -t[1]))
+        self.log(f"  [{lang}] FALLBACK no try passed; using try {i} {spoken!r} heard {heard!r} "
+                 f"score {score} cut {cut[0]:.2f}-{cut[1]:.2f}")
+        review = {"lang": lang, "line": text, "try": i, "spoken": spoken, "heard": heard,
+                  "ratio": round(ratio, 2), "score": list(score), "takes": takes}
+        return self.tidy(wav, cut, level), len(attempts), review
 
-    def save_takes(self, word: str, e: LineFailed) -> Path:
-        """Keep a failed line's rejected takes (uncut) for listening: model or Whisper?"""
+    def save_takes(self, word: str, lang: str, takes: list) -> Path:
+        """Keep a fallback line's takes (uncut) for listening: model or Whisper?"""
         import torchaudio
         d = self.log.dir / "rejected" / word
         d.mkdir(parents=True, exist_ok=True)
-        for i, spoken, wav in e.takes:
+        for _, i, spoken, wav, *_ in takes:
             safe = re.sub(r"[^\wäöüßÄÖÜ ,.!?'-]+", "", spoken)[:60]
-            torchaudio.save(str(d / f"{e.lang} try{i:02d} {safe}.wav"), wav, self.sr)
+            torchaudio.save(str(d / f"{lang} try{i:02d} {safe}.wav"), wav, self.sr)
         return d
 
-    def word(self, entry: Path, final: Path, seed_base: int = 1000) -> list[int]:
-        """Synthesize one entry into `final` atomically. Returns tries per line."""
+    def word(self, entry: Path, final: Path, seed_base: int = 1000) -> tuple[list[int], list[dict]]:
+        """Synthesize one entry into `final` atomically. Returns tries per line and the
+        fallback lines to review (their takes saved under rejected/<word>/)."""
         import torchaudio
         torch = self.torch
-        clips, tries = [], []
+        clips, tries, reviews = [], [], []
         for k, (lang, text) in enumerate(lines(json.loads(entry.read_text(encoding="utf-8")))):
             self.log(f" {text}")
-            wav, n = self.line(text, lang, headword=k == 0, seed_base=seed_base)
+            wav, n, review = self.line(text, lang, headword=k == 0, seed_base=seed_base)
             tries.append(n)
+            if review:
+                review["takes_dir"] = str(self.save_takes(entry.stem, lang, review.pop("takes")))
+                review["line_no"] = k
+                reviews.append(review)
             clips += [wav, torch.zeros(1, int(self.sr * PAUSE["head" if k == 0 else lang]))]
         wav_path = self.tmp_dir / "_word.wav"
         torchaudio.save(str(wav_path), torch.cat(clips, dim=-1), self.sr)
@@ -488,7 +508,7 @@ class Engine:
                         "-f", "mp3", str(part)], check=True)
         os.replace(part, final)  # atomic: "skip existing" never sees a truncated file
         wav_path.unlink(missing_ok=True)
-        return tries
+        return tries, reviews
 
 
 # ---------------------------------------------------------------- commands
@@ -514,7 +534,7 @@ def run(args) -> int:
     eng = Engine(args.device, args.log_dir / "tmp", log, load_names(repo / "german/names.txt"))
     batch: list[Path] = []
     unpushed = False
-    errors = done = failed = 0
+    errors = done = flagged = 0
     t_run = time.time()
     for entry in todo:
         final = audio_path(entry, audio_dir)
@@ -524,14 +544,7 @@ def run(args) -> int:
             seed_base = 1000 + 100 * earlier.get(entry.stem, 0)  # a rerun samples fresh takes
             if seed_base != 1000:
                 log(f"WORD {entry.stem} rerun after {earlier[entry.stem]} failure(s): seeds from {seed_base}")
-            tries = eng.word(entry, final, seed_base)
-        except LineFailed as e:
-            failed += 1
-            log(f"WORD {entry.stem} FAILED: {e} (no mp3 written); takes in {eng.save_takes(entry.stem, e)}")
-            log.record("failed.jsonl", {"word": entry.stem, "lang": e.lang, "line": e.text})
-            log.record("progress.jsonl", {"word": entry.stem, "status": "failed",
-                                          "seconds": round(time.time() - t)})
-            continue
+            tries, reviews = eng.word(entry, final, seed_base)
         except Exception as e:  # keep a days-long run alive; stop if it's systematic
             errors += 1
             log(f"WORD {entry.stem} ERROR {type(e).__name__}: {e}\n{traceback.format_exc()}")
@@ -543,16 +556,21 @@ def run(args) -> int:
         errors = 0
         done += 1
         secs = time.time() - t
-        log(f"WORD {entry.stem} OK {secs:.0f}s, {len(tries)} lines, {sum(tries)} attempts {tries}")
-        log.record("progress.jsonl", {"word": entry.stem, "status": "ok", "seconds": round(secs),
+        state = "review" if reviews else "ok"
+        log(f"WORD {entry.stem} {state.upper()} {secs:.0f}s, {len(tries)} lines, {sum(tries)} attempts {tries}"
+            + (f"; {len(reviews)} fallback line(s) logged for review" if reviews else ""))
+        log.record("progress.jsonl", {"word": entry.stem, "status": state, "seconds": round(secs),
                                       "lines": len(tries), "attempts": sum(tries), "tries": tries})
+        for r in reviews:
+            log.record("review.jsonl", {"word": entry.stem, **r})
+        flagged += bool(reviews)
         batch.append(final)
         if args.push and len(batch) >= args.batch:
             unpushed = not checkpoint(repo, batch, log)  # a failed push retries at the next one
             batch = []
     if args.push and (batch or unpushed):
         checkpoint(repo, batch, log)
-    log(f"RUN end: {done} written, {failed} failed, {time.time() - t_run:.0f}s")
+    log(f"RUN end: {done} written ({flagged} with fallback lines to review), {time.time() - t_run:.0f}s")
     return 1 if errors >= MAX_CONSECUTIVE_ERRORS else 0
 
 
@@ -566,10 +584,18 @@ def status(args) -> int:
     prog = args.log_dir / "progress.jsonl"
     if prog.exists():
         rows = [json.loads(l) for l in prog.read_text(encoding="utf-8").splitlines() if l]
-        ok = [r for r in rows if r["status"] == "ok"]
+        ok = [r for r in rows if r["status"] in ("ok", "review")]
         if ok:
             avg = sum(r["seconds"] for r in ok) / len(ok)
             print(f"{len(ok)} words this log, avg {avg:.0f}s/word; ~{avg * len(left) / 3600:.1f} h left")
+    rev = args.log_dir / "review.jsonl"
+    if rev.exists():
+        rows = [json.loads(l) for l in rev.read_text(encoding="utf-8").splitlines() if l]
+        present = {e.stem for e in entries} - {e.stem for e in left}
+        rows = [r for r in rows if r["word"] in present]
+        print(f"{len(rows)} fallback line(s) to review (no try passed Whisper):")
+        for r in rows:
+            print(f"  {r['word']} line {r['line_no']}: {r['line']!r} -> heard {r['heard']!r} (try {r['try']})")
     fails = args.log_dir / "failed.jsonl"
     if fails.exists():
         present = {e.stem for e in entries} - {e.stem for e in left}

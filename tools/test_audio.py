@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tools.audio import (PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
-                         order_of, parse_range, partial_path, pending, pause_cut)
+                         order_of, parse_range, partial_path, pending, pause_cut, take_score)
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -173,6 +173,25 @@ class CarrierCut(unittest.TestCase):
     def test_no_pause_or_short_window_returns_lo(self):
         self.assertEqual(pause_cut([0.0] * 100, self.sr, 0.05, 0.055), 0.05)
         self.assertEqual(pause_cut([0.5] * 1000, self.sr, 0.2, 0.8), 0.2)
+
+
+class Fallback(unittest.TestCase):
+    def best(self, spoken, takes):
+        """takes: (heard text, ok_dur) -> index of the take take_score prefers."""
+        scores = [take_score(spoken, norm(h), ok) for h, ok in takes]
+        return scores.index(max(scores))
+
+    def test_homophone_beats_wrong_word(self):
+        self.assertEqual(self.best("Das Wort: man.", [("Das Wort, Mann, passt.", True), ("Das Wort Mann.", True)]), 1)
+        self.assertEqual(self.best("dass, dass.", [("Das? Da?", True), ("Das, das", True)]), 1)
+
+    def test_lost_onset_beats_junk(self):
+        takes = [("Ist du es, Johann? Kern?", True), ("Ist du es, Johann?", True), ("Ist 2S Johann?", True)]
+        self.assertEqual(self.best("Bist du es, Johann?", takes), 1)
+        self.assertEqual(self.best("Dir auch!", [("Ja auch. Au.", True), ("Ihr auch.", True)]), 1)
+
+    def test_plausible_duration_first(self):
+        self.assertEqual(self.best("Ich bin hier.", [("Ich bin hier.", False), ("Ich bin hir.", True)]), 1)
 
 
 class Patch(unittest.TestCase):
