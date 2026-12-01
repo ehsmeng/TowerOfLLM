@@ -145,3 +145,9 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
   - Bug fix: `check_push` now rebases the run worktree onto origin/main before the push dry-run. A code push to main had made the first restart exit immediately.
 - Smoke with the real models: "Yeah, okay." and "Marcus and Anne have it." now pass on try 1 (repeat cut), and "Er hat es." passed on try 7. **"Bist du es, Johann?" still failed 8/8** ("Ist"/"Bis") even with the padding. So Whisper missing the onset is probably not the cause, and the model may really drop the B. The owner should listen to the saved takes once v4 reaches 00032.
 - **Pilot v4 running** since 2026-12-01 06:00, PID **104798**, range 1–100. It retries the 9 gaps first (`failed.jsonl` kept, so they get new seeds), then 00040+. Status, log and alive check are the same as in part 1.
+
+### Owner audit of v4 files (2026-12-01)
+- Owner listened to 00006, 00012, 00021, 00023, 00026, 00029, 00036, 00045, 00047 and 00048: **all sound great**. That confirms the partial-repeat cut on real files (00012, 00023, 00029, 00036 failed before for that reason).
+- v4 at 11:0x: 47/100 written; failed 00007 es, 00032 bist, 00044 man, 00046 dass, 00051 dir. Their rejected takes are in `~/TowerOfLLM-audio-logs/rejected/<word>/`.
+- **Homophones (man, dass):** every take was heard as "Mann"/"das". Whisper can't tell them apart without context, so the model is almost certainly right. Proposal (not applied, needs the owner): a small homophone list for the **headword line only** (man↔Mann, dass↔das, …). Sentences keep the strict check, since there Whisper spells from context.
+- **Lost onset (bist, dir):** "Bist du es" was heard as "Ist/Bis", and "Dir auch!" as "Ihr/Ja/Hier auch". The 0.3 s Whisper padding didn't help, so it may be the model. Owner to listen to the rejected takes.
