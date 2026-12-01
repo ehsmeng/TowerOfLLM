@@ -161,3 +161,8 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 - **Crash, 2026-12-01 12:35 → 15:33 idle (~3 h lost).** The first fallback (00032 bist) crashed the run after its mp3 was written: `json.dumps` can't serialise the numpy `bool_` that `duration_ok` returns inside the score. Fixed in 592c241 (plain types in `take_score`; `Log.record` uses `default=str`; test added, 28 in total). The 00032 review record was appended to `review.jsonl` by hand. Before the crash: `00007 es` **passed for real** (try 11), and 00049, 00050 and 00052 were already written by v4 (the "lost 00052" note above is wrong).
 - **Restarted 15:33, PID 2465383**, 51 pending in 1–100.
 - Fix verified in production: `00044 man` passed for real (try 7). `00046 dass` used the fallback (try 1, "das Wort das", cut 0.91–1.39), and its review record was written with no crash. Review list at 16:10: 00032 line 3, 00046 headword.
+
+### Owner audit 2 (2026-12-01 evening)
+- Owner listened to 00007, 00032, 00044, 00046, 00049–00059: **all sound great**. That covers **every fallback line so far** (00032 l.3, 00046 headword, 00051 l.12, 00057 l.16/18/22), so the review list up to 00059 is cleared.
+- Pattern from 00057: possessive names fail the name tolerance ("Stefan's" → "Stephans", "Leanna's" → "Lena's", "Ziri's" → "zeroes"), because `norm` makes "stefans", which isn't in `names.txt`. The fallback handles them and the owner heard them as fine. Optional improvement: strip a possessive "s" before the name match, so these pass without a review entry.
+- Run at 19:3x: 61/100, ~14 h left, PID 2465383, last push 770db0d.
