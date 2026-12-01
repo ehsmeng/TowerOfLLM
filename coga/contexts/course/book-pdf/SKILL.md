@@ -1,0 +1,47 @@
+---
+name: course/book-pdf
+description: Owner decisions for the course book PDF (tools/pdf.py + tools/book.typ) — what is fixed, what was declined and why, and the measured build scale.
+---
+
+# Course book PDF
+
+Usage and what gets printed: the module docstring of `tools/pdf.py`. Books
+are `[[books]]` in `<lang>/language.toml` (id, title, file, first, last), so a
+second book (e.g. words 1,001–2,000) or another language needs config, not
+code. This topic keeps the owner decisions the code does not explain.
+
+## Decided by the owner (2026-11-28; ask before changing)
+
+- Toolchain: Typst (pip `typst`, no system dependencies), chosen over
+  LaTeX, HTML→PDF and ReportLab for typography and scale. Python builds a
+  JSON book model; `tools/book.typ` lays it out and stays language-neutral.
+- One word per page, always. Declined: two short words per page, although
+  most words fill less than half a page.
+- Keep every fine-grained grammar concept; print each once, on the page of
+  its `first_entry`. Merging is done in the data (see `german/content-generation`),
+  not in the PDF; the code hook if that changes is `in_range` in
+  `build_model`.
+- German words inside English explanations are not italicised. Declined
+  because it would need markup in `grammar.json`.
+- Reviewer remarks are labelled "NOTE" (the owner found "REVIEWER"
+  confusing). `pdf.py` still prints any `review` text and `REVIEW` flag in
+  `notes`, but the owner's later policy is that the data carries none; the
+  verb appendix never prints reviews.
+- A meaning the known words can't show gets `ahead` sentences (not a
+  "no sentences yet" line), printed with a NOTE listing the borrowed words
+  and their numbers.
+- The verb appendix shows the German pronouns with English, one column:
+  person | form | example sentence over its smaller italic translation.
+  Long forms are not hyphenated.
+- Indexes and cross-references use word numbers, not page numbers, so they
+  survive layout changes.
+- Fonts (EB Garamond, Source Sans 3; OFL) are vendored in `fonts/`, since
+  the project is open source.
+- The colophon names the model and says the sentences were checked by
+  program; the owner approved publishing that wording.
+
+## Measured
+
+Full 1–1,000 book (2026-11-29): 1,142 pages, 11.8 MB, ~6 s, 0.8 GB peak RAM.
+Build time and size are not a constraint at this scale. The full PDF is
+tracked in git.
