@@ -287,7 +287,9 @@ def check_push(repo: Path) -> None:
     for key in ("user.name", "user.email"):
         if not git(repo, "config", key, check=False).stdout.strip():
             raise SystemExit(f"git {key} not set in {repo}")
-    for args in (("fetch", "origin", "main"), ("push", "--dry-run", "origin", "HEAD:refs/heads/main")):
+    # rebase first: main moves (code, tickets) between runs, and a stale HEAD can't push
+    for args in (("fetch", "origin", "main"), ("rebase", "-q", "origin/main"),
+                 ("push", "--dry-run", "origin", "HEAD:refs/heads/main")):
         r = git(repo, *args, check=False)
         if r.returncode:
             raise SystemExit(f"git {' '.join(args)} failed in {repo}:\n{r.stderr.strip()}")
