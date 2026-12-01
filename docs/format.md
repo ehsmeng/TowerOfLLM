@@ -17,6 +17,12 @@ tools/                         shared Python (language-neutral)
   schema.py                    dataclasses, load/dump, validator
   frequency.py                 corpus download + count + rank -> words.json
   pdf.py, book.typ             book model + Typst template -> <lang>/<book file>.pdf
+  generate.py                  entry content generation (Anthropic API)
+  checker.py                   known-words rule checker
+  verbs.py                     verb appendix generation -> verbs.json
+  audio.py                     audio generation (Chatterbox TTS) -> <lang>/audio/
+  audio-requirements.txt       pinned venv requirements for audio.py
+  test_*.py                    unit tests (python -m unittest discover tools)
 fonts/                         vendored OFL fonts for the PDF (EB Garamond, Source Sans 3)
 cache/                         raw corpus downloads (gitignored)
 docs/format.md                 this file
@@ -25,6 +31,7 @@ german/
   language.toml                code, names, word_count, max_reorder, reorder_exempt, source, [[books]]
   wordlist.py                  German hooks for tools/frequency.py (spelling, clitics, exclusions)
   names.txt                    proper names excluded from the word list
+  order.txt                    learning-order reorders applied by tools/frequency.py
   json/
     words.json                 word forms in learning order
     grammar.json               grammar concepts, each with the entry that introduces it
