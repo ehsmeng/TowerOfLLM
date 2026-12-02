@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tools.audio import (PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
-                         order_of, parse_range, partial_path, pending, pause_cut, take_score)
+                         order_of, parse_range, partial_path, pending, pause_cut, spell_numbers, take_score)
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -205,6 +205,26 @@ class Fallback(unittest.TestCase):
 
     def test_plausible_duration_first(self):
         self.assertEqual(self.best("Ich bin hier.", [("Ich bin hier.", False), ("Ich bin hir.", True)]), 1)
+
+
+class Numbers(unittest.TestCase):
+    def check(self, text, heard, lang):
+        t = norm(text)
+        return match_ratio(t, spell_numbers(norm(heard), lang, t))
+
+    def test_digits_match_number_words(self):
+        self.assertEqual(self.check("Ich bin um drei Uhr hier.", "Ich bin um 3 Uhr hier.", "de"), 1.0)
+        self.assertEqual(self.check("Wir sind um zwei Uhr da.", "Wir sind um 2 Uhr da.", "de"), 1.0)
+        self.assertEqual(self.check("Er ist einundzwanzig.", "Er ist 21.", "de"), 1.0)
+        self.assertEqual(self.check("I'm twenty-one.", "I'm 21.", "en"), 1.0)
+        self.assertEqual(self.check("Es ist ein Uhr.", "Es ist 1 Uhr.", "de"), 1.0)
+        self.assertEqual(self.check("Ich habe zwölf.", "Ich habe 12.", "de"), 1.0)
+
+    def test_wrong_number_still_fails(self):
+        self.assertLess(self.check("Ich bin um drei Uhr hier.", "Ich bin um 2 Uhr hier.", "de"), 1.0)
+
+    def test_uncovered_numbers_stay_digits(self):
+        self.assertEqual(spell_numbers(["123", "uhr"], "de", ["x"]), ["123", "uhr"])
 
 
 class Patch(unittest.TestCase):

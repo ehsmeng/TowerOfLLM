@@ -178,6 +178,49 @@ def norm(s: str) -> list[str]:
     return re.sub(r"[^\wäöüß ]+", "", s.lower()).split()
 
 
+_UNITS = {
+    "de": ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn",
+           "elf", "zwölf", "dreizehn", "vierzehn", "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn"],
+    "en": ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+           "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"],
+}
+_TENS = {
+    "de": ["", "", "zwanzig", "dreißig", "vierzig", "fünfzig", "sechzig", "siebzig", "achtzig", "neunzig"],
+    "en": ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"],
+}
+_BIG = {"de": {100: "hundert", 1000: "tausend"}, "en": {100: "hundred", 1000: "thousand"}}
+# Spoken forms of 1 other than "eins"/"one" that Whisper also writes as "1" ("um 1 Uhr").
+_ONE = {"de": ["eins", "ein", "eine", "einen", "einem", "einer", "eines"], "en": ["one"]}
+
+
+def number_words(n: int, lang: str) -> list[str]:
+    """Spellings of n (0-99, 100, 1000) as norm() tokens produce them; [] if not covered."""
+    if lang not in _UNITS:
+        return []
+    if n == 1:
+        return _ONE[lang]
+    if n < 20:
+        return [_UNITS[lang][n]]
+    if n < 100:
+        tens, unit = _TENS[lang][n // 10], n % 10
+        if not unit:
+            return [tens]
+        u = "ein" if lang == "de" and unit == 1 else _UNITS[lang][unit]
+        return [f"{u}und{tens}"] if lang == "de" else [f"{tens}{u}"]  # "twenty-one" -> twentyone
+    return [_BIG[lang][n]] if n in _BIG[lang] else []
+
+
+def spell_numbers(heard: list[str], lang: str, target: list[str]) -> list[str]:
+    """Whisper writes number words as digits ("um drei Uhr" -> "um 3 Uhr"). Turn a digit
+    token back into the spelling the target uses, else the first spelling; a wrong number
+    ("2" for "drei") still mismatches. Uncovered numbers stay digits."""
+    out = []
+    for h in heard:
+        forms = number_words(int(h), lang) if h.isdigit() else []
+        out.append(next((f for f in forms if f in target), forms[0]) if forms else h)
+    return out
+
+
 NAME_RATIO = 0.6  # character similarity at which a heard word counts as a target name
 
 
@@ -409,10 +452,13 @@ class Engine:
         heard = "".join(w.word for w in words).strip()
         span = (words[0].start, words[-1].end) if words else (0.0, 0.0)
         target = norm(text)
+
+        def hn(s: str) -> list[str]:  # heard text as tokens, digits spelled out
+            return spell_numbers(norm(s), lang, target)
         total = wav.shape[-1] / self.sr
         # Short lines often come out repeated, whole or in part ("I'm here. I'm here.",
         # "have it. Have it."): keep the first copy only, cut before the repeat starts.
-        k = first_copy_words(target, [norm(w.word) for w in words])
+        k = first_copy_words(target, [hn(w.word) for w in words])
         last = len(words) - 1
         end_cut = None
         if k:
@@ -426,14 +472,14 @@ class Engine:
             # first copy nor later than the usual tail.
             p = pause_cut(wav[0].cpu().tolist(), self.sr, span[1] - 0.05, words[k].end)
             end_cut = min(max(p, span[1]), span[1] + TAIL)
-        ratio = match_ratio(target, norm(heard), self.names)
+        ratio = match_ratio(target, hn(heard), self.names)
         if k:
             heard += f" [cut before repeat {extra!r}]"
-        raw = [t for w in words for t in norm(w.word)]
+        raw = [t for w in words for t in hn(w.word)]
         if keep_last is not None:
             if words:  # cut to the last word even on a mismatch, for the fallback take
                 span = (words[last].start, words[last].end)
-            if not words or norm(words[last].word) != norm(keep_last):
+            if not words or hn(words[last].word) != norm(keep_last):
                 ratio = 0.0
             else:
                 heard += f" [keep {words[last].word.strip()!r}]"
