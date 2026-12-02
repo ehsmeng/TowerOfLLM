@@ -167,3 +167,8 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 - Pattern from 00057: possessive names fail the name tolerance ("Stefan's" → "Stephans", "Leanna's" → "Lena's", "Ziri's" → "zeroes"), because `norm` makes "stefans", which isn't in `names.txt`. The fallback handles them and the owner heard them as fine. Optional improvement: strip a possessive "s" before the name match, so these pass without a review entry.
 - Run at 19:3x: 61/100, ~14 h left, PID 2465383, last push 770db0d.
 - **Possessive names (owner: "add to the next restart")**: the name tolerance now also covers name + "s" ("Stefan's" → "stefans"). "Stephans" and "Lena's" pass; "zeroes" for "Ziri's" is still too far off and goes to the fallback. Committed (29 tests), but **not active in the running PID 2465383**: it takes effect at the next restart (e.g. the full run).
+
+### Owner audit 3 (2026-12-02)
+- Owner listened to 00060–00079: **all good**. That clears the fallback lines in 00067, 00069 and 00073. Still unreviewed: 00084 (headword "bei" heard as "Bye"; "Bist du bei ihr?"; "We're at Ann's.", which the possessive fix would now pass).
+- Run at ~06:0x: 86/100, ~5 h left, PID 2465383.
+- **Numbers cost full retry cycles:** Whisper writes number words as digits ("um drei Uhr" → "um 3 Uhr"), so such a line fails all 8 tries and lands on the review list. The course has ~719 lines with a number word (in 210 entries). Worst case that's ~8 wasted tries each, tens of hours over the full run. Proposed fix: map digits to number words (de/en) before the match. Waiting for the owner.
