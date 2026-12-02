@@ -175,3 +175,12 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 - **Number fix (owner: yes, for the next restart).** `spell_numbers`: a digit token Whisper heard is turned back into the number word the target uses (de/en 0–99, 100, 1000; 1 → ein/eine/einen/…/eins or "one"; 21 → einundzwanzig / twentyone). A wrong number ("2" for "drei") still mismatches; uncovered numbers stay digits. It's applied to the heard side of the ratio, the repeat cut, the fallback score and the carrier last-word check. 32 tests.
 - Replay of all logged word-mismatch retries (978, v3 + v4) through the new check: 26 would now pass (~17 min), all number or possessive lines ("um 3 Uhr", "at 2 o'clock", "Stephans", "Lena's", "ANS"). The pilot has few numbers; the full course has ~719 number lines.
 - Both fixes are committed but **not active in PID 2465383**; they apply at the next restart (the full run).
+
+## Pilot complete → full run (2026-12-02)
+- **Owner (08:1x):** "I consider this test run of the first 100 completed now. We sorted out the major kinks." Continue processing past 100; produce a list of files to check by ear at the end.
+- New: the run rewrites **`~/TowerOfLLM-audio-logs/REVIEW.md`** after every word (code 9816f4b, 33 tests). It lists mp3s with fallback lines (from `review.jsonl`), minus the words in `~/TowerOfLLM-audio-logs/reviewed.txt` (seeded with 00001–00079, which the owner has heard), plus any word left without an mp3 by an unexpected error. To drop a word after listening, add its stem (e.g. `00084 bei`) to `reviewed.txt`.
+- Pilot stopped at 92/100 mp3s (lost only 00093 in progress). **Full run started 2026-12-02 08:18, PID 374712**, no range (all 1,000 entries; 908 pending, which covers the pilot's last 8). Active fixes: possessive names, digits → number words. Checkpoint push every 10 mp3s.
+  - Status: `/home/ehsmeng/TowerOfLLM/.venv/bin/python /home/ehsmeng/TowerOfLLM/tools/audio.py status --repo ~/TowerOfLLM-audio`. Alive: `ps -p 374712`. Live: `tail -f ~/TowerOfLLM-audio-logs/run.log`.
+  - Estimate: ~22 min/word → **~14 days** (around 2026-12-16). Disk: 213 GB free.
+  - If it dies: restart with the same command (`setsid nohup … run --repo ~/TowerOfLLM-audio --push`, UTF-8 env, append to `pilot.out`). It skips finished mp3s.
+- **Done when:** every entry has an mp3 (`status` shows 1000/1000), the final checkpoint push is on `main`, and the owner has listened to `REVIEW.md`. Then `coga mark done generate-german-audio-files`.
