@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tools.audio import (PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
-                         order_of, parse_range, partial_path, pending, pause_cut, spell_numbers, take_score)
+                         order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score)
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -225,6 +225,26 @@ class Numbers(unittest.TestCase):
 
     def test_uncovered_numbers_stay_digits(self):
         self.assertEqual(spell_numbers(["123", "uhr"], "de", ["x"]), ["123", "uhr"])
+
+
+class ReviewList(unittest.TestCase):
+    def test_lists_unreviewed_fallback_words_with_mp3(self):
+        tmp = Path(tempfile.mkdtemp())
+        logs, audio = tmp / "logs", tmp / "audio"
+        logs.mkdir(), audio.mkdir()
+        for w in ("00046 dass", "00084 bei"):
+            (audio / f"{w}.mp3").write_bytes(b"ID3")
+        recs = [{"word": "00046 dass", "lang": "de", "line": "dass", "heard": "das Wort das", "try": 1, "line_no": 0},
+                {"word": "00084 bei", "lang": "de", "line": "bei", "heard": "Das Wort Bye", "try": 1, "line_no": 0},
+                {"word": "00090 weg", "lang": "de", "line": "weg", "heard": "Weck", "try": 2, "line_no": 0}]
+        (logs / "review.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recs))
+        (logs / "reviewed.txt").write_text("00046 dass\n")
+        (logs / "failed.jsonl").write_text(json.dumps({"word": "00091 x", "error": "OSError: boom"}) + "\n")
+        md = review_list(logs, audio)
+        self.assertIn("00084 bei.mp3", md)
+        self.assertNotIn("00046 dass", md)   # owner already heard it
+        self.assertNotIn("00090 weg", md)    # no mp3 (yet)
+        self.assertIn("00091 x: OSError: boom", md)
 
 
 class Patch(unittest.TestCase):

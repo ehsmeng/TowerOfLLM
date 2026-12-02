@@ -612,6 +612,10 @@ def run(args) -> int:
         for r in reviews:
             log.record("review.jsonl", {"word": entry.stem, **r})
         flagged += bool(reviews)
+        try:
+            write_review_list(args.log_dir, audio_dir)
+        except Exception as e:  # bookkeeping must never stop the run
+            log(f"REVIEW.md not written: {type(e).__name__}: {e}")
         batch.append(final)
         if args.push and len(batch) >= args.batch:
             unpushed = not checkpoint(repo, batch, log)  # a failed push retries at the next one
@@ -620,6 +624,44 @@ def run(args) -> int:
         checkpoint(repo, batch, log)
     log(f"RUN end: {done} written ({flagged} with fallback lines to review), {time.time() - t_run:.0f}s")
     return 1 if errors >= MAX_CONSECUTIVE_ERRORS else 0
+
+
+def review_list(log_dir: Path, audio_dir: Path) -> str:
+    """Markdown list of mp3s to listen to: words with fallback lines (review.jsonl) that
+    have an mp3, minus words named in reviewed.txt (one '<5-digit> <form>' per line, the
+    owner's already-heard words), plus words with an unexpected error and no mp3."""
+    def rows(name):
+        f = log_dir / name
+        return [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()] if f.exists() else []
+    seen = log_dir / "reviewed.txt"
+    heard = {l.strip() for l in seen.read_text(encoding="utf-8").splitlines()} if seen.exists() else set()
+    by_word: dict[str, list[dict]] = {}
+    for r in rows("review.jsonl"):
+        if r["word"] not in heard and is_done(audio_dir / f"{r['word']}.mp3"):
+            by_word.setdefault(r["word"], []).append(r)
+    out = ["# Audio files to check by ear", "",
+           f"Updated {dt.datetime.now():%Y-%m-%d %H:%M}. Each line below never passed the Whisper",
+           "check; the take with the fewest errors was used. Its other takes are in the",
+           "listed folder. Add a word to reviewed.txt to drop it from this list.", ""]
+    for w in sorted(by_word):
+        out.append(f"- `{audio_dir / (w + '.mp3')}`")
+        for r in sorted(by_word[w], key=lambda r: r["line_no"]):
+            out.append(f"  - line {r['line_no']} [{r['lang']}] {r['line']!r}: Whisper heard {r['heard']!r}")
+        out.append(f"  - takes: `{by_word[w][-1].get('takes_dir', '')}`")
+    errs = {r["word"]: r for r in rows("failed.jsonl") if "error" in r}
+    errs = {w: r for w, r in errs.items() if not is_done(audio_dir / f"{w}.mp3")}
+    if errs:
+        out += ["", "## No mp3 (unexpected error, rerun retries them)", ""]
+        out += [f"- {w}: {r['error']}" for w, r in sorted(errs.items())]
+    if not by_word and not errs:
+        out.append("Nothing to check.")
+    return "\n".join(out) + "\n"
+
+
+def write_review_list(log_dir: Path, audio_dir: Path) -> None:
+    tmp = log_dir / ".REVIEW.md.tmp"
+    tmp.write_text(review_list(log_dir, audio_dir), encoding="utf-8")
+    os.replace(tmp, log_dir / "REVIEW.md")
 
 
 def status(args) -> int:
