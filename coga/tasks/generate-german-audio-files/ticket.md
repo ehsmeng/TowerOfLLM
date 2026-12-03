@@ -217,3 +217,13 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
   - Status: `~/TowerOfLLM/.venv/bin/python ~/TowerOfLLM/tools/audio.py status --repo ~/TowerOfLLM-audio`. Alive: `ps -p 13350`. Live: `tail -f ~/TowerOfLLM-audio-logs/run.log`. If it dies, rerun the same command (it skips finished mp3s).
   - Estimate: ~5.5 min/word → **~3 days** (around 2026-12-06); later words are longer.
 - **Done when:** `status` shows 1000/1000, the final checkpoint push is on `main`, and the owner has listened to `~/TowerOfLLM-audio-logs/REVIEW.md`. Then `coga mark done generate-german-audio-files`.
+
+## Whisper on the GPU + two jobs (2026-12-03 17:37) — current run state
+- faster-whisper can't use the TITAN X: CTranslate2 4.9.1 wheels have no Maxwell (sm_52) kernels ("invalid device ordinal"). transformers' Whisper works but holds every attention map for word timestamps (1.9–7 GB per check) — rejected. **openai-whisper 20250625** (plain torch, alignment heads only): 0.87 s/check vs 5.5 s on CPU, ≤0.25 GB extra.
+- New flag `--asr torch` (commit 2819c77; requirements updated). Agreement on 148 rejected takes: same pass/fail on 145; A/B of 00159/00160: identical tries per line, cuts within 20 ms, 298/387 s vs 455/621 s. Owner listened: "sounded great".
+- PID 13350 stopped 17:36 at 175/1000 (00176 in progress lost). Now **two jobs on the GPU** (~10.2 / 12 GB):
+  - **A** PID 85088, words 1–600 (425 pending): `cd ~/TowerOfLLM-audio && LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8 setsid nohup ~/TowerOfLLM/.venv/bin/python ~/TowerOfLLM/tools/audio.py run --repo ~/TowerOfLLM-audio --range 1-600 --push --device cuda --asr torch >> ~/TowerOfLLM-audio-logs/pilot.out 2>&1 < /dev/null &`
+  - **B** PID 85385, words 601–1000 (400 pending), worktree `~/TowerOfLLM-audio-b`, logs `~/TowerOfLLM-audio-b-logs/`: same command with `--repo ~/TowerOfLLM-audio-b --log-dir ~/TowerOfLLM-audio-b-logs --range 601-1000`, output `>> ~/TowerOfLLM-audio-b-logs/run.out`.
+  - Status: `~/TowerOfLLM/.venv/bin/python ~/TowerOfLLM/tools/audio.py status --repo ~/TowerOfLLM-audio --range 1-600` and `... status --repo ~/TowerOfLLM-audio-b --log-dir ~/TowerOfLLM-audio-b-logs --range 601-1000`.
+  - Both push to main (fetch → rebase → push); a push that loses the race is retried at the next checkpoint.
+- **At the end:** owner listens to both `REVIEW.md` files (`~/TowerOfLLM-audio-logs/` and `~/TowerOfLLM-audio-b-logs/`); check 1000/1000 on `main`; remove worktree B; then `coga mark done`.
