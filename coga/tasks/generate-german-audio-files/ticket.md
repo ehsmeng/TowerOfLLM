@@ -193,3 +193,19 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 - `super` (ehsmeng@super, SSH key from the laptop works): Ubuntu 26.04, 2× Xeon E5-2687W (16 cores, AVX, no AVX2), 121 GB RAM, 690 GB free, driver 580. **GPU is a GTX 750 (2 GB), not the 1080**: too small for Chatterbox. No uv/ffmpeg yet; system Python 3.14 (the venv needs 3.11); `gh` not logged in; repo cloned at `~/TowerOfLLM`.
 - Owner: install the 1080 first. **Laptop run restarted 14:16, PID 2326800**, 842 pending, same command as before.
 - When the 1080 is in: torch 2.6.0 cu124 (still supports Pascal), chatterbox + faster-whisper venv, models, `gh auth login`, copy `review.jsonl` and `reviewed.txt` from `~/TowerOfLLM-audio-logs/`, 20-line pilot with `--device cuda` for the owner to hear, then stop the laptop run and continue on super.
+
+## Handoff to super (2026-12-03 ~14:45) — continue from here
+- Owner is moving this session to `super`. **Laptop run stopped** at 158/1000 (00159 in progress was lost). The laptop can no longer push (GitHub auth failed at the cutover); don't run anything there.
+- `super` setup (done):
+  - GPU: **GTX TITAN X 12 GB** (Maxwell sm_52; the owner called it a 1080). Driver 580, `nvidia-smi` OK.
+  - venv `~/TowerOfLLM/.venv`: Python 3.11, torch/torchaudio 2.6.0+cu124 (CUDA works), the other packages are the laptop's exact versions. Models are cached in `~/.cache/huggingface`.
+  - ffmpeg installed; `gh auth login` + `gh auth setup-git`; git identity set; `check-push` OK.
+  - Run worktree `~/TowerOfLLM-audio` (detached, 158 mp3s). Logs `~/TowerOfLLM-audio-logs/`, copied from the laptop (review.jsonl, reviewed.txt, REVIEW.md, rejected/, progress.jsonl, run.log).
+- **GPU pilot** (no push): worktree `~/audio-pilot`, logs `~/audio-pilot-logs/`, regenerating `00006 sie` and `00012` (both owner-approved on the laptop) for an A/B listen. **~9 s per try vs ~46 s on the laptop (~5×)**; GPU 32% busy, 3.8 GB used.
+- **Next:**
+  1. Owner listens to `~/audio-pilot/german/audio/00006*.mp3` and `00012*.mp3` vs the approved versions in `~/TowerOfLLM-audio/german/audio/`.
+  2. If OK, start the run:
+     `cd ~/TowerOfLLM-audio && LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8 setsid nohup ~/TowerOfLLM/.venv/bin/python ~/TowerOfLLM/tools/audio.py run --repo ~/TowerOfLLM-audio --push --device cuda >> ~/TowerOfLLM-audio-logs/pilot.out 2>&1 < /dev/null &`
+     Status: `~/TowerOfLLM/.venv/bin/python ~/TowerOfLLM/tools/audio.py status --repo ~/TowerOfLLM-audio`.
+  3. Then remove the pilot: `git -C ~/TowerOfLLM worktree remove --force ~/audio-pilot`.
+  4. Optional speed-ups, measure first: a second job on the same GPU (12 GB fits two), split by `--range` with its own worktree and log dir (REVIEW.md is per log dir, so merge them at the end); Whisper on CUDA (`audio.py` hard-codes `device="cpu"` for WhisperModel; super's 2012 Xeons have no AVX2).
