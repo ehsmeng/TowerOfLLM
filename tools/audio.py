@@ -406,22 +406,30 @@ class Engine:
     tmp_dir: Path
     log: Log
     names: set[str] = frozenset()
+    asr_backend: str = "faster"  # "faster" (faster-whisper, CPU int8) or "torch" (openai-whisper, on --device)
 
     def __post_init__(self):
         import torch
         from chatterbox.mtl_tts import ChatterboxMultilingualTTS
-        from faster_whisper import WhisperModel
         self.torch = torch
         torch.set_num_threads(os.cpu_count() or 8)
         t = time.time()
         self.tts = ChatterboxMultilingualTTS.from_pretrained(device=self.device)
-        self.asr = WhisperModel("small", device="cpu", compute_type="int8")
+        if self.asr_backend == "torch":
+            # OpenAI's reference Whisper (plain torch): runs on GPUs that CTranslate2's wheels
+            # no longer support (e.g. Maxwell sm_52), and its word timestamps are the code
+            # faster-whisper ported. Small footprint: ~0.9 GB + <0.3 GB per check.
+            import whisper
+            self.asr = whisper.load_model("small", device=self.device)
+        else:
+            from faster_whisper import WhisperModel
+            self.asr = WhisperModel("small", device="cpu", compute_type="int8")
         self.sr = self.tts.sr
         self.voices = {"en": self.tts.conds}  # English keeps the default voice
         self.tts.prepare_conditionals(str(REF_DE))
         self.voices["de"] = self.tts.conds
         self.tmp_dir.mkdir(parents=True, exist_ok=True)
-        self.log(f"models loaded in {time.time() - t:.0f}s on {self.device}")
+        self.log(f"models loaded in {time.time() - t:.0f}s on {self.device}, asr {self.asr_backend}")
 
     def tidy(self, wav, cut: tuple[float, float], level: str):
         """Cut to `cut` (seconds), fade, normalise to TARGET_DBFS[level] RMS."""
@@ -439,6 +447,15 @@ class Engine:
         peak = wav.abs().max()
         return wav / peak * 0.95 if peak > 0.95 else wav
 
+    def transcribe(self, path: Path, lang: str) -> list[tuple[str, float, float]]:
+        """(word, start, end) in seconds, as heard by the chosen Whisper backend."""
+        if self.asr_backend == "torch":
+            r = self.asr.transcribe(str(path), language=lang, beam_size=5, word_timestamps=True,
+                                    fp16=False)  # fp16 is slow/unsupported on Maxwell
+            return [(w["word"], w["start"], w["end"]) for sg in r["segments"] for w in sg.get("words", [])]
+        segs, _ = self.asr.transcribe(str(path), language=lang, beam_size=5, word_timestamps=True)
+        return [(w.word, w.start, w.end) for s in segs for w in (s.words or [])]
+
     def check(self, wav, text: str, lang: str, keep_last: str | None = None):
         """Whisper-verify `text`. With keep_last (the carrier case), the whole phrase must
         match, and span/duration refer to its last word only, which must be `keep_last`."""
@@ -446,9 +463,8 @@ class Engine:
         tmp = self.tmp_dir / "_check.wav"
         lead = self.torch.zeros(wav.shape[0], int(WHISPER_LEAD * self.sr))
         torchaudio.save(str(tmp), self.torch.cat([lead, wav.cpu()], dim=-1), self.sr)
-        segs, _ = self.asr.transcribe(str(tmp), language=lang, beam_size=5, word_timestamps=True)
-        words = [Heard(w.word, max(0.0, w.start - WHISPER_LEAD), max(0.0, w.end - WHISPER_LEAD))
-                 for s in segs for w in (s.words or [])]
+        words = [Heard(w, max(0.0, a - WHISPER_LEAD), max(0.0, b - WHISPER_LEAD))
+                 for w, a, b in self.transcribe(tmp, lang)]
         heard = "".join(w.word for w in words).strip()
         span = (words[0].start, words[-1].end) if words else (0.0, 0.0)
         target = norm(text)
@@ -579,7 +595,8 @@ def run(args) -> int:
         return 0
     ensure_chatterbox_patched()
     earlier = failure_counts(args.log_dir / "failed.jsonl")
-    eng = Engine(args.device, args.log_dir / "tmp", log, load_names(repo / "german/names.txt"))
+    eng = Engine(args.device, args.log_dir / "tmp", log, load_names(repo / "german/names.txt"),
+                 asr_backend=args.asr)
     batch: list[Path] = []
     unpushed = False
     errors = done = flagged = 0
@@ -710,6 +727,8 @@ def main(argv: list[str] | None = None) -> int:
             s.add_argument("--push", action="store_true", help="commit+push every --batch new mp3s")
             s.add_argument("--batch", type=int, default=BATCH)
             s.add_argument("--device", default=os.environ.get("DEVICE", "cpu"))
+            s.add_argument("--asr", choices=["faster", "torch"], default="faster",
+                           help="Whisper backend: faster-whisper on CPU, or openai-whisper on --device")
     args = p.parse_args(argv)
     if args.log_dir is None:
         r = args.repo.resolve()
