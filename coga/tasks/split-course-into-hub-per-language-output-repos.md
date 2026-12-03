@@ -7,9 +7,27 @@ workflow: null
 
 ## Description
 
+Start only after `generate-german-audio-files` is done (all 1,000 German mp3s pushed, review list heard).
 
+Turn this repo into the **hub** (BabelOfLLM): coga, all contexts, tickets and the generator scripts live here only. Each language gets its own **output repo** (e.g. `BabelOfLLM-German`, `BabelOfLLM-Spanish`) holding only the generated files: text/json, pdf, mp3 and a README. The output repos have no coga.
+
+### Steps
+- Create `BabelOfLLM-German` from `german/`, keeping history if practical (`git filter-repo`); then remove the mp3s (and other outputs) from the hub.
+- Give every generator script a `--repo` target, like `tools/audio.py` already has, so it writes, commits and pushes into a language repo.
+- Keep per-language knowledge in hub contexts (`german/…`, later `spanish/…`, `french/…`, `korean/…`, `hebrew/…`) beside the shared `course/…` contexts.
+- Update READMEs and `course/audio` (paths, `--repo`).
 
 ## Context
+
+### Why (owner discussion, 2026-12-03)
+- Planned target languages: German, Spanish, French, Korean, Hebrew; the course may grow from 1,000 to 2,000 words.
+- Measured: ~355 KB of mp3 per word, so ~0.37 GB per language at 1,000 words and ~0.7 GB at 2,000. All five in one repo would be ~3.6 GB (GitHub recommends < 1 GB, strongly < 5 GB). mp3s don't compress in git, and every regeneration stays in history.
+- Split by language, not "audio vs text": each language's word list and sentences are independent, learners download one course, and text and audio stay in the same commit.
+- Coga can't share contexts across repos (`[layout] contexts` must be a relative path inside the checkout; symlinks and nested checkouts/submodules are rejected), so coga lives only in the hub.
+
+### Later, per new language (not this ticket)
+- Time is the bigger constraint: ~20 min/word on this CPU means ~4 weeks per language at 2,000 words. Consider a GPU or parallel machines.
+- Run a 50–100 word pilot per language first. Spanish and French should be close to German. Korean and Hebrew need checker work: number words per language (only de/en exist), the possessive-"s" rule, attached prefixes and particles (Hebrew ו/ה/ב/ל, Korean particles), and probably a larger Whisper model than `small`.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every

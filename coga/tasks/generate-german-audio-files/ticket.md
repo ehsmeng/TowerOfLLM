@@ -184,3 +184,6 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
   - Estimate: ~22 min/word → **~14 days** (around 2026-12-16). Disk: 213 GB free.
   - If it dies: restart with the same command (`setsid nohup … run --repo ~/TowerOfLLM-audio --push`, UTF-8 env, append to `pilot.out`). It skips finished mp3s.
 - **Done when:** every entry has an mp3 (`status` shows 1000/1000), the final checkpoint push is on `main`, and the owner has listened to `REVIEW.md`. Then `coga mark done generate-german-audio-files`.
+
+## Follow-up (2026-12-03)
+- Owner decided: once German is finished, split into a hub repo (coga, contexts, tools) plus one output repo per language. Draft ticket `split-course-into-hub-per-language-output-repos` holds the plan and the reasons. Nothing changes for this run.
