@@ -227,3 +227,4 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
   - Status: `~/TowerOfLLM/.venv/bin/python ~/TowerOfLLM/tools/audio.py status --repo ~/TowerOfLLM-audio --range 1-600` and `... status --repo ~/TowerOfLLM-audio-b --log-dir ~/TowerOfLLM-audio-b-logs --range 601-1000`.
   - Both push to main (fetch → rebase → push); a push that loses the race is retried at the next checkpoint.
 - **At the end:** owner listens to both `REVIEW.md` files (`~/TowerOfLLM-audio-logs/` and `~/TowerOfLLM-audio-b-logs/`); check 1000/1000 on `main`; remove worktree B; then `coga mark done`.
+- Owner listened to the first files of both jobs (00176 lassen, 00601 Monat): "sound great". Speed with two jobs: ~6.5–7 s per try, GPU ~72% busy; estimated finish ~2026-12-05.
