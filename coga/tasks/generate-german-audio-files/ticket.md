@@ -187,3 +187,9 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 
 ## Follow-up (2026-12-03)
 - Owner decided: once German is finished, split into a hub repo (coga, contexts, tools) plus one output repo per language. Draft ticket `split-course-into-hub-per-language-output-repos` holds the plan and the reasons. Nothing changes for this run.
+
+## Move to GPU machine (2026-12-03)
+- Owner asked to move the run to `super`. Laptop run stopped 14:13 at 158/1000; the 6 unpushed mp3s went out as 98820f7 (lost only 00159 in progress).
+- `super` (ehsmeng@super, SSH key from the laptop works): Ubuntu 26.04, 2× Xeon E5-2687W (16 cores, AVX, no AVX2), 121 GB RAM, 690 GB free, driver 580. **GPU is a GTX 750 (2 GB), not the 1080**: too small for Chatterbox. No uv/ffmpeg yet; system Python 3.14 (the venv needs 3.11); `gh` not logged in; repo cloned at `~/TowerOfLLM`.
+- Owner: install the 1080 first. **Laptop run restarted 14:16, PID 2326800**, 842 pending, same command as before.
+- When the 1080 is in: torch 2.6.0 cu124 (still supports Pascal), chatterbox + faster-whisper venv, models, `gh auth login`, copy `review.jsonl` and `reviewed.txt` from `~/TowerOfLLM-audio-logs/`, 20-line pilot with `--device cuda` for the owner to hear, then stop the laptop run and continue on super.
