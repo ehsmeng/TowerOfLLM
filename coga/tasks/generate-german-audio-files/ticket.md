@@ -209,3 +209,11 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
      Status: `~/TowerOfLLM/.venv/bin/python ~/TowerOfLLM/tools/audio.py status --repo ~/TowerOfLLM-audio`.
   3. Then remove the pilot: `git -C ~/TowerOfLLM worktree remove --force ~/audio-pilot`.
   4. Optional speed-ups, measure first: a second job on the same GPU (12 GB fits two), split by `--range` with its own worktree and log dir (REVIEW.md is per log dir, so merge them at the end); Whisper on CUDA (`audio.py` hard-codes `device="cpu"` for WhisperModel; super's 2012 Xeons have no AVX2).
+
+## Full run on super (2026-12-03 14:56)
+- Owner approved the GPU A/B (00006 sie, 00012 nein: "sound great"). Timing: ~330–340 s per word on the GPU (laptop ~22 min), all lines passed exactly, no fallback. The pilot worktree `~/audio-pilot` is removed; `~/audio-pilot-logs/` is kept for reference.
+- **Full run on super, PID 13350**, started 14:56, 842 pending, pushes every 10 mp3s:
+  `cd ~/TowerOfLLM-audio && LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8 setsid nohup ~/TowerOfLLM/.venv/bin/python ~/TowerOfLLM/tools/audio.py run --repo ~/TowerOfLLM-audio --push --device cuda >> ~/TowerOfLLM-audio-logs/pilot.out 2>&1 < /dev/null &`
+  - Status: `~/TowerOfLLM/.venv/bin/python ~/TowerOfLLM/tools/audio.py status --repo ~/TowerOfLLM-audio`. Alive: `ps -p 13350`. Live: `tail -f ~/TowerOfLLM-audio-logs/run.log`. If it dies, rerun the same command (it skips finished mp3s).
+  - Estimate: ~5.5 min/word → **~3 days** (around 2026-12-06); later words are longer.
+- **Done when:** `status` shows 1000/1000, the final checkpoint push is on `main`, and the owner has listened to `~/TowerOfLLM-audio-logs/REVIEW.md`. Then `coga mark done generate-german-audio-files`.
