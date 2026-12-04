@@ -228,3 +228,8 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
   - Both push to main (fetch → rebase → push); a push that loses the race is retried at the next checkpoint.
 - **At the end:** owner listens to both `REVIEW.md` files (`~/TowerOfLLM-audio-logs/` and `~/TowerOfLLM-audio-b-logs/`); check 1000/1000 on `main`; remove worktree B; then `coga mark done`.
 - Owner listened to the first files of both jobs (00176 lassen, 00601 Monat): "sound great". Speed with two jobs: ~6.5–7 s per try, GPU ~72% busy; estimated finish ~2026-12-05.
+
+## Hook leak fixed, jobs restarted (2026-12-04 08:35) — current run state
+- Overnight each try slowed 7.6 s → 32 s (GPU ~19% busy, each process pinned at 1 CPU core; no OOM). Cause: Chatterbox 0.1.7's `AlignmentStreamAnalyzer` adds 3 forward hooks per `generate()` and never removes them (each a GPU→CPU copy per token). Fix 8690620: `drop_leaked_hooks` removes only those hooks after every generate (transformers' 30 output-capturing hooks stay). Verified on the model: steady 4.3 s per generate, hooks constant. 35 tests.
+- Owner asked whether a second GPU would help: no, the slowdown was the leak, not memory.
+- Restarted: **A PID 215964** (1–600, 353 pending), **B PID 216215** (601–1000, 334 pending). Commands, status and end steps as in the section above.
