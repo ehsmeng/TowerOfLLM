@@ -396,6 +396,24 @@ class Heard:
     end: float
 
 
+LEAKED_HOOK = "attention_forward_hook"  # Chatterbox's AlignmentStreamAnalyzer spy
+
+
+def drop_leaked_hooks(modules) -> int:
+    """Remove Chatterbox's alignment-spy forward hooks; return how many.
+    Chatterbox 0.1.7 leak: every generate() builds an AlignmentStreamAnalyzer that adds 3
+    hooks to the T3 attention layers and never removes them, so after N tries each token
+    runs 3N hooks (each a GPU->CPU copy). Overnight a try slowed from ~8 s to ~32 s.
+    Other hooks stay: transformers adds one output-capturing hook per layer on first use."""
+    n = 0
+    for m in modules:
+        for k in [k for k, h in m._forward_hooks.items()
+                  if getattr(h, "__name__", "") == LEAKED_HOOK]:
+            del m._forward_hooks[k]
+            n += 1
+    return n
+
+
 WHISPER_LEAD = 0.3  # silence put before each take for Whisper, which tends to drop the first sound
 
 
@@ -424,6 +442,7 @@ class Engine:
         else:
             from faster_whisper import WhisperModel
             self.asr = WhisperModel("small", device="cpu", compute_type="int8")
+        self.attn = [layer.self_attn for layer in self.tts.t3.tfmr.layers]
         self.sr = self.tts.sr
         self.voices = {"en": self.tts.conds}  # English keeps the default voice
         self.tts.prepare_conditionals(str(REF_DE))
@@ -519,8 +538,11 @@ class Engine:
             self.tts.conds = self.voices[lang]
             spoken = spellings[(i - 1) % len(spellings)]
             t = time.time()
-            wav = self.tts.generate(spoken, language_id=lang, temperature=temp,
-                                    cfg_weight=cfg, exaggeration=exa)
+            try:
+                wav = self.tts.generate(spoken, language_id=lang, temperature=temp,
+                                        cfg_weight=cfg, exaggeration=exa)
+            finally:
+                drop_leaked_hooks(self.attn)
             carrier = spoken.startswith(CARRIER)
             ratio, heard, dur, ok_dur, cut, raw = self.check(
                 wav, spoken if carrier else text, lang, keep_last=text if carrier else None)

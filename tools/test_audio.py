@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.audio import (PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
+from tools.audio import (drop_leaked_hooks, PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
                          order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score)
 
@@ -261,3 +261,19 @@ class Patch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HookLeak(unittest.TestCase):
+    def test_only_chatterbox_spy_hooks_are_removed(self):
+        def output_capturing_hook(*a): pass   # transformers' own: must stay
+        def attention_forward_hook(*a): pass  # Chatterbox's spy: leaked every generate()
+
+        class Mod:
+            def __init__(self, hooks):
+                self._forward_hooks = dict(enumerate(hooks))
+        a = Mod([output_capturing_hook, attention_forward_hook, attention_forward_hook])
+        b = Mod([attention_forward_hook])
+        self.assertEqual(drop_leaked_hooks([a, b]), 3)
+        self.assertEqual(list(a._forward_hooks.values()), [output_capturing_hook])
+        self.assertEqual(b._forward_hooks, {})
+        self.assertEqual(drop_leaked_hooks([a, b]), 0)
