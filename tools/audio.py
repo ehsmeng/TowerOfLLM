@@ -572,6 +572,19 @@ class Engine:
             torchaudio.save(str(d / f"{lang} try{i:02d} {safe}.wav"), wav, self.sr)
         return d
 
+    def release(self) -> str:
+        """Hand cached-but-unused GPU memory back to the driver, so another job on the same
+        GPU can use it; PyTorch otherwise keeps every freed block reserved for this process.
+        Returns a note on memory before the release, for the log."""
+        cuda = self.torch.cuda
+        if not cuda.is_available() or not str(self.device).startswith("cuda"):
+            return ""
+        note = (f"GPU alloc {cuda.memory_allocated() / 2**30:.2f} GB, "
+                f"reserved {cuda.memory_reserved() / 2**30:.2f} GB, peak {cuda.max_memory_allocated() / 2**30:.2f} GB")
+        cuda.empty_cache()
+        cuda.reset_peak_memory_stats()
+        return note
+
     def word(self, entry: Path, final: Path, seed_base: int = 1000) -> tuple[list[int], list[dict]]:
         """Synthesize one entry into `final` atomically. Returns tries per line and the
         fallback lines to review (their takes saved under rejected/<word>/)."""
@@ -615,6 +628,8 @@ def run(args) -> int:
         if args.push:  # still commit/push anything left uncommitted
             checkpoint(repo, [], log)
         return 0
+    # Two jobs share one GPU: fragment less, so less memory sits reserved (see Engine.release).
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     ensure_chatterbox_patched()
     earlier = failure_counts(args.log_dir / "failed.jsonl")
     eng = Engine(args.device, args.log_dir / "tmp", log, load_names(repo / "german/names.txt"),
@@ -625,7 +640,8 @@ def run(args) -> int:
     t_run = time.time()
     for entry in todo:
         final = audio_path(entry, audio_dir)
-        log(f"WORD {entry.stem}")
+        mem = eng.release()  # after the previous word, errors included
+        log(f"WORD {entry.stem}" + (f" ({mem} before release)" if mem else ""))
         t = time.time()
         try:
             seed_base = 1000 + 100 * earlier.get(entry.stem, 0)  # a rerun samples fresh takes
