@@ -307,20 +307,34 @@ def take_score(spoken: str, heard: list[str], ok_dur: bool) -> tuple:
     return (bool(ok_dur), len(heard) == len(target), round(float(sim), 4))
 
 
+def line_prefix(target: list[str], flat: list[tuple[int, str]], same) -> int | None:
+    """How many Whisper words the line spans when Whisper heard it first and then more:
+    the shortest token prefix that `same(target, prefix)` accepts, ending on a Whisper word
+    boundary, with at least one token after it. Token counts may differ ("anymore" for
+    "any more"), so the prefix is searched rather than taken as len(target) tokens."""
+    toks = [t for _, t in flat]
+    for m in range(1, len(flat)):
+        if same(target, toks[:m]):
+            end = flat[m - 1][0] + 1
+            return end if flat[m][0] >= end else None  # else the line ends inside a Whisper word
+    return None
+
+
 def first_copy_words(target: list[str], word_tokens: list[list[str]]) -> int | None:
     """If Whisper heard the target exactly, followed only by repeated pieces of it
     ("I'm here. I'm here.", "have it. Have it.", "Yeah, okay. Okay."), return how many
     Whisper words the first copy spans; else None. Every extra word must be a word of
-    the line, so junk ("Ich bin nicht Anna, Schüle.") still fails.
+    the line (or a run of them written together: "anymore" in "any more"), so junk
+    ("Ich bin nicht Anna, Schüle.") still fails. Spacing doesn't count, as in match_ratio.
     `word_tokens` is norm() of each Whisper word, in order."""
     flat = [(i, t) for i, toks in enumerate(word_tokens) for t in toks]
-    n = len(target)
-    if not n or len(flat) <= n or [t for _, t in flat[:n]] != target:
+    if not target:
         return None
-    end = flat[n - 1][0] + 1
-    if flat[n][0] < end:  # the first copy ends inside a Whisper word ("Hallo-Hallo")
+    end = line_prefix(target, flat, lambda t, p: joined(p) == joined(t))
+    if end is None:
         return None
-    if any(t not in target for _, t in flat[n:]):
+    pieces = set(target) | {joined(target[i:j]) for i in range(len(target)) for j in range(i + 2, min(i + 4, len(target) + 1))}
+    if any(SPELLING.get(t, t) not in pieces and t not in pieces for i, t in flat if i >= end):
         return None
     return end
 
@@ -330,13 +344,9 @@ def prefix_words(target: list[str], word_tokens: list[list[str]], names: set[str
     from Vienna. A, A, A, A."), return how many Whisper words the target spans; else None.
     Only for picking and cutting a fallback take: such a take never passes the check."""
     flat = [(i, t) for i, toks in enumerate(word_tokens) for t in toks]
-    n = len(target)
-    if not n or len(flat) <= n or match_ratio(target, [t for _, t in flat[:n]], names) < 1.0:
+    if not target:
         return None
-    end = flat[n - 1][0] + 1
-    if flat[n][0] < end:  # the line ends inside a Whisper word
-        return None
-    return end
+    return line_prefix(target, flat, lambda t, p: match_ratio(t, p, names) >= 1.0)
 
 
 def apply_patch(source: str) -> str | None:
@@ -544,7 +554,8 @@ class Engine:
         span = (words[0].start, words[-1].end) if words else (0.0, 0.0)
         target = norm(text)
 
-        def hn(s: str) -> list[str]:  # heard text as tokens, digits spelled out
+        def hn(s: str) -> list[str]:  # heard text as tokens, digits spelled out ("$4" -> four dollars)
+            s = re.sub(r"\$(\d+)", lambda m: m[1] + (" dollar" if m[1] == "1" else " dollars"), s)
             return spell_numbers(norm(s), lang, target)
         total = total_len = wav.shape[-1] / self.sr
         # Short lines often come out repeated, whole or in part ("I'm here. I'm here.",

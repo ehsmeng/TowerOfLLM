@@ -333,3 +333,26 @@ class SpeechEnd(unittest.TestCase):
 
     def test_never_past_limit(self):
         self.assertEqual(speech_end(self.clip(2.0, 0.5), self.sr, 1.0, 1.4), 1.4)
+
+
+class JunkAfterSpellingVariant(unittest.TestCase):
+    """Owner-reported tails that stayed in the mp3 because the line was heard with
+    different spacing/spelling, so the junk cut didn't recognise it."""
+
+    def toks(self, heard):
+        return [norm(w) for w in heard.split()]
+
+    def test_junk_cut_finds_line_with_other_spacing(self):
+        cases = [("I can't walk any more.", "I can't walk anymore. Then...", 4),
+                 ("Wir haben das zusammen gemacht.", "Wir haben das zusammengemacht, UK.", 4),
+                 ("For four dollars you can buy a coffee here.", "For four dollars you can buy a coffee here, but", 9)]
+        for line, heard, words in cases:
+            self.assertEqual(prefix_words(norm(line), self.toks(heard)), words, heard)
+
+    def test_repeat_cut_with_other_spacing(self):
+        self.assertEqual(first_copy_words(norm("I can't go on any more."), self.toks("I can't go on anymore, anymore.")), 5)
+        self.assertEqual(first_copy_words(norm("You can believe that, all right."),
+                                          self.toks("You can believe that, alright? Alright!")), 5)
+
+    def test_repeat_cut_still_rejects_junk(self):
+        self.assertIsNone(first_copy_words(norm("I can't walk any more."), self.toks("I can't walk anymore. Then...")))
