@@ -1,6 +1,6 @@
 ---
 title: Point generator scripts at per-language output repos
-status: active
+status: in_progress
 owner: ehsmeng
 workflow:
   name: build/agent-then-review
