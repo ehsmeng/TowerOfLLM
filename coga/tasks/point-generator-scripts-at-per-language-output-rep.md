@@ -14,7 +14,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 agent: claude
 ---
 
@@ -127,3 +127,28 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Decisions (owner, 2026-12-05)
+- All of `json/` (incl. words.json, verbs.json) lives only in the language repo; hub `<lang>/` keeps inputs: language.toml, order.txt, wordlist.py, names.txt. `frequency` writes words.json into `--repo`.
+- `--repo` is required on every tool (no sibling default).
+- Writers commit their outputs into `--repo` (generate per batch); push only with `--push` (as audio.py).
+
+## Built (uncommitted on hub `main`, for review)
+- `tools/schema.py`: `LanguagePaths(root, out=None)`. `root` = hub inputs (language.toml, order.txt, names.txt, wordlist.py); `out` = course repo root (json/, audio/, `book_pdf`). `out` defaults to `root`, so `docs/example/german` stays a one-dir fixture. `validate_language(root, repo)`; `schema validate german --repo DIR`.
+- `tools/repo.py` (new): `git`, `add_repo_args` (`--repo` required, `--push` for writers), `require_repo` (writers: must be the top of a git checkout), `check_push`, `commit` (stages + commits only the named paths, incl. deletions; no-op when unchanged), `push` (fetch, rebase, push; never raises).
+- `--repo` on all tools: `checker`, `schema validate` (read only); `frequency` (commits words.json, but only if validation passes), `verbs` (commits verbs.json; `--rank-only` writes nothing), `generate` (commits entries+grammar after each batch and after a `--force` clear; `--push` pushes per batch, failed push retried next batch), `pdf` (commits the full book at its default path; pilots `--to` / `--out` are not committed; Typst root stays the hub since it reads the book model from `cache/pdf`), `audio.py run|status|check-push <lang> --repo`.
+- `tools/audio.py` language-generic: lang dir positional; code from language.toml; voice `tools/ref_<code>.wav` (exits if missing); level/pause keys `head`/`target`/`en` (values unchanged); `lines(entry, code)`; `untracked_mp3s(repo, audio_dir)`; commit msg `Audio: <name> …`; imports `tools.repo`/`tools.schema` (stdlib-only) via sys.path so the audio venv still runs it as a script. Speech and number words (`number_words`) still cover only de/en.
+- Tests: `test_audio` reads `docs/example/german` (+ status test, fr line test); `test_checker` LanguageLevel now runs on a split hub/repo copy of the fixture; `test_pdf` split test; new `test_repo` (paths, commit only named paths, deletions, no-op, require_repo).
+- Hub outputs removed with `git rm` (german/json, german/audio, PDF: 2,004 files); history untouched. Hub `german/` = language.toml, names.txt, order.txt, wordlist.py.
+- Docs: README (Repos section, license wording), docs/format.md (two-repo layout), coga/context.md (repo brief), contexts course/audio, course/book-pdf, german/content-generation, german/word-list; language.toml comments.
+
+## Verification
+- `python -m unittest discover tools`: 127 OK in a scratch venv with requirements.txt. The system python lacks `anthropic`, so test_generate fails to import there both before and after this change; the other test modules pass on it too. All pass with hub outputs removed.
+- Against `../TowerOfLLM-German` (read only): schema validate 0 errors; checker 0 problems 1..end; `audio.py status` 1000/1000; pdf pilot `--to 20 --out` OK.
+- Writers on a scratch clone of TowerOfLLM-German: `pdf` full book rendered + committed ("Book: The First 1000 German Words (1000 entries)"); `frequency` ran (fresh Tatoeba download, since cache/ had no export), counts drifted, and validation failed on verbs.json count_splits, so it correctly did not commit; `untracked_mp3s` OK. `generate`/`verbs` not run (API credit); their commit path is the same `commit()` covered by test_repo.
+- Sample output: `/tmp/claude-1000/s/335591777164/scratchpad/pilot.pdf` (pilot 1–20 rendered from the German repo).
+
+## For the owner to judge
+1. Generate commits per batch automatically (no flag to disable). OK, or add `--no-commit`?
+2. Re-running `frequency` today changes words.json counts (new Tatoeba export; no cached copy here). Pre-existing, not caused by this change, but the next `frequency` run will hit it.
+3. Course repo name is not derived anywhere: `--repo` is always explicit (owner choice).

@@ -243,3 +243,4 @@
 2026-12-05 20:32 v1 [point-generator-scripts-at-per-language-output-rep] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-05 20:32 v1 [point-generator-scripts-at-per-language-output-rep] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-05 20:32 v1 [point-generator-scripts-at-per-language-output-rep] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-05 20:44 v1 [point-generator-scripts-at-per-language-output-rep] [agent:claude] advanced to step 2 (review) → ehsmeng — Tools take <lang> --repo; hub German outputs git-rm'd (uncommitted); 127 tests pass; review points on blackboard
