@@ -173,8 +173,10 @@ For the human to judge:
 Review answers (owner, 2026-12-05):
 - Issues go to the hub: README already says so; no change.
 - LICENSE file: owner asked whether this meant relicensing the scripts.
-  It doesn't: the scripts stay MIT in the hub. Open question is only a
-  CC BY 4.0 LICENSE file in the content-only German repo.
+  It doesn't: the scripts stay MIT in the hub. Owner then said yes to a
+  CC BY 4.0 LICENSE in the German repo: added official legalcode.txt
+  as LICENSE + README pointer, pushed (be04df3); GitHub detects cc-by-4.0.
+- Review complete; ready to bump to finalize.
 - Description/topics: set best-effort (iterate later). Description
   "First 1,000 German words for English speakers: frequency-ordered n+1
   vocabulary book (PDF), example sentences and grammar notes (JSON), and
