@@ -153,7 +153,7 @@ Code, tests, docs/format.md, README and the hub output removal are in the PR. co
 - Writers on a scratch clone of TowerOfLLM-German: `pdf` full book rendered + committed ("Book: The First 1000 German Words (1000 entries)"); `frequency` ran (fresh Tatoeba download, since cache/ had no export), counts drifted, and validation failed on verbs.json count_splits, so it correctly did not commit; `untracked_mp3s` OK. `generate`/`verbs` not run (API credit); their commit path is the same `commit()` covered by test_repo.
 - Sample output: `/tmp/claude-1000/s/335591777164/scratchpad/pilot.pdf` (pilot 1–20 rendered from the German repo).
 
-## For the owner to judge
-1. Generate commits per batch automatically (no flag to disable). OK, or add `--no-commit`?
-2. Re-running `frequency` today changes words.json counts (new Tatoeba export; no cached copy here). Pre-existing, not caused by this change, but the next `frequency` run will hit it.
-3. Course repo name is not derived anywhere: `--repo` is always explicit (owner choice).
+## Owner answers (2026-12-05, review)
+1. `generate` commit after each batch: wanted a flag to turn it off. Added `--no-commit` (d7a0e9f on the PR branch): it writes files without committing, refuses `--push`, and needs no git checkout; 3 tests in test_generate. 130 tests OK.
+2. `frequency` count drift on a fresh Tatoeba download: accepted. The frequency list is not expected to be rebuilt.
+3. `--repo` always explicit: owner's choice from build.
