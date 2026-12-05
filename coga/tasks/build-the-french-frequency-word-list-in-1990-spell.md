@@ -1,6 +1,6 @@
 ---
 title: Build the French frequency word list in 1990 spelling
-status: active
+status: in_progress
 owner: ehsmeng
 workflow:
   name: build/agent-then-review
