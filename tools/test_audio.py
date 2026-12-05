@@ -7,11 +7,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.audio import (prefix_words, speech_end, drop_leaked_hooks, PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
+from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks, PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
                          order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score)
 
 REPO = Path(__file__).resolve().parent.parent
+EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
 
 
 class Naming(unittest.TestCase):
@@ -74,10 +75,24 @@ class LineAssembly(unittest.TestCase):
             ("de", "An der Wand."), ("en", "On the wall.")])
 
     def test_real_entry(self):
-        d = json.loads((REPO / "german/json/entries/00001 ich.json").read_text(encoding="utf-8"))
+        d = json.loads((EXAMPLE / "json/entries/00001 ich.json").read_text(encoding="utf-8"))
         got = lines(d)
         self.assertEqual(got[0], ("de", "ich"))
         self.assertEqual(len(got), 1 + 2 * sum(len(m["sentences"]) for m in d["meanings"]))
+
+    def test_other_language_code(self):
+        got = lines({"form": "je", "meanings": [{"sentences": [{"text": "Je suis là.", "en": "I'm here."}]}]}, "fr")
+        self.assertEqual(got, [("fr", "je"), ("fr", "Je suis là."), ("en", "I'm here.")])
+        self.assertEqual([kind(l, k == 0) for k, (l, _) in enumerate(got)], ["head", "target", "en"])
+
+
+class Status(unittest.TestCase):
+    def test_status_reads_repo_outputs(self):
+        import contextlib, io
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(out):
+            self.assertEqual(main(["status", str(EXAMPLE), "--repo", str(EXAMPLE), "--log-dir", d]), 0)
+        self.assertIn(f"0/3 mp3s present in {EXAMPLE / 'audio'}", out.getvalue())
 
 
 class ShortLines(unittest.TestCase):

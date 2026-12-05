@@ -5,46 +5,73 @@ works for any of them. `tools/schema.py` is the source of truth for field
 names. This page explains them. Validate with:
 
 ```
-python -m tools.schema validate german                 # exit 1 + one line per error
-python -m tools.schema validate docs/example/german    # the illustrative data set
+python -m tools.schema validate german --repo ../TowerOfLLM-German   # exit 1 + one line per error
+python -m tools.schema validate docs/example/german                  # the illustrative data set
 python -m tools.schema jsonschema [entry|words|grammar|verbs]   # JSON Schema export
 ```
 
 ## Layout
 
+A language lives in two repos. Its **inputs** are in this hub, under
+`<lang>/`. Its **outputs** are at the root of its own course repo
+(`TowerOfLLM-German`, later `TowerOfLLM-French` …). Every tool takes the input
+directory as its first argument and the course repo checkout as `--repo`:
+
+```
+python -m tools.checker german --repo ../TowerOfLLM-German
+```
+
+`tools.schema.LanguagePaths(root, out)` maps both. With one directory it
+serves as both roots, which is how `docs/example/german/` works.
+
+Hub (TowerOfLLM):
+
 ```
 tools/                         shared Python (language-neutral)
-  schema.py                    dataclasses, load/dump, validator
-  frequency.py                 corpus download + count + rank -> words.json
-  pdf.py, book.typ             book model + Typst template -> <lang>/<book file>.pdf
-  generate.py                  entry content generation (Anthropic API)
+  schema.py                    dataclasses, load/dump, validator, LanguagePaths
+  repo.py                      --repo handling, commit/push into the course repo
+  frequency.py                 corpus download + count + rank -> <repo>/json/words.json
+  pdf.py, book.typ             book model + Typst template -> <repo>/<book file>.pdf
+  generate.py                  entry content generation (Anthropic API) -> <repo>/json/
   checker.py                   known-words rule checker
-  verbs.py                     verb appendix generation -> verbs.json
-  audio.py                     audio generation (Chatterbox TTS) -> <lang>/audio/
+  verbs.py                     verb appendix generation -> <repo>/json/verbs.json
+  audio.py                     audio generation (Chatterbox TTS) -> <repo>/audio/
+  ref_<code>.wav               target-language reference voice for audio.py
   audio-requirements.txt       pinned venv requirements for audio.py
   test_*.py                    unit tests (python -m unittest discover tools)
 fonts/                         vendored OFL fonts for the PDF (EB Garamond, Source Sans 3)
-cache/                         raw corpus downloads (gitignored)
+cache/                         raw corpus downloads, PDF book models, logs (gitignored)
 docs/format.md                 this file
-docs/example/german/           illustrative data set (same shape as german/)
+docs/example/german/           illustrative data set: inputs and outputs in one directory (test fixture)
 german/
   language.toml                code, names, word_count, max_reorder, reorder_exempt, source, [[books]]
   wordlist.py                  German hooks for tools/frequency.py (spelling, clitics, exclusions)
   names.txt                    proper names excluded from the word list
   order.txt                    learning-order reorders applied by tools/frequency.py
-  json/
-    words.json                 word forms in learning order
-    grammar.json               grammar concepts, each with the entry that introduces it
-    verbs.json                 the 20 most common verbs, fully conjugated (PDF appendix)
-    entries/00001 ich.json     one file per word form
-  audio/00001 ich.mp3          one file per entry, same stem as its JSON
-  first 1000 german words.pdf  one per [[books]] entry: filename = `file` + .pdf
 french/ …                      same shape
 ```
 
+Course repo (TowerOfLLM-German), outputs at the root:
+
+```
+json/
+  words.json                   word forms in learning order
+  grammar.json                 grammar concepts, each with the entry that introduces it
+  verbs.json                   the 20 most common verbs, fully conjugated (PDF appendix)
+  entries/00001 ich.json       one file per word form
+audio/00001 ich.mp3            one file per entry, same stem as its JSON
+first 1000 german words.pdf    one per [[books]] entry: filename = `file` + .pdf
+README.md, LICENSE             learner-facing; CC BY 4.0
+```
+
+Tools that write outputs commit them in the course repo (`generate` once per
+batch; `generate --no-commit` leaves its files uncommitted for trial runs) and,
+with `--push`, rebase onto `origin/main` and push. Readers
+(`checker`, `schema validate`, `audio.py status`) need no git.
+
 Small language-specific code (spelling modernization, name/foreign-word
-filters) goes in `<lang>/` next to `language.toml`. Shared logic stays in
-`tools/`.
+filters) goes in the hub's `<lang>/` next to `language.toml`. Shared logic
+stays in `tools/`.
 
 ## Learning order vs. frequency rank
 
@@ -59,7 +86,7 @@ the words for "yes" and "no" (in any language), listed in `language.toml`
 
 The reorders live in `<lang>/order.txt`, a short, reviewable list of forms in
 learning order (with `@N` to jump to position N), applied by
-`python -m tools.frequency <lang>`. Positions it does not list are filled in
+`python -m tools.frequency <lang> --repo <course repo>`. Positions it does not list are filled in
 frequency order. Do not hand-edit `words.json`.
 
 `order` drives the filenames. **The learning order must be final before
@@ -223,6 +250,7 @@ rule.
 ranks showing a reorder (`ich`, `bin` first), entries `00001 ich` (zero
 sentences), `00002 bin` (one sentence) and `00015 war` (six sentences, two
 grammar introductions), a matching `grammar.json` with examples, and
-`verbs.json` with `sein` fully conjugated. `german/json/words.json` is real
-data, built by `python -m tools.frequency german` (method in its `notes` and
-in the `tools/frequency.py` docstring).
+`verbs.json` with `sein` fully conjugated. The tests use it as their fixture.
+The real `json/words.json` is in TowerOfLLM-German, built by
+`python -m tools.frequency german --repo ../TowerOfLLM-German` (method in its
+`notes` and in the `tools/frequency.py` docstring).

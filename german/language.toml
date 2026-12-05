@@ -8,7 +8,7 @@ reorder_exempt = ["ja", "nein"]      # "yes"/"no" may move earlier without limit
 source = "Tatoeba German sentences (CC BY 2.0 FR); word counts only, course sentences are newly written"
 source_url = "https://tatoeba.org"
 
-# One PDF per book: python -m tools.pdf <lang> --book <id>  ->  <lang>/<file>.pdf
+# One PDF per book: python -m tools.pdf <lang> --repo <course repo> --book <id>  ->  <repo>/<file>.pdf
 [[books]]
 id = "1-1000"
 title = "The First 1000 German Words"
