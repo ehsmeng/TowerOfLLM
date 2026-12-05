@@ -142,6 +142,7 @@ ordinary ticket.
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
 ## Dev
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/10
 branch: fill-repo-context
 reviewed: 4349de32ff262b17cedf914caa939171df4ee1c7
 
@@ -158,24 +159,30 @@ reviewed: 4349de32ff262b17cedf914caa939171df4ee1c7
 ## PR
 ```yaml
 title: "docs: fill repo base context with the project brief"
-author: claude (claude-opus-5-5), attended coga launch
+author: claude-opus-5-5
+author_evidence: Written by claude-opus-5-5 in an attended coga launch of the implement step.
 head: 4349de32ff262b17cedf914caa939171df4ee1c7
 base: eca99b05ed3bc229833b2896983d1207cb0f208c
-review_depth: light (doc-only, one file; facts checked against language.toml, docs/format.md, README, tool docstrings, .gitignore)
+depth: skim
+rationale: coga/context.md was still the coga init placeholder while about 14 tickets pasted their own drifting copies of the project paragraph. The brief now lives once in the repo base context, which coga launch composes into every prompt as "Repo context".
+implementation: Replaced the placeholder with the shared brief covering what the repo is, licenses, the Tatoeba frequency source, scope (5,000 ranked forms, book 1 = 1-1,000), learning-order and known-words rules, where things are, pointers to the german/word-list, german/content-generation, course/book-pdf and course/audio contexts, and agent defaults (TOWER_ANTHROPIC_KEY, cache/). Facts checked against german/language.toml, docs/format.md, README.md, tool docstrings and .gitignore.
+deviations: Did not add a separate project/brief context, because coga/context.md already reaches launched prompts as "Repo context".
+limitations: Only one ticket still carries the pasted paragraph (generate-german-audio-files, done), so no live tickets were edited. The test run has one environment error (anthropic not installed) unrelated to this doc-only diff.
 files:
   coga/context.md: replace coga init placeholder with the project brief
 review:
-  reviewer: claude (claude-opus-5-5), attended coga launch of the peer-review step
-  overlap: same model as the implementer, separate session; not an independent human or other-agent review
-  method: read the full diff eca99b0..4349de3 (one file, coga/context.md); checked each claim against german/language.toml, german/order.txt, german/json/entries and german/audio filenames, docs/format.md, README.md licenses, tools/checker.py and tools/schema.py (ahead flag), tools/generate.py and tools/verbs.py (TOWER_ANTHROPIC_KEY, cache/ paths), tools/pdf.py, .gitignore (/cache/), and coga/contexts/ (german/word-list, german/content-generation, course/book-pdf, course/audio all exist)
-  conclusion: approved; no must-fix corrections. Base eca99b0 is an ancestor of current origin/main (main moved only by ticket/log commits), so no reconciliation needed.
+  kind: self
+  reviewer: claude-opus-5-5
+  status: passed
+  head: 4349de32ff262b17cedf914caa939171df4ee1c7
+  base: eca99b05ed3bc229833b2896983d1207cb0f208c
+  detail: Peer-review step in a separate attended session by the same model (not independent). Read the full diff and checked each claim against german/language.toml, german/order.txt, entry and audio filenames, docs/format.md, README.md, tools/checker.py, tools/schema.py, tools/generate.py, tools/verbs.py, tools/pdf.py, .gitignore and coga/contexts/. Approved with no must-fix corrections.
 checks:
-  - cmd: python -m unittest discover tools
+  - command: python -m unittest discover tools
+    status: failed
     head: 4349de32ff262b17cedf914caa939171df4ee1c7
-    result: 97 run, 1 skipped, 1 error (test_generate ImportError, anthropic not installed; env, unrelated)
-  - cmd: python -m unittest discover tools (rerun in peer review, 2026-12-05)
-    head: 4349de32ff262b17cedf914caa939171df4ee1c7
-    result: same, 97 run, 1 skipped, 1 error (same env ImportError)
+    base: eca99b05ed3bc229833b2896983d1207cb0f208c
+    detail: 97 run, 1 skipped, 1 error. test_generate ImportError because anthropic is not installed in this env; same result in implement and peer review. Diff touches no code.
 ```
 
 ## Recipe Failure
