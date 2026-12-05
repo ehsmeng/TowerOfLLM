@@ -51,6 +51,7 @@ HEADWORD_ATTEMPTS = ATTEMPTS + [(0.6, 0.5, 0.4), (0.5, 0.4, 0.3), (0.4, 0.3, 0.3
 # (measured -16 dBFS in pilot v2, still heard as quiet), so it gets another +3 dB.
 TARGET_DBFS = {"head": -14.0, "de": -17.0, "en": -20.0}
 PAD, TAIL = 0.08, 0.25            # seconds kept before / after Whisper's word span
+END_RUN = 0.6                      # most the cut may run past TAIL while the line still sounds (incl. 0.2 s after)
 PAUSE = {"head": 1.5, "de": 0.5, "en": 0.9}  # silence after each line
 FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k"]
 BATCH = 10                        # new mp3s per checkpoint commit + push
@@ -156,6 +157,36 @@ def pause_cut(samples, sr: int, lo: float, hi: float, frame: float = 0.02,
     if best is None:
         return lo
     return max(best[0], best[1] - int(lead * sr)) / sr
+
+
+def speech_end(samples, sr: int, start: float, limit: float, frame: float = 0.01,
+               drop_db: float = 40.0, after: float = 0.2) -> float:
+    """End of a line that is still sounding at `start` (s). Whisper often ends a soft final
+    syllable early ("gegenüber" by ~0.3 s), so the usual tail can land mid-sound and the
+    fade chops it off. Walk on until the sound is done (a 10 ms frame `drop_db` below the
+    clip's peak), then keep `after` more of the dying-away tail, but stop before anything
+    that gets loud again (a breath, a click, the start of junk) and never past `limit`.
+    A cut that is already quiet stays where it is."""
+    import math
+    n = max(1, int(frame * sr))
+    def db(i):
+        return 10 * math.log10(sum(x * x for x in samples[i:i + n]) / n + 1e-12)
+    peak = max((db(i) for i in range(0, len(samples) - n + 1, n)), default=-120.0)
+    quiet = peak - drop_db
+    i0 = i = int(start * sr)
+    stop = min(len(samples), int(limit * sr))
+    while i + n <= stop and db(i) > quiet:
+        i += n
+    if i == i0:
+        return start
+    end = min(i + int(after * sr), stop)
+    j = i
+    while j + n <= end:
+        if db(j) > quiet:  # something starts again: stop before it
+            end = j
+            break
+        j += n
+    return max(start, end / sr)
 
 
 def parse_range(spec: str | None) -> tuple[int, int]:
@@ -515,7 +546,7 @@ class Engine:
 
         def hn(s: str) -> list[str]:  # heard text as tokens, digits spelled out
             return spell_numbers(norm(s), lang, target)
-        total = wav.shape[-1] / self.sr
+        total = total_len = wav.shape[-1] / self.sr
         # Short lines often come out repeated, whole or in part ("I'm here. I'm here.",
         # "have it. Have it."): keep the first copy only, cut before the repeat starts.
         toks = [hn(w.word) for w in words]
@@ -556,6 +587,10 @@ class Engine:
         dur = span[1] - span[0]
         ok_dur = duration_ok(keep_last or text, dur, total)
         cut = (span[0] - PAD, end_cut if end_cut is not None else span[1] + TAIL)
+        # Don't stop mid-sound: run on to where the line dies away, but never into a cut
+        # repeat or junk tail, and at most END_RUN past the usual cut.
+        limit = min(cut[1] + END_RUN, words[k].start if k else total_len)
+        cut = (cut[0], speech_end(wav[0].cpu().tolist(), self.sr, cut[1], limit))
         if keep_last is not None and words and last > 0:
             # Cut in the quietest spot between the carrier's last word and the headword.
             lo = max(words[last - 1].start, words[last - 1].end - 0.1)

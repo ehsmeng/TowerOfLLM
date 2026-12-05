@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.audio import (prefix_words, drop_leaked_hooks, PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
+from tools.audio import (prefix_words, speech_end, drop_leaked_hooks, PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
                          order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score)
 
@@ -312,3 +312,24 @@ class Spacing(unittest.TestCase):
     def test_other_differences_still_fail(self):
         self.assertLess(self.r("Bis Morgenabend!", "Bis morgen Abende!"), 1.0)
         self.assertLess(self.r("All right.", "All write."), 1.0)
+
+
+class SpeechEnd(unittest.TestCase):
+    sr = 1000
+
+    def clip(self, loud_s, quiet_s):  # a 1.0-amplitude tone, then a faint 1e-4 tail
+        return [1.0 if i % 2 else -1.0 for i in range(int(loud_s * self.sr))] + [1e-4] * int(quiet_s * self.sr)
+
+    def test_runs_on_while_still_sounding(self):
+        e = speech_end(self.clip(1.2, 1.0), self.sr, 1.0, 1.6)
+        self.assertAlmostEqual(e, 1.4, places=2)  # sound stops at 1.2, plus 200 ms after
+
+    def test_stops_before_a_new_sound(self):
+        x = self.clip(1.2, 0.1) + self.clip(0.3, 0.5)  # quiet 1.2-1.3, a click/breath from 1.3
+        self.assertAlmostEqual(speech_end(x, self.sr, 1.0, 1.6), 1.3, places=2)
+
+    def test_cut_in_silence_unchanged(self):
+        self.assertEqual(speech_end(self.clip(1.0, 1.0), self.sr, 1.2, 1.6), 1.2)
+
+    def test_never_past_limit(self):
+        self.assertEqual(speech_end(self.clip(2.0, 0.5), self.sr, 1.0, 1.4), 1.4)
