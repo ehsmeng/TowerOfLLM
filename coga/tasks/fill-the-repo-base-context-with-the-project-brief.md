@@ -140,3 +140,10 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+branch: fill-repo-context
+
+## Plan
+- coga/context.md is composed into launched prompts (it appears as "Repo context" in this launch's prompt), so the brief goes there, not in a separate project/brief context.
+- Facts verified against german/language.toml, docs/format.md, README.md, tool docstrings, .gitignore. Point to existing contexts german/word-list, german/content-generation, course/book-pdf, course/audio (already merged).
