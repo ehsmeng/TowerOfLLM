@@ -209,3 +209,4 @@
 2026-12-05 19:29 v1 [fill-the-repo-base-context-with-the-project-brief] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-05 19:29 v1 [fill-the-repo-base-context-with-the-project-brief] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-05 19:29 v1 [fill-the-repo-base-context-with-the-project-brief] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-05 19:30 v1 [fill-the-repo-base-context-with-the-project-brief] [agent:claude] advanced to step 2 (peer-review) → codex

@@ -27,7 +27,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
     checkout: reuse-required
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -147,3 +147,25 @@ branch: fill-repo-context
 ## Plan
 - coga/context.md is composed into launched prompts (it appears as "Repo context" in this launch's prompt), so the brief goes there, not in a separate project/brief context.
 - Facts verified against german/language.toml, docs/format.md, README.md, tool docstrings, .gitignore. Point to existing contexts german/word-list, german/content-generation, course/book-pdf, course/audio (already merged).
+
+## Handoff (implement)
+- Filled coga/context.md with the shared brief: what the repo is, licenses, Tatoeba source, scope (5,000 ranked forms, book 1 = 1-1,000), learning-order and known-words rules, where things are, pointers to the german/word-list, german/content-generation, course/book-pdf and course/audio contexts, and agent defaults (TOWER_ANTHROPIC_KEY, cache/).
+- Decision: kept it in coga/context.md and did not add a project/brief context, because this launch's prompt shows coga/context.md composed as "Repo context". The agent guide's "no context is composed into every ticket" applies to contexts/, not this base file.
+- Only one ticket still has the pasted paragraph (generate-german-audio-files, already done), so no live tickets needed cleanup.
+- Tests: 97 ran, 1 skipped, 1 error. test_generate fails to import because the `anthropic` package is missing from this Python env. That predates this change; the diff touches no code.
+
+## PR
+```yaml
+title: "docs: fill repo base context with the project brief"
+author: claude (claude-opus-5-5), attended coga launch
+head: 4349de32ff262b17cedf914caa939171df4ee1c7
+base: eca99b05ed3bc229833b2896983d1207cb0f208c
+review_depth: light (doc-only, one file; facts checked against language.toml, docs/format.md, README, tool docstrings, .gitignore)
+files:
+  coga/context.md: replace coga init placeholder with the project brief
+review: not run; no code review yet in this step
+checks:
+  - cmd: python -m unittest discover tools
+    head: 4349de32ff262b17cedf914caa939171df4ee1c7
+    result: 97 run, 1 skipped, 1 error (test_generate ImportError, anthropic not installed; env, unrelated)
+```
