@@ -107,11 +107,10 @@ Every inflected form is its own entry (`bin`, `ist`, `war`).
 one entry: `sein` = "to be" (VERB, base `sein`) and "his" (DET, base `sein`);
 `die` = article and relative pronoun.
 
-**Sentence limits:** at most **10 per meaning** and **20 per entry** (the
-validator enforces both). When writing content, spread the sentences evenly
-across meanings: 1 meaning → 10, 2 → 10 each, 3 → 6–7 each, 4 → 5 each.
-Write fewer when the known vocabulary doesn't allow more. So entries with
-several meanings are longer than others.
+**Sentence limits:** at most **10 per meaning** (the validator enforces it);
+there is no limit per entry, so every meaning can have up to 10. Write fewer
+when the known vocabulary doesn't allow more. So entries with several
+meanings are longer than others.
 
 **Sentence:** `text` (target language), `en` (English), and `grammar_notes[]`
 (ids of grammar concepts this sentence *introduces*), plus optional `review`:

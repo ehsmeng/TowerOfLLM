@@ -33,7 +33,6 @@ from typing import Any, get_args, get_origin, get_type_hints
 
 SCHEMA_VERSION = 1
 MAX_SENTENCES_PER_MEANING = 10
-MAX_SENTENCES_PER_ENTRY = 20
 MAX_GRAMMAR_EXAMPLES = 3
 MAX_AHEAD_PER_MEANING = 2   # "ahead" sentences: for meanings the known words can't show yet
 ORDER_WIDTH = 5
@@ -358,9 +357,6 @@ def validate_entry(e: Entry, where: str) -> list[str]:
         errs.append(f"{where}: form must be non-empty, trimmed, NFC")
     if not e.meanings:
         errs.append(f"{where}: at least one meaning required")
-    total = sum(len(m.sentences) for m in e.meanings)
-    if total > MAX_SENTENCES_PER_ENTRY:
-        errs.append(f"{where}: {total} sentences in entry > {MAX_SENTENCES_PER_ENTRY}")
     for i, m in enumerate(e.meanings):
         mw = f"{where}.meanings[{i}]"
         if m.pos not in POS_TAGS:

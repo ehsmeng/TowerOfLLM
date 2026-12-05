@@ -71,7 +71,7 @@ from pydantic import BaseModel
 from tools.checker import Vocabulary, _names, check_language, tokenize
 from tools.frequency import load_language_module
 from tools.schema import (GRAMMAR_ID_RE, MAX_AHEAD_PER_MEANING, MAX_GRAMMAR_EXAMPLES,
-                          MAX_SENTENCES_PER_ENTRY, MAX_SENTENCES_PER_MEANING,
+                          MAX_SENTENCES_PER_MEANING,
                           SCHEMA_VERSION, Entry, Grammar, GrammarConcept,
                           LanguagePaths, Sentence, WordList, dump_json, from_dict,
                           load_config, load_json, validate_entry)
@@ -229,9 +229,8 @@ known vocabulary can't illustrate them yet: give such a meaning an empty \
 sentences list (e.g. "der" as the article before any noun is known). Skip \
 rare or advanced meanings. Don't write notes saying a meaning has no \
 sentences: a later pass fills empty meanings, and such notes go stale.
-- Sentences: up to {per_meaning} per meaning and at most {per_entry} per \
-entry, spread evenly across meanings (1 meaning -> up to 10; 2 -> up to 10 \
-each; 3 -> 6-7 each; 4 -> 5 each). Write FEWER when the known vocabulary \
+- Sentences: up to {per_meaning} per meaning, for every meaning; there is no \
+limit per entry, so an entry with many meanings gets many sentences. Write FEWER when the known vocabulary \
 doesn't allow more natural, distinct sentences: quality over count. Early \
 entries will have very few, and entry 1 may have zero. Never pad with \
 near-duplicates or unnatural word salad.
@@ -441,9 +440,6 @@ def check_batch(batch: GenBatch, orders: list[int], words: WordList, vocab: Voca
         for err in validate_entry(ent, f"entry {e.order}"):
             p.messages.append(err)
             p.bad_orders.add(e.order)
-        if sum(len(m.sentences) for m in e.meanings) > MAX_SENTENCES_PER_ENTRY:
-            p.bad_orders.add(e.order)
-            p.fatal.append(f"entry {e.order}: more than {MAX_SENTENCES_PER_ENTRY} sentences")
         for i, m in enumerate(e.meanings):
             if len(m.sentences) > MAX_SENTENCES_PER_MEANING:
                 p.bad_orders.add(e.order)
@@ -560,11 +556,6 @@ def drop_failing(batch: GenBatch, p: Problems, existing: list[GrammarConcept]) -
                 else:
                     keep.append(s)
             m.sentences = keep[:MAX_SENTENCES_PER_MEANING]
-        # entry total limit: trim the longest meanings first
-        while sum(len(m.sentences) for m in e.meanings) > MAX_SENTENCES_PER_ENTRY:
-            longest = max(e.meanings, key=lambda m: len(m.sentences))
-            s = longest.sentences.pop()
-            dropped.append(f"entry {e.order} ({e.form}) sentence {s.text!r} (over entry limit)")
 
     # Concepts: drop the bad ones, then any whose introducing sentence is gone.
     intro: dict[str, list[GenSentence]] = {}
@@ -673,11 +664,6 @@ def apply_ahead(out: GenAhead, targets: list[tuple[Entry, int]], bad: set[tuple[
             sents.append(Sentence(text=g.text, en=g.en, ahead=bool(later), notes=stamp))
         if any(not s.ahead for s in sents):          # showable after all: keep only regular ones
             sents = [s for s in sents if not s.ahead]
-        room = MAX_SENTENCES_PER_ENTRY - sum(len(m.sentences) for m in e.meanings)
-        if len(sents) > room:
-            dropped += [f"entry {it.order} ({e.form}) ahead sentence {s.text!r} (over entry limit)"
-                        for s in sents[room:]]
-            sents = sents[:max(room, 0)]
         if sents:
             e.meanings[it.meaning].sentences = sents
             filled.append((it.order, it.meaning))
@@ -954,7 +940,7 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
               if cat == "person" and f not in NOT_CAST.get(cfg.code, set())]
     system = SYSTEM.format(name=cfg.name, places=places,
                            per_meaning=MAX_SENTENCES_PER_MEANING,
-                           per_entry=MAX_SENTENCES_PER_ENTRY, max_ex=MAX_GRAMMAR_EXAMPLES)
+                           max_ex=MAX_GRAMMAR_EXAMPLES)
     review_system = REVIEW_SYSTEM.format(name=cfg.name)
     a_system = ahead_system(cfg, words, places)
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
