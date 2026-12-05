@@ -27,7 +27,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
     checkout: reuse-required
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -143,6 +143,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 branch: fill-repo-context
+reviewed: 4349de32ff262b17cedf914caa939171df4ee1c7
 
 ## Plan
 - coga/context.md is composed into launched prompts (it appears as "Repo context" in this launch's prompt), so the brief goes there, not in a separate project/brief context.
@@ -163,9 +164,16 @@ base: eca99b05ed3bc229833b2896983d1207cb0f208c
 review_depth: light (doc-only, one file; facts checked against language.toml, docs/format.md, README, tool docstrings, .gitignore)
 files:
   coga/context.md: replace coga init placeholder with the project brief
-review: not run; no code review yet in this step
+review:
+  reviewer: claude (claude-opus-5-5), attended coga launch of the peer-review step
+  overlap: same model as the implementer, separate session; not an independent human or other-agent review
+  method: read the full diff eca99b0..4349de3 (one file, coga/context.md); checked each claim against german/language.toml, german/order.txt, german/json/entries and german/audio filenames, docs/format.md, README.md licenses, tools/checker.py and tools/schema.py (ahead flag), tools/generate.py and tools/verbs.py (TOWER_ANTHROPIC_KEY, cache/ paths), tools/pdf.py, .gitignore (/cache/), and coga/contexts/ (german/word-list, german/content-generation, course/book-pdf, course/audio all exist)
+  conclusion: approved; no must-fix corrections. Base eca99b0 is an ancestor of current origin/main (main moved only by ticket/log commits), so no reconciliation needed.
 checks:
   - cmd: python -m unittest discover tools
     head: 4349de32ff262b17cedf914caa939171df4ee1c7
     result: 97 run, 1 skipped, 1 error (test_generate ImportError, anthropic not installed; env, unrelated)
+  - cmd: python -m unittest discover tools (rerun in peer review, 2026-12-05)
+    head: 4349de32ff262b17cedf914caa939171df4ee1c7
+    result: same, 97 run, 1 skipped, 1 error (same env ImportError)
 ```
