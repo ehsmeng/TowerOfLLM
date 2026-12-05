@@ -1,6 +1,6 @@
 ---
 title: Let build workflow allow commit-per-batch for long resumable runs
-status: draft
+status: active
 owner: ehsmeng
 workflow:
   name: code/with-review
@@ -28,6 +28,7 @@ workflow:
     assignee: owner
     checkout: reuse-required
 step: 1 (implement)
+agent: claude
 ---
 
 ## Description
