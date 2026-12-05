@@ -1,6 +1,6 @@
 ---
 title: Fill the repo base context with the project brief
-status: draft
+status: active
 owner: ehsmeng
 workflow:
   name: code/with-review
@@ -28,6 +28,7 @@ workflow:
     assignee: owner
     checkout: reuse-required
 step: 1 (implement)
+agent: claude
 ---
 
 ## Description
