@@ -14,7 +14,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 agent: claude
 ---
 
@@ -136,3 +136,38 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build (2026-12-05)
+
+**Done and pushed:** https://github.com/ehsmeng/TowerOfLLM-German (`main`, 220 commits = 219 filtered output commits + README).
+Local working copy: `/home/ehsmeng/TowerOfLLM-German` (sibling of the hub, origin set; handy for the follow-up ticket).
+
+How it was built (reproducible):
+```
+pip install --user git-filter-repo          # 2.47.0
+git clone --no-local TowerOfLLM TowerOfLLM-German
+cd TowerOfLLM-German
+git filter-repo --path german/audio/ --path german/json/ --path-glob 'german/*.pdf' --path-rename german/:
+git branch -D fill-repo-context             # filter-repo turned a hub remote branch into a local one; not pushed
+# + README.md commit, then git push -u origin main
+```
+
+Verification:
+- Root holds `README.md`, `first 1000 german words.pdf`, `audio/` (1,000 mp3), `json/` (1,000 entries + grammar/words/verbs.json).
+- Git tree hashes of `audio`, `json` and the PDF on GitHub `main` equal the hub's `HEAD:german/audio`, `HEAD:german/json`, `HEAD:german/first 1000 german words.pdf` → byte-identical contents.
+- Largest blob 11.8 MB (the PDF); local `.git` 295 MB.
+- Hub: no files changed (only this blackboard edit).
+
+Decisions:
+- Used `--path` + `--path-rename german/:` instead of `--subdirectory-filter german` (same result, one pass; keeps only outputs).
+- `--path-glob 'german/*.pdf'` also keeps the historical pilot PDF `first 1000 german words (pilot 1-100).pdf` in history (deleted at HEAD) — it is a past output, so its history belongs here.
+- `docs/example/german/` (illustrative data in the hub) excluded: not course output.
+- No separate LICENSE file; the README states CC BY 4.0 with link and a sample attribution line. GitHub won't auto-detect a licence badge.
+- README notes the audio is synthetic (Chatterbox) and that sentences are LLM-written; points corrections to hub issues.
+
+For the human to judge:
+- README wording/tone (`TowerOfLLM-German/README.md`), especially the "How it was made" section and whether issues should go to the hub or the German repo.
+- Whether to add a full CC BY 4.0 `LICENSE` text file to the German repo (for GitHub licence detection).
+- Repo description/topics on GitHub are not set.
+
+Next: follow-up ticket `point-generator-scripts-at-per-language-output-rep` (repoint tools, then remove hub outputs).

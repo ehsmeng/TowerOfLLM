@@ -230,3 +230,4 @@
 2026-12-05 20:11 v1 [split-course-into-hub-per-language-output-repos] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-05 20:11 v1 [split-course-into-hub-per-language-output-repos] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-05 20:11 v1 [split-course-into-hub-per-language-output-repos] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-05 20:13 v1 [split-course-into-hub-per-language-output-repos] [agent:claude] advanced to step 2 (review) → ehsmeng — TowerOfLLM-German pushed: 1000 json + 1000 mp3 + PDF + README at root, byte-identical to hub, 220 commits of history
