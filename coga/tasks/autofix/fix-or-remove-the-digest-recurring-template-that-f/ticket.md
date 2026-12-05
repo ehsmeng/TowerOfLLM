@@ -1,6 +1,6 @@
 ---
 title: Fix or remove the digest recurring template that fails to load
-status: active
+status: done
 owner: ehsmeng
 agent: claude
 workflow:
@@ -28,7 +28,6 @@ workflow:
     - code/address-pr-comments
     assignee: owner
     checkout: reuse-required
-step: 1 (implement)
 ---
 
 ## Description
