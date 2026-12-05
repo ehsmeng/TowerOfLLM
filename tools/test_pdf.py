@@ -94,6 +94,18 @@ class Model(unittest.TestCase):
             [s_] = m["entries"][0]["meanings"][0]["sentences"]
             self.assertEqual(s_["ahead"], [{"form": "bin", "order": 2}, {"form": "es", "order": 12}])
 
+    def test_split_hub_and_repo(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            root, repo = Path(d) / "hub" / "german", Path(d) / "TowerOfLLM-German"
+            root.mkdir(parents=True)
+            shutil.copy(EXAMPLE / "language.toml", root)
+            shutil.copytree(EXAMPLE / "json", repo / "json")
+            m = build_model(root, self.book, to=2, repo=repo)
+            self.assertEqual([e["form"] for e in m["entries"]], ["ich", "bin"])
+            with self.assertRaises(OSError):            # the hub dir alone has no data
+                build_model(root, self.book, to=2)
+
     def test_compile(self):
         try:
             import typst  # noqa: F401

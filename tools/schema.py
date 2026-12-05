@@ -1,21 +1,29 @@
 """Shared data format for every language in this repo.
 
-One language lives in one top-level directory (``german/``, ``french/`` ...):
+A language has two roots (see LanguagePaths). Its inputs live in this hub repo,
+in one top-level directory (``german/``, ``french/`` ...):
 
     <lang>/language.toml              language config (code, names, source, word count, max_reorder, reorder_exempt, books)
-    <lang>/json/words.json            word forms in learning order (WordList)
-    <lang>/json/grammar.json          grammar concepts + entry that introduces each (Grammar)
-    <lang>/json/verbs.json            most common verbs with full conjugation tables (Verbs)
-    <lang>/json/entries/NNNNN <form>.json   one Entry per word form, NNNNN = learning order
-    <lang>/audio/NNNNN <form>.mp3     one audio file per entry (same stem as the JSON)
-    <lang>/<book file>.pdf            rendered course, one per [[books]] entry
+    <lang>/order.txt, wordlist.py, names.txt   word-list inputs (tools.frequency)
+
+Its outputs live at the root of a separate language repo (``TowerOfLLM-German``),
+passed to every tool as ``--repo``:
+
+    json/words.json                   word forms in learning order (WordList)
+    json/grammar.json                 grammar concepts + entry that introduces each (Grammar)
+    json/verbs.json                   most common verbs with full conjugation tables (Verbs)
+    json/entries/NNNNN <form>.json    one Entry per word form, NNNNN = learning order
+    audio/NNNNN <form>.mp3            one audio file per entry (same stem as the JSON)
+    <book file>.pdf                   rendered course, one per [[books]] entry
+
+A single directory can serve as both roots (``docs/example/german`` does).
 
 See docs/format.md for the prose spec. This module is the source of truth for
 field names; it uses only the standard library.
 
 CLI:
-    python -m tools.schema validate german               # structural + cross-file checks
-    python -m tools.schema validate docs/example/german  # the illustrative data set
+    python -m tools.schema validate german --repo ../TowerOfLLM-German  # structural + cross-file checks
+    python -m tools.schema validate docs/example/german                 # the illustrative data set
     python -m tools.schema jsonschema [entry|words|grammar|verbs]
 """
 
@@ -281,12 +289,26 @@ def stem(order: int, form: str) -> str:
 
 @dataclass
 class LanguagePaths:
+    """Every path of one language. ``root`` is the hub's input directory
+    (``german/``); ``out`` is the language repo's root, where all outputs live.
+    ``out`` defaults to ``root`` (a self-contained data set such as docs/example/german)."""
     root: Path
+    out: Path | None = None
+
+    def __post_init__(self):
+        if self.out is None:
+            self.out = self.root
 
     @property
     def config(self) -> Path: return self.root / "language.toml"
     @property
-    def json_dir(self) -> Path: return self.root / "json"
+    def order(self) -> Path: return self.root / "order.txt"
+    @property
+    def names(self) -> Path: return self.root / "names.txt"
+    @property
+    def wordlist(self) -> Path: return self.root / "wordlist.py"
+    @property
+    def json_dir(self) -> Path: return self.out / "json"
     @property
     def words(self) -> Path: return self.json_dir / "words.json"
     @property
@@ -296,7 +318,10 @@ class LanguagePaths:
     @property
     def entries_dir(self) -> Path: return self.json_dir / "entries"
     @property
-    def audio_dir(self) -> Path: return self.root / "audio"
+    def audio_dir(self) -> Path: return self.out / "audio"
+
+    def book_pdf(self, book: "Book") -> Path:
+        return self.out / f"{book.file}.pdf"
 
     def entry(self, order: int, form: str) -> Path:
         return self.entries_dir / f"{stem(order, form)}.json"
@@ -309,7 +334,7 @@ class LanguagePaths:
 class Book:
     id: str              # CLI handle, e.g. "1-1000"
     title: str           # display title on the title page, e.g. "The First 1000 German Words"
-    file: str            # PDF filename stem: <lang>/<file>.pdf
+    file: str            # PDF filename stem: <repo>/<file>.pdf
     first: int           # first learning-order number in this book (1-based, inclusive)
     last: int            # last learning-order number (inclusive)
     subtitle: str | None = None
@@ -398,10 +423,11 @@ def _check_header(obj: Any, path: Path, lang: str | None) -> list[str]:
     return errs
 
 
-def validate_language(root: Path) -> list[str]:
-    """Structural + cross-file consistency. Does NOT do the known-words check or
-    semantic first use (that is tools/checker, ticket write-sentence-checker)."""
-    paths = LanguagePaths(root)
+def validate_language(root: Path, repo: Path | None = None) -> list[str]:
+    """Structural + cross-file consistency of the inputs in ``root`` and the
+    outputs in ``repo`` (default: ``root``). Does NOT do the known-words check
+    (that is tools/checker)."""
+    paths = LanguagePaths(root, repo)
     errs: list[str] = []
 
     def load(cls, p):
@@ -621,8 +647,8 @@ def json_schema(cls: type) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) == 2 and argv[0] == "validate":
-        errs = validate_language(Path(argv[1]))
+    if argv[:1] == ["validate"] and len(argv) in (2, 4) and (len(argv) == 2 or argv[2] == "--repo"):
+        errs = validate_language(Path(argv[1]), Path(argv[3]) if len(argv) == 4 else None)
         for e in errs:
             print(e, file=sys.stderr)
         print(f"{len(errs)} error(s)", file=sys.stderr)

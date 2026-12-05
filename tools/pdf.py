@@ -5,10 +5,15 @@ Python loads and checks the JSON data, flattens it into one book model
 template is language-neutral: every name, title and path comes from
 ``<lang>/language.toml`` (see ``[[books]]``) or from the data itself.
 
-    python -m tools.pdf german                    # first book in language.toml
-    python -m tools.pdf german --book 1-1000      # a named book
-    python -m tools.pdf german --to 100           # pilot: cut the range at 100
-    python -m tools.pdf german --to 100 --out x.pdf
+The data (words.json, entries, grammar.json, verbs.json) is read from the
+language repo given as ``--repo``, and the PDF is written to its root. A full
+book at its default path is committed there (pushed with ``--push``); pilots
+(``--to``) and ``--out`` files are not.
+
+    python -m tools.pdf german --repo ../TowerOfLLM-German                    # first book in language.toml
+    python -m tools.pdf german --repo ../TowerOfLLM-German --book 1-1000      # a named book
+    python -m tools.pdf german --repo ../TowerOfLLM-German --to 100           # pilot: cut the range at 100
+    python -m tools.pdf german --repo ../TowerOfLLM-German --to 100 --out x.pdf
 
 What is printed:
 - every sentence and grammar example with its translation, plus its `review`
@@ -39,6 +44,7 @@ from pathlib import Path
 
 from tools.checker import Vocabulary, _names
 from tools.frequency import load_language_module
+from tools.repo import add_repo_args, check_push, commit, push, require_repo
 from tools.schema import (Book, Entry, Grammar, GrammarConcept, LanguageConfig, LanguagePaths,
                           SchemaError, Verbs, WordList, load_config, load_json)
 
@@ -139,13 +145,14 @@ def verb_row(person: str, form: str, tense, persons: dict[str, str]) -> dict:
             "example": {"text": ex.text, "en": ex.en} if ex else None}  # verb reviews are acted on, never printed
 
 
-def build_model(root: Path, book: Book, to: int | None = None) -> dict:
-    """Load, check and flatten everything the template needs into plain JSON."""
-    paths = LanguagePaths(root)
+def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None = None) -> dict:
+    """Load, check and flatten everything the template needs into plain JSON.
+    ``root`` is the hub input directory, ``repo`` the output repo (default ``root``)."""
+    paths = LanguagePaths(root, repo)
     cfg = load_config(root)
     words = load_json(WordList, paths.words)
     grammar = load_json(Grammar, paths.grammar)
-    lang = load_language_module(root) if (root / "wordlist.py").exists() else None
+    lang = load_language_module(root) if paths.wordlist.exists() else None
     vocab = Vocabulary(words, _names(lang))
     m = Model()
 
@@ -263,7 +270,7 @@ def build_model(root: Path, book: Book, to: int | None = None) -> dict:
         example = REPO / "docs" / "example" / root.name / "json" / "verbs.json"
         if not example.exists():
             raise BookError(f"{verbs_path} missing and no illustrative copy at {example}")
-        m.warn(f"{verbs_path.relative_to(REPO)} missing: appendix uses illustrative "
+        m.warn(f"{verbs_path} missing: appendix uses illustrative "
                f"{example.relative_to(REPO)}")
         verbs_path, illustrative = example, True
     verbs = load_json(Verbs, verbs_path)
@@ -306,10 +313,10 @@ def build_model(root: Path, book: Book, to: int | None = None) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def default_out(root: Path, book: Book, model: dict) -> Path:
+def default_out(repo: Path, book: Book, model: dict) -> Path:
     b = model["book"]
     suffix = f" (pilot {b['first']}-{b['last']})" if b["pilot"] else ""
-    return root / f"{book.file}{suffix}.pdf"
+    return repo / f"{book.file}{suffix}.pdf"
 
 
 def compile_pdf(model: dict, out: Path) -> None:
@@ -335,16 +342,21 @@ def compile_pdf(model: dict, out: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("language", help="language directory, e.g. german")
+    ap.add_argument("language", help="language input directory in this hub, e.g. german")
+    add_repo_args(ap, push=True)
     ap.add_argument("--book", help="book id from language.toml [[books]] (default: first)")
     ap.add_argument("--to", type=int, help="cut the book's range at this order (pilot)")
-    ap.add_argument("--out", type=Path, help="output PDF (default: <lang>/<file>.pdf)")
+    ap.add_argument("--out", type=Path, help="output PDF (default: <repo>/<file>.pdf)")
     args = ap.parse_args(argv)
     root = (REPO / args.language) if not Path(args.language).is_absolute() else Path(args.language)
+    publish = not args.out and not args.to   # only a full book at its default path is committed
+    repo = require_repo(args.repo, git_checkout=publish)
+    if publish and args.push:
+        check_push(repo)
     try:
         book = pick_book(load_config(root), args.book)
-        model = build_model(root, book, args.to)
-        out = args.out or default_out(root, book, model)
+        model = build_model(root, book, args.to, repo)
+        out = args.out or default_out(repo, book, model)
         compile_pdf(model, out)
     except (BookError, SchemaError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
@@ -352,6 +364,11 @@ def main(argv: list[str] | None = None) -> int:
     s = model["stats"]
     print(f"{out}: {s['entries']} entries, {s['sentences']} sentences, "
           f"{s['concepts']} concepts, {len(model['warnings'])} warning(s)")
+    if publish:
+        if commit(repo, [out], f"Book: {book.title} ({s['entries']} entries)\n\nRendered by tools/pdf.py."):
+            print(f"committed {out.relative_to(repo)}")
+        if args.push and not push(repo):
+            return 1
     return 0
 
 

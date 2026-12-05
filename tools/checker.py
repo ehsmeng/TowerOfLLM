@@ -1,7 +1,7 @@
 """Sentence checker: the known-words rule, enforced by code.
 
 Every sentence in entry N may use only word forms 1..N (learning order, from
-``<lang>/json/words.json``). Every example of a grammar concept may use only
+``json/words.json`` in the course repo). Every example of a grammar concept may use only
 forms with order <= that concept's ``first_entry``. ``verbs.json`` conjugation
 tables are exempt.
 
@@ -40,8 +40,8 @@ here is the same thing that was counted there):
   ``person`` or ``place`` (``<lang>/names.txt`` for German) always pass.
 
 CLI:
-    python -m tools.checker german                  # all entries
-    python -m tools.checker german --from 1 --to 100
+    python -m tools.checker german --repo ../TowerOfLLM-German                  # all entries
+    python -m tools.checker german --repo ../TowerOfLLM-German --from 1 --to 100
 Exit 0 = clean, 1 = schema errors or violations (one line each on stderr).
 """
 
@@ -56,6 +56,7 @@ from types import ModuleType
 from typing import Iterator
 
 from tools.frequency import AMBIGUOUS_GAP_RE, TOKEN_RE, load_language_module
+from tools.repo import add_repo_args, require_repo
 from tools.schema import (Entry, Grammar, LanguagePaths, WordList, load_json,
                           stem, validate_language)
 
@@ -156,15 +157,17 @@ def _names(lang: ModuleType | None) -> set[str]:
     return {f for f, cat in names.items() if cat in ALLOWED_NAME_CATEGORIES}
 
 
-def check_language(root: Path, lo: int = 1, hi: int | None = None) -> list[str]:
+def check_language(root: Path, lo: int = 1, hi: int | None = None,
+                   repo: Path | None = None) -> list[str]:
     """Return schema errors (if any, nothing else is checked) or violations
-    for entries and grammar concepts whose order / first_entry is in [lo, hi]."""
-    errs = validate_language(root)
+    for entries and grammar concepts whose order / first_entry is in [lo, hi].
+    ``root`` is the hub input directory, ``repo`` the output repo (default ``root``)."""
+    errs = validate_language(root, repo)
     if errs:
         return [f"schema: {e}" for e in errs]
 
-    paths = LanguagePaths(root)
-    lang = load_language_module(root) if (root / "wordlist.py").exists() else None
+    paths = LanguagePaths(root, repo)
+    lang = load_language_module(root) if paths.wordlist.exists() else None
     vocab = Vocabulary(load_json(WordList, paths.words), _names(lang))
     in_range = lambda n: n >= lo and (hi is None or n <= hi)
 
@@ -201,11 +204,12 @@ def check_language(root: Path, lo: int = 1, hi: int | None = None) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.checker", description=__doc__.split("\n\n")[0])
-    ap.add_argument("lang", type=Path, help="language directory, e.g. german")
+    ap.add_argument("lang", type=Path, help="language input directory in this hub, e.g. german")
+    add_repo_args(ap)
     ap.add_argument("--from", dest="lo", type=int, default=1, help="first entry order (default 1)")
     ap.add_argument("--to", dest="hi", type=int, default=None, help="last entry order (default: all)")
     a = ap.parse_args(argv)
-    problems = check_language(a.lang, a.lo, a.hi)
+    problems = check_language(a.lang, a.lo, a.hi, require_repo(a.repo))
     for line in problems:
         print(line, file=sys.stderr)
     rng = f"{a.lo}..{a.hi if a.hi is not None else 'end'}"

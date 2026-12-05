@@ -1,6 +1,6 @@
 """Generate one mp3 per word entry with Chatterbox Multilingual, verified by Whisper.
 
-Each mp3 holds the word, then each German sentence followed by its English
+Each mp3 holds the word, then each target-language sentence followed by its English
 translation. Every line is checked with Whisper `small` and retried with calmer
 settings until it matches. If no try matches, the take with the fewest errors is
 used (see take_score) and the line is logged to review.jsonl for the owner to
@@ -8,13 +8,16 @@ listen to, with all its takes in rejected/<word>/. Existing mp3s are skipped.
 
 Usage (run with the pinned venv, see tools/audio-requirements.txt):
 
-    .venv/bin/python tools/audio.py run --repo DIR [--range 1-100] [--push]
-    .venv/bin/python tools/audio.py status --repo DIR
-    .venv/bin/python tools/audio.py check-push --repo DIR
+    .venv/bin/python tools/audio.py run german --repo DIR [--range 1-100] [--push]
+    .venv/bin/python tools/audio.py status german --repo DIR
+    .venv/bin/python tools/audio.py check-push german --repo DIR
 
-`--repo` is the checkout whose german/json/entries are read and whose
-german/audio is written (a dedicated git worktree for long runs, so checkpoint
-commits never touch a working checkout). Logs go to DIR/../<name>-logs/ unless
+The positional argument is the language's input directory in this hub
+(``german/``: language.toml for the code, names.txt). `--repo` is a checkout
+of the language's output repo (``TowerOfLLM-German``) whose json/entries are
+read and whose audio/ is written (a dedicated git worktree for long runs, so
+checkpoint commits never touch a working checkout). The target-language voice
+is tools/ref_<code>.wav. Logs go to DIR/../<name>-logs/ unless
 --log-dir is given: run.log, progress.jsonl (one line per word), review.jsonl
 (fallback lines), failed.jsonl (unexpected errors only).
 """
@@ -35,7 +38,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REF_DE = HERE / "ref_de.wav"  # 6 s Piper de_DE-thorsten-high clip (prompt-only reference)
+sys.path.insert(0, str(HERE.parent))  # run as a script from the audio venv: make `tools` importable
+from tools.repo import check_push, git, require_repo  # noqa: E402  (stdlib only)
+from tools.schema import LanguagePaths, load_config  # noqa: E402  (stdlib only)
+
+
+def voice_ref(code: str) -> Path:
+    """Prompt-only voice reference for the target language, e.g. ref_de.wav
+    (6 s Piper de_DE-thorsten-high clip)."""
+    return HERE / f"ref_{code}.wav"
 
 # Exact word match (case/punctuation ignored, name spellings tolerated): at 0.85 one extra
 # junk word on a short line still passed, and the trim keeps every heard word.
@@ -46,13 +57,14 @@ ATTEMPTS = [(0.8, 0.5, 0.5), (0.6, 0.5, 0.4), (0.5, 0.4, 0.3), (0.4, 0.3, 0.3),
 # The headword alone is a very short prompt and often hallucinated ("Tschüss", "Bis bald"):
 # it gets 4 extra tries and rotates its spelling across tries (see headword_spellings).
 HEADWORD_ATTEMPTS = ATTEMPTS + [(0.6, 0.5, 0.4), (0.5, 0.4, 0.3), (0.4, 0.3, 0.3), (0.3, 0.3, 0.25)]
-# RMS level per language: the lower German voice sounds quieter at equal RMS (owner, by ear).
+# RMS level per line kind: "target" = the course language, "en" = the translation.
+# The lower German voice sounds quieter at equal RMS (owner, by ear), hence target > en.
 # "head" = the headword: a single short word sounds quieter than a sentence at equal RMS
 # (measured -16 dBFS in pilot v2, still heard as quiet), so it gets another +3 dB.
-TARGET_DBFS = {"head": -14.0, "de": -17.0, "en": -20.0}
+TARGET_DBFS = {"head": -14.0, "target": -17.0, "en": -20.0}
 PAD, TAIL = 0.08, 0.25            # seconds kept before / after Whisper's word span
 END_RUN = 0.6                      # most the cut may run past TAIL while the line still sounds (incl. 0.2 s after)
-PAUSE = {"head": 1.5, "de": 0.5, "en": 0.9}  # silence after each line
+PAUSE = {"head": 1.5, "target": 0.5, "en": 0.9}  # silence after each line
 FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k"]
 BATCH = 10                        # new mp3s per checkpoint commit + push
 MAX_CONSECUTIVE_ERRORS = 5        # unexpected exceptions in a row before giving up
@@ -74,8 +86,13 @@ def order_of(entry: Path) -> int:
     return int(m.group(1))
 
 
+def kind(lang: str, headword: bool = False) -> str:
+    """Key into TARGET_DBFS / PAUSE for a line."""
+    return "head" if headword else ("en" if lang == "en" else "target")
+
+
 def audio_path(entry: Path, audio_dir: Path) -> Path:
-    """german/json/entries/00001 ich.json -> german/audio/00001 ich.mp3"""
+    """json/entries/00001 ich.json -> audio/00001 ich.mp3"""
     order_of(entry)
     return audio_dir / f"{entry.stem}.mp3"
 
@@ -90,12 +107,12 @@ def is_done(final: Path) -> bool:
     return final.is_file() and final.stat().st_size > 0
 
 
-def lines(entry: dict) -> list[tuple[str, str]]:
-    """(lang, text) in playback order: word, then each DE sentence + its EN."""
-    out = [("de", entry["form"])]
+def lines(entry: dict, code: str = "de") -> list[tuple[str, str]]:
+    """(lang, text) in playback order: word, then each target sentence + its EN."""
+    out = [(code, entry["form"])]
     for meaning in entry["meanings"]:
         for s in meaning["sentences"]:
-            out += [("de", s["text"]), ("en", s["en"])]
+            out += [(code, s["text"]), ("en", s["en"])]
     return out
 
 
@@ -256,7 +273,7 @@ NAME_RATIO = 0.6  # character similarity at which a heard word counts as a targe
 
 
 def load_names(path: Path) -> set[str]:
-    """Lowercased forms from <lang>/names.txt ('<form> <category>' lines, # comments)."""
+    """Lowercased forms from names.txt in the hub's <lang>/ ('<form> <category>' lines, # comments)."""
     if not path.exists():
         return set()
     out = set()
@@ -399,41 +416,22 @@ class Log:
 
 # ---------------------------------------------------------------- git checkpoints
 
-def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
-    return subprocess.run(["git", "-C", str(repo), *args], env=env, check=check,
-                          capture_output=True, text=True)
-
-
-def check_push(repo: Path) -> None:
-    """Fail loudly unless this checkout can commit and push to origin/main non-interactively."""
-    for key in ("user.name", "user.email"):
-        if not git(repo, "config", key, check=False).stdout.strip():
-            raise SystemExit(f"git {key} not set in {repo}")
-    # rebase first: main moves (code, tickets) between runs, and a stale HEAD can't push
-    for args in (("fetch", "origin", "main"), ("rebase", "-q", "origin/main"),
-                 ("push", "--dry-run", "origin", "HEAD:refs/heads/main")):
-        r = git(repo, *args, check=False)
-        if r.returncode:
-            raise SystemExit(f"git {' '.join(args)} failed in {repo}:\n{r.stderr.strip()}")
-    print(f"push check OK in {repo}", flush=True)
-
-
-def untracked_mp3s(repo: Path) -> list[Path]:
-    """Finished (non-hidden) mp3s under german/audio that git doesn't track yet."""
-    out = git(repo, "ls-files", "--others", "--exclude-standard", "-z", "--", "german/audio").stdout
+def untracked_mp3s(repo: Path, audio_dir: Path) -> list[Path]:
+    """Finished (non-hidden) mp3s under audio_dir that git doesn't track yet."""
+    rel = str(audio_dir.relative_to(repo))
+    out = git(repo, "ls-files", "--others", "--exclude-standard", "-z", "--", rel).stdout
     return [repo / p for p in out.split("\0") if p.endswith(".mp3") and not Path(p).name.startswith(".")]
 
 
-def checkpoint(repo: Path, files: list[Path], log: Log) -> bool:
+def checkpoint(repo: Path, audio_dir: Path, name: str, files: list[Path], log: Log) -> bool:
     """Commit `files` (if any), rebase onto origin/main, push HEAD:main. Never raises."""
     try:
         # Also pick up finished mp3s an earlier, interrupted or unpushed run left uncommitted.
-        files = sorted(set(files) | set(untracked_mp3s(repo)))
+        files = sorted(set(files) | set(untracked_mp3s(repo, audio_dir)))
         if files:
             git(repo, "add", "--", *[str(f.relative_to(repo)) for f in files])
             span = f"{files[0].stem.split()[0]}–{files[-1].stem.split()[0]}"
-            git(repo, "commit", "-q", "-m", f"Audio: german {span} ({len(files)} files)\n\n"
+            git(repo, "commit", "-q", "-m", f"Audio: {name} {span} ({len(files)} files)\n\n"
                 "Generated by tools/audio.py (Chatterbox Multilingual, Whisper-checked).\n\n"
                 "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
         git(repo, "fetch", "-q", "origin", "main")
@@ -490,6 +488,7 @@ class Engine:
     tmp_dir: Path
     log: Log
     names: set[str] = frozenset()
+    code: str = "de"                # target language: Chatterbox language_id, Whisper language
     asr_backend: str = "faster"  # "faster" (faster-whisper, CPU int8) or "torch" (openai-whisper, on --device)
 
     def __post_init__(self):
@@ -511,8 +510,8 @@ class Engine:
         self.attn = [layer.self_attn for layer in self.tts.t3.tfmr.layers]
         self.sr = self.tts.sr
         self.voices = {"en": self.tts.conds}  # English keeps the default voice
-        self.tts.prepare_conditionals(str(REF_DE))
-        self.voices["de"] = self.tts.conds
+        self.tts.prepare_conditionals(str(voice_ref(self.code)))
+        self.voices[self.code] = self.tts.conds
         self.tmp_dir.mkdir(parents=True, exist_ok=True)
         self.log(f"models loaded in {time.time() - t:.0f}s on {self.device}, asr {self.asr_backend}")
 
@@ -631,7 +630,7 @@ class Engine:
             self.log(f"  [{lang}] try {i} {spoken!r} t={temp} cfg={cfg} ex={exa}: {ratio:.2f} {dur:.1f}s "
                      f"{'OK' if good else 'RETRY'} heard {heard!r} cut {cut[0]:.2f}-{cut[1]:.2f}"
                      f" ({time.time() - t:.0f}s)")
-            level = "head" if headword else lang
+            level = kind(lang, headword)
             if good:
                 return self.tidy(wav, cut, level), i, None
             score = take_score(spoken, raw, ok_dur)
@@ -672,7 +671,7 @@ class Engine:
         import torchaudio
         torch = self.torch
         clips, tries, reviews = [], [], []
-        for k, (lang, text) in enumerate(lines(json.loads(entry.read_text(encoding="utf-8")))):
+        for k, (lang, text) in enumerate(lines(json.loads(entry.read_text(encoding="utf-8")), self.code)):
             self.log(f" {text}")
             wav, n, review = self.line(text, lang, headword=k == 0, seed_base=seed_base)
             tries.append(n)
@@ -680,7 +679,7 @@ class Engine:
                 review["takes_dir"] = str(self.save_takes(entry.stem, lang, review.pop("takes")))
                 review["line_no"] = k
                 reviews.append(review)
-            clips += [wav, torch.zeros(1, int(self.sr * PAUSE["head" if k == 0 else lang]))]
+            clips += [wav, torch.zeros(1, int(self.sr * PAUSE[kind(lang, k == 0)]))]
         wav_path = self.tmp_dir / "_word.wav"
         torchaudio.save(str(wav_path), torch.cat(clips, dim=-1), self.sr)
         part = partial_path(final)
@@ -694,8 +693,10 @@ class Engine:
 # ---------------------------------------------------------------- commands
 
 def run(args) -> int:
-    repo = args.repo.resolve()
-    entries_dir, audio_dir = repo / "german/json/entries", repo / "german/audio"
+    repo, paths, cfg = args.repo, args.paths, args.cfg
+    entries_dir, audio_dir = paths.entries_dir, paths.audio_dir
+    if not voice_ref(cfg.code).exists():
+        raise SystemExit(f"no voice reference {voice_ref(cfg.code)} for language '{cfg.code}'")
     audio_dir.mkdir(parents=True, exist_ok=True)
     log = Log(args.log_dir)
     if args.push:
@@ -707,14 +708,14 @@ def run(args) -> int:
     log(f"RUN start: {len(todo)} pending in {lo}-{hi if hi < 10**9 else 'end'}; repo {repo}; push={args.push}")
     if not todo:
         if args.push:  # still commit/push anything left uncommitted
-            checkpoint(repo, [], log)
+            checkpoint(repo, audio_dir, cfg.name.lower(), [], log)
         return 0
     # Two jobs share one GPU: fragment less, so less memory sits reserved (see Engine.release).
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     ensure_chatterbox_patched()
     earlier = failure_counts(args.log_dir / "failed.jsonl")
-    eng = Engine(args.device, args.log_dir / "tmp", log, load_names(repo / "german/names.txt"),
-                 asr_backend=args.asr)
+    eng = Engine(args.device, args.log_dir / "tmp", log, load_names(paths.names),
+                 code=cfg.code, asr_backend=args.asr)
     batch: list[Path] = []
     unpushed = False
     errors = done = flagged = 0
@@ -754,10 +755,10 @@ def run(args) -> int:
             log(f"REVIEW.md not written: {type(e).__name__}: {e}")
         batch.append(final)
         if args.push and len(batch) >= args.batch:
-            unpushed = not checkpoint(repo, batch, log)  # a failed push retries at the next one
+            unpushed = not checkpoint(repo, audio_dir, cfg.name.lower(), batch, log)  # a failed push retries at the next one
             batch = []
     if args.push and (batch or unpushed):
-        checkpoint(repo, batch, log)
+        checkpoint(repo, audio_dir, cfg.name.lower(), batch, log)
     log(f"RUN end: {done} written ({flagged} with fallback lines to review), {time.time() - t_run:.0f}s")
     return 1 if errors >= MAX_CONSECUTIVE_ERRORS else 0
 
@@ -801,12 +802,12 @@ def write_review_list(log_dir: Path, audio_dir: Path) -> None:
 
 
 def status(args) -> int:
-    repo = args.repo.resolve()
-    entries = sorted((repo / "german/json/entries").glob("*.json"))
+    paths = args.paths
+    entries = sorted(paths.entries_dir.glob("*.json"))
     lo, hi = parse_range(args.range)
     entries = [e for e in entries if lo <= order_of(e) <= hi]
-    left = pending(repo / "german/json/entries", repo / "german/audio", lo, hi)
-    print(f"{len(entries) - len(left)}/{len(entries)} mp3s present in {repo}/german/audio")
+    left = pending(paths.entries_dir, paths.audio_dir, lo, hi)
+    print(f"{len(entries) - len(left)}/{len(entries)} mp3s present in {paths.audio_dir}")
     prog = args.log_dir / "progress.jsonl"
     if prog.exists():
         rows = [json.loads(l) for l in prog.read_text(encoding="utf-8").splitlines() if l]
@@ -839,7 +840,9 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("run", "status", "check-push"):
         s = sub.add_parser(name)
-        s.add_argument("--repo", type=Path, default=HERE.parent)
+        s.add_argument("lang", type=Path, help="language input directory in this hub, e.g. german")
+        s.add_argument("--repo", type=Path, required=True,
+                       help="checkout of the language's output repo, e.g. ../TowerOfLLM-German")
         s.add_argument("--log-dir", type=Path)
         s.add_argument("--range", help="learning-order range, e.g. 1-100")
         if name == "run":
@@ -849,11 +852,13 @@ def main(argv: list[str] | None = None) -> int:
             s.add_argument("--asr", choices=["faster", "torch"], default="faster",
                            help="Whisper backend: faster-whisper on CPU, or openai-whisper on --device")
     args = p.parse_args(argv)
+    args.repo = require_repo(args.repo, git_checkout=args.cmd != "status")
+    args.paths = LanguagePaths(args.lang.resolve(), args.repo)
+    args.cfg = load_config(args.paths.root)
     if args.log_dir is None:
-        r = args.repo.resolve()
-        args.log_dir = r.parent / f"{r.name}-logs"
+        args.log_dir = args.repo.parent / f"{args.repo.name}-logs"
     if args.cmd == "check-push":
-        check_push(args.repo.resolve())
+        check_push(args.repo)
         return 0
     if args.cmd == "status":
         return status(args)

@@ -16,11 +16,25 @@ have separate entries.
 Every time a new grammatic rule/concept is used, there will be an
 information section talking about it.
 
+## Repos
+
+This repo (the hub) holds the language-neutral tools (`tools/`), the task
+coordination (`coga/`), and each language's inputs (`german/language.toml`,
+`order.txt`, `wordlist.py`, `names.txt`). Each course is published in its own
+repo, with its outputs at the root (`json/`, `audio/`, the book PDFs):
+
+- German: [TowerOfLLM-German](https://github.com/ehsmeng/TowerOfLLM-German)
+
+Every tool takes the language's input directory and `--repo`, a checkout of
+the course repo, e.g.
+`python -m tools.checker german --repo ../TowerOfLLM-German`. Layout and data
+format: [`docs/format.md`](docs/format.md).
+
 ## License
 
 - **Code** (`tools/` and other source files): MIT — see [`LICENSE`](LICENSE).
-- **Course content** (everything under each language directory, e.g.
-  `german/`: JSON data, audio, and PDFs):
+- **Course content** (the JSON data, audio and PDFs in each course repo, and
+  the inputs under each language directory here, e.g. `german/`):
   [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 
 ## Credits

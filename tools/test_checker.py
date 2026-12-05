@@ -97,22 +97,27 @@ class TokenRules(unittest.TestCase):
 
 
 class LanguageLevel(unittest.TestCase):
+    """Runs on the example split the way the real course is: inputs in a hub
+    directory, outputs at the root of a separate language repo (--repo)."""
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        self.root = self.tmp / "german"
-        shutil.copytree(EXAMPLE, self.root)
+        self.root = self.tmp / "hub" / "german"          # inputs: language.toml
+        self.repo = self.tmp / "TowerOfLLM-German"        # outputs: json/
+        self.root.mkdir(parents=True)
+        shutil.copy(EXAMPLE / "language.toml", self.root)
+        shutil.copytree(EXAMPLE / "json", self.repo / "json")
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
     def edit(self, rel: str, fn) -> None:
-        p = self.root / "json" / rel
+        p = self.repo / "json" / rel
         d = json.loads(p.read_text(encoding="utf-8"))
         fn(d)
         p.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def test_example_is_clean(self):
-        self.assertEqual(check_language(self.root), [])
+        self.assertEqual(check_language(self.root, repo=self.repo), [])
 
     def test_entry_and_grammar_violations_and_range(self):
         # 'für' is order 16: too late for entry 15. 'Tom' has no names hook here.
@@ -120,30 +125,29 @@ class LanguageLevel(unittest.TestCase):
             {"text": "Das war für Tom.", "en": "That was for Tom."}))
         self.edit("grammar.json", lambda d: d["concepts"][0]["examples"].append(
             {"text": "Ich bin da.", "en": "I am there."}))          # 'da' is 14 > first_entry 2
-        got = check_language(self.root)
+        got = check_language(self.root, repo=self.repo)
         self.assertEqual(len(got), 3, got)
         self.assertIn("00015 war meanings[0].sentences[6]: 'für' not known until order 16 (limit 15)", got[0])
         self.assertIn("'Tom' not in word list", got[1])
         self.assertIn("grammar 'verb.sein.praesens' (first_entry 2) examples[1]: 'da'", got[2])
-        self.assertEqual(len(check_language(self.root, 1, 2)), 1)     # only the grammar example
-        self.assertEqual(check_language(self.root, 16), [])
-        self.assertEqual(main([str(self.root), "--from", "16"]), 0)
-        self.assertEqual(main([str(self.root)]), 1)
+        self.assertEqual(len(check_language(self.root, 1, 2, repo=self.repo)), 1)     # only the grammar example
+        self.assertEqual(check_language(self.root, 16, repo=self.repo), [])
+        self.assertEqual(main([str(self.root), "--repo", str(self.repo), "--from", "16"]), 0)
+        self.assertEqual(main([str(self.root), "--repo", str(self.repo)]), 1)
 
     def test_missing_entries_with_explicit_range(self):
         # example has entries 1, 2, 15 only
-        self.assertEqual(check_language(self.root, 1, 2), [])
-        got = check_language(self.root, 1, 4)
+        self.assertEqual(check_language(self.root, 1, 2, repo=self.repo), [])
+        got = check_language(self.root, 1, 4, repo=self.repo)
         self.assertEqual(len(got), 2, got)
         self.assertTrue(got[0].startswith("00003 ") and got[0].endswith("entry missing (range 1..4)"), got)
-        self.assertEqual(check_language(self.root), [])                 # no --to: no gap check
-        self.assertEqual(main([str(self.root), "--from", "14", "--to", "15"]), 1)
+        self.assertEqual(check_language(self.root, repo=self.repo), [])                 # no --to: no gap check
+        self.assertEqual(main([str(self.root), "--repo", str(self.repo), "--from", "14", "--to", "15"]), 1)
 
     def test_schema_errors_stop_the_check(self):
         self.edit("entries/00002 bin.json", lambda d: d.update(bogus=1))
-        got = check_language(self.root)
+        got = check_language(self.root, repo=self.repo)
         self.assertTrue(got and all(g.startswith("schema: ") for g in got), got)
-
 
 
 class Ahead(unittest.TestCase):
