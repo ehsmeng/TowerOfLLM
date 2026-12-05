@@ -133,3 +133,16 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: workflow-checkpoint-commits
+
+## Plan
+
+- Owner chose option (a) on 2026-12-05: no sibling workflow. Add a
+  checkpoint-commit exception to the `build` step of
+  `coga/workflows/build/agent-then-review.md`, and a matching note in
+  `finalize` (commit only what the checkpoints left). Reason: the batching
+  details already live in `german/content-generation`; a sibling workflow
+  would duplicate review/finalize.
