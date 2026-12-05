@@ -27,7 +27,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
     checkout: reuse-required
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -137,6 +137,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 ## Dev
 
 branch: workflow-checkpoint-commits
+reviewed: cf2b891198e3afc8131c031e298d112f28c5a293
 
 ## Plan
 
@@ -182,9 +183,22 @@ limitations: Applies only to tickets activated after the merge; existing frozen 
 files:
   coga/workflows/build/agent-then-review.md: Build-step checkpoint exception and matching finalize wording.
 review:
-  kind: none
-  status: not-run
-  detail: Peer review is the next workflow step.
+  reviewer: claude
+  kind: self
+  status: passed
+  head: cf2b891198e3afc8131c031e298d112f28c5a293
+  base: e78ccfc5307831216496241686ee56a9d5abbc1e
+  detail: >-
+    Peer-review session (Claude Code, claude-opus-5-5, attended by the owner, launch
+    753fc549) read the full base..head diff and the whole resulting workflow file.
+    Overlap disclosure: same agent and model as the implement session, so recorded as
+    self-review; separate session sharing only the ticket and blackboard. Conclusions:
+    exception is opt-in and ticket-scoped, keeps the default "don't commit yet", requires
+    a per-checkpoint blackboard progress line, and finalize wording matches. No must-fix
+    findings. Non-blocking nit: the exception text sits in build only; a ticket that runs
+    its long work in finalize (the audio ticket's pattern) relies on finalize's
+    "after checkpoint commits" parenthetical. Out of scope: review/word-list still says
+    "Don't commit yet" (different workflow, not part of this gap).
 checks:
   - command: coga validate --json
     status: passed
