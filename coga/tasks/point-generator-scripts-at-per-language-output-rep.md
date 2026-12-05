@@ -157,3 +157,7 @@ Code, tests, docs/format.md, README and the hub output removal are in the PR. co
 1. `generate` commit after each batch: wanted a flag to turn it off. Added `--no-commit` (d7a0e9f on the PR branch): it writes files without committing, refuses `--push`, and needs no git checkout; 3 tests in test_generate. 130 tests OK.
 2. `frequency` count drift on a fresh Tatoeba download: accepted. The frequency list is not expected to be rebuilt.
 3. `--repo` always explicit: owner's choice from build.
+
+## Finalize (2026-12-05)
+- All review feedback was already applied on the PR branch; PR #11 merged (12df04c). No further changes.
+- Re-ran `python -m unittest discover tools` on main in a fresh venv: 130 OK. Hub `german/` tracks only the four input files.
