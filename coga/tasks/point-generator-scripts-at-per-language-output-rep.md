@@ -2,14 +2,30 @@
 title: Point generator scripts at per-language output repos
 status: draft
 owner: ehsmeng
-workflow: null
+workflow: build/agent-then-review
 ---
 
 ## Description
 
+Start only after `split-course-into-hub-per-language-output-repos` is done (`TowerOfLLM-German` pushed, flattened, with history).
 
+Repoint the hub's tools at per-language output repos (`TowerOfLLM-<Language>`, outputs at the repo root), then remove the German outputs from the hub. The hub keeps the name TowerOfLLM, coga, contexts, tools and each language's inputs.
+
+### Steps
+- Split `LanguagePaths` (`tools/schema.py`) into an input root (hub `<lang>/`) and an output root (the language repo's root). Every path flows through it.
+- Give every tool that reads or writes outputs a `--repo` target: `generate`, `verbs`, `checker`, `pdf`, `audio` (and `frequency` if its output moves). Readers count too: the entries and `grammar.json` are inputs to `checker`, `verbs`, `pdf`, `audio` and `generate` itself. Writers commit and push into the language repo, as `tools/audio.py` already does.
+- Make `tools/audio.py` work for any language: it hard-codes `german/` paths throughout (docstring, `untracked_mp3s`, the run and status commands, `german/names.txt`).
+- Tests: give them a small fixture (e.g. `docs/example/german`) instead of reading hub outputs. `tools/test_audio.py` currently reads `german/json/entries/00001 ich.json` from the hub.
+- Then remove the moved outputs from the hub working tree (no history rewrite) and update `README.md`, `docs/format.md`, the repo brief `coga/context.md`, and contexts `course/audio`, `course/book-pdf`, `german/content-generation`, `german/word-list` (paths, `--repo`).
+
+### Done when
+The hub no longer tracks German outputs; each tool runs against a `TowerOfLLM-German` checkout via `--repo`; `python -m unittest discover tools` passes without hub outputs; the docs and contexts above describe the new layout.
 
 ## Context
+
+- `coga/context.md` is composed into every ticket, including this one; editing it changes later steps' prompts.
+- `words.json` and `verbs.json` were copied to the German repo too (owner, 2026-12-05); decide whether the hub keeps them as tool inputs or the tools read them from `--repo`.
+- Leave the hub's history alone (owner, 2026-12-05).
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
