@@ -135,3 +135,31 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Evaluator review
+
+**Clarity / done**
+- A cold agent can start: goal, naming, history constraint and rationale are clear. "Done when" is mostly checkable (German repo file counts, hub `git ls-files`, unittest).
+- Gap: "point at the new layout" and "keeping their history if practical" leave the layout itself undefined. Biggest missing decision: the output repo's internal layout — does it keep `german/json/entries/...` (filter-repo `--subdirectory-filter german` vs `--path german/`) or flatten to root? That choice determines what `--repo DIR` resolves to in every tool. Ask the owner or have the agent decide in build and flag it for review.
+- Stale fact: `ehsmeng/TowerOfLLM-German` **already exists** (public, empty, created 2026-12-05T18:06). The ticket says "Create" — the agent should push to it, not fail on `gh repo create`.
+
+**Workflow fit**
+- build/agent-then-review fits. Pushing the German repo during build is an irreversible public side effect before review, but the ticket authorizes it explicitly and finalize gates the destructive hub deletion. Good.
+- Suggest a finalize verification before hub deletion: German repo file counts match hub, README present.
+
+**Contexts**
+- Cite-by-path is right. One worth copying in: `coga/context.md` is composed into every ticket including this one — the agent should know editing it changes its own prompt (in finalize). Not a blocker.
+
+**Scope**
+- Borderline large: new repo + 7 tools + 4 contexts + brief + README + docs. A reasonable split: (a) build/push German output repo; (b) tools refactor to `--repo` outputs (+ hub deletion). Keeping together is acceptable since review is shared, but the build blackboard should report both parts separately.
+
+**Assumptions to question**
+- Inputs vs outputs is understated: entries and `grammar.json` are outputs **and** inputs to `checker`, `verbs`, `pdf`, `audio`, and `generate` itself (merges `grammar.json`). Once removed from the hub in finalize, read-only tools also need to find the output repo. All paths flow through `LanguagePaths` (`tools/schema.py:282`) — splitting that into input-root/output-root is the natural fix; adding `--repo` only to writers is insufficient.
+- `words.json`/`verbs.json` look like hub inputs, but the PDF/learners may need them; that's the blackboard decision.
+- Tests will break after finalize: `tools/test_audio.py:77` reads `REPO/german/json/entries/00001 ich.json` from the hub. Done requires tests to pass → needs a fixture (e.g. `docs/example/german`).
+- Path nit: the ticket says "json/ entries"; actual is `german/json/entries/`.
+- filter-repo feasibility: fine (534 commits, 116 touch `german/audio`). The German repo's history will carry ~the hub's 321 MB of mp3 history; under GitHub's 1 GB guidance. Do it on a fresh `--no-local` clone, then set remote to the new repo.
+- `tools/audio.py` hard-codes `german/` (lines 698, 805) — generalizing by language is in scope or should be explicitly ruled out.
+
+**Prompt size**
+- Context section 2064/~5284 tokens ≈ 39% — just under the 40% flag. About half is the ticket-guide HTML comment; the "Later, per new language" section is not needed for this work and could move to a follow-up to trim. No layer >40%.
