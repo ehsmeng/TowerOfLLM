@@ -1,6 +1,6 @@
 ---
 title: Fill the repo base context with the project brief
-status: active
+status: in_progress
 owner: ehsmeng
 workflow:
   name: code/with-review
