@@ -244,3 +244,10 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 - Regenerating the 64 (list: words with a heard-longer fallback line). In each worktree a local, unpushed commit removes them; the runs use `--batch 1000`, so one push at the end replaces them on `main` in one go. Their old review records moved to `review-superseded.jsonl` in each log dir. 5 of them (≤00175) were first made before the GPU switch, so they get fully new takes.
   - **A PID 795977** (30 words), **B PID 796210** (34 words), same commands as before plus `--batch 1000`. ~2.5–3 h.
 - **Next:** owner listens to 00133, 00138, 00142 and a few others; then reviews the remaining lists; remove worktree B; `coga mark done`.
+
+### 2026-12-05 — junk-tail regeneration done (+ 00001 ich)
+
+- All 64 fallback-junk words regenerated with b3fbade (prefix_words junk cut) and pushed: A 30 words (3038aec), B 34 words (ca91422). Owner-reported glitch in `00001 ich` regenerated too (ac9fe7e, clean OK, no fallback). Main has 1000 mp3s.
+- Fallback lines in the new takes: A 30 (27 junk-cut), B 57 (37 junk-cut); the rest are ordinary near-miss takes. All are in review.jsonl of each log dir; the old records are in review-superseded.jsonl.
+- Throughput: 7.8–8.3 s per try with two jobs sharing the GPU (Dec 4 morning: 11.9–12.9 s); 5.9 s per try for B running alone. The memory and hook fixes hold. The hard words took 40–50 tries each, so about 6 min per word per job.
+- Owner to listen to: 00001 ich, 00133 sehen, 00138 kommt, 00142 macht, plus a spot check of other regenerated words.
