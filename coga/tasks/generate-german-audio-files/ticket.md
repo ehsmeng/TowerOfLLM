@@ -251,3 +251,4 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 - Fallback lines in the new takes: A 30 (27 junk-cut), B 57 (37 junk-cut); the rest are ordinary near-miss takes. All are in review.jsonl of each log dir; the old records are in review-superseded.jsonl.
 - Throughput: 7.8–8.3 s per try with two jobs sharing the GPU (Dec 4 morning: 11.9–12.9 s); 5.9 s per try for B running alone. The memory and hook fixes hold. The hard words took 40–50 tries each, so about 6 min per word per job.
 - Owner to listen to: 00001 ich, 00133 sehen, 00138 kommt, 00142 macht, plus a spot check of other regenerated words.
+- 2026-12-05: owner listened and confirmed these sound great: 00001 ich, 00133 sehen, 00138 kommt, 00142 macht, 00618 hält, 00630 hört, 00225 lernen. The junk-cut fix is verified by ear.
