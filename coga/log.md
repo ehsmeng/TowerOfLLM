@@ -187,3 +187,4 @@
 2026-12-05 19:07 v1 [let-build-workflow-allow-commit-per-batch-for-long] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-05 19:08 v1 [let-build-workflow-allow-commit-per-batch-for-long] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-05 19:08 v1 [let-build-workflow-allow-commit-per-batch-for-long] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-05 19:10 v1 [let-build-workflow-allow-commit-per-batch-for-long] [agent:claude] advanced to step 2 (peer-review) → codex

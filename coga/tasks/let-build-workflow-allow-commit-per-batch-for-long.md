@@ -27,7 +27,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
     checkout: reuse-required
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -146,3 +146,54 @@ branch: workflow-checkpoint-commits
   `finalize` (commit only what the checkpoints left). Reason: the batching
   details already live in `german/content-generation`; a sibling workflow
   would duplicate review/finalize.
+
+## Handoff (implement, 2026-12-05)
+
+- Changed only `coga/workflows/build/agent-then-review.md` (commit cf2b891,
+  pushed on `workflow-checkpoint-commits`):
+  - `build`: "Don't commit yet" now has an exception. When the ticket marks
+    the work as a long, resumable run, commit (and push, if the ticket says
+    so) at each checkpoint the ticket defines, and add a blackboard progress
+    line per checkpoint so a later session can resume and skip finished items.
+  - `finalize`: "commit the work (after checkpoint commits, only what they
+    left uncommitted)".
+- Opt-in on purpose: the ticket defines the checkpoint (batch size, what is
+  committed, whether to push). Domain detail stays in contexts such as
+  `german/content-generation` ("Cost and large runs").
+- Only future tickets are affected: workflows are frozen at activation, so
+  `generate-german-audio-files` keeps its own override text.
+- Pre-existing, unrelated: `tools/test_generate.py` fails to import in
+  `.venv` (`ModuleNotFoundError: anthropic`; that venv is the pinned audio
+  venv). Same failure on `main`. Not fixed here.
+
+## PR
+
+```yaml
+title: Allow checkpoint commits in build/agent-then-review for long runs
+author: claude
+author_evidence: Implement session ran as Claude Code (claude-opus-5-5), attended by the owner.
+head: cf2b891198e3afc8131c031e298d112f28c5a293
+base: e78ccfc5307831216496241686ee56a9d5abbc1e
+depth: skim
+rationale: Wording-only change to one workflow's prose; read the two edited sentences.
+implementation: Adds an opt-in checkpoint-commit exception to the build step and makes finalize commit only what checkpoints left.
+deviations: None; owner chose option (a), not a sibling workflow, on 2026-12-05.
+limitations: Applies only to tickets activated after the merge; existing frozen snapshots keep the old text.
+files:
+  coga/workflows/build/agent-then-review.md: Build-step checkpoint exception and matching finalize wording.
+review:
+  kind: none
+  status: not-run
+  detail: Peer review is the next workflow step.
+checks:
+  - command: coga validate --json
+    status: passed
+    head: cf2b891198e3afc8131c031e298d112f28c5a293
+    base: e78ccfc5307831216496241686ee56a9d5abbc1e
+    detail: No errors; 1 pre-existing warning (oversized blackboard on another ticket), same as main.
+  - command: .venv/bin/python -m unittest discover -s tools -p 'test_*.py' -t .
+    status: failed
+    head: cf2b891198e3afc8131c031e298d112f28c5a293
+    base: e78ccfc5307831216496241686ee56a9d5abbc1e
+    detail: 97 ran, 1 error, 1 skipped; the error is the pre-existing tools.test_generate import failure (no anthropic in .venv), identical on main. The change touches no code.
+```
