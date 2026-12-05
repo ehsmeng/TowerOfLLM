@@ -27,7 +27,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
     checkout: reuse-required
-step: 3 (open-pr)
+step: 4 (review)
 agent: claude
 ---
 
@@ -185,12 +185,3 @@ checks:
     detail: 97 run, 1 skipped, 1 error. test_generate ImportError because anthropic is not installed in this env; same result in implement and peer review. Diff touches no code.
 ```
 
-## Recipe Failure
-
-Recipe: `open-pr`
-Exit: 2
-Task: `fill-the-repo-base-context-with-the-project-brief`
-Recorded: 2026-12-05T18:31:45+00:00
-
-    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
-    PR presentation: reviewer must be a compact identity.
