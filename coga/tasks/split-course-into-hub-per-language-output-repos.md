@@ -2,22 +2,41 @@
 title: Split course into hub + per-language output repos
 status: draft
 owner: ehsmeng
-workflow: null
+workflow: build/agent-then-review
 ---
 
 ## Description
 
-Start only after `generate-german-audio-files` is done (all 1,000 German mp3s pushed, review list heard).
+Turn this repo into the **hub**: it keeps the name **TowerOfLLM** (no rename) and holds coga, all contexts, tickets, the generator scripts and each language's *inputs*. Each language gets its own **output repo**, named `TowerOfLLM-<Language>` (e.g. `TowerOfLLM-German`, later `TowerOfLLM-Spanish`), holding only generated files: text/json, pdf, mp3 and a learner-facing README. Output repos have no coga.
 
-Turn this repo into the **hub** (BabelOfLLM): coga, all contexts, tickets and the generator scripts live here only. Each language gets its own **output repo** (e.g. `BabelOfLLM-German`, `BabelOfLLM-Spanish`) holding only the generated files: text/json, pdf, mp3 and a README. The output repos have no coga.
+Prerequisite `generate-german-audio-files` is already done (all 1,000 German mp3s pushed).
 
 ### Steps
-- Create `BabelOfLLM-German` from `german/`, keeping history if practical (`git filter-repo`); then remove the mp3s (and other outputs) from the hub.
-- Give every generator script a `--repo` target, like `tools/audio.py` already has, so it writes, commits and pushes into a language repo.
+- Create `TowerOfLLM-German` on GitHub (owner `ehsmeng`, via `gh`) from the outputs under `german/`, keeping their history if practical (`git filter-repo`, not installed yet: `pip install git-filter-repo`). Push it during the build step.
+- Give every generator script that writes outputs a `--repo` target, like `tools/audio.py` already has, so it writes, commits and pushes into a language repo.
 - Keep per-language knowledge in hub contexts (`german/…`, later `spanish/…`, `french/…`, `korean/…`, `hebrew/…`) beside the shared `course/…` contexts.
-- Update READMEs and `course/audio` (paths, `--repo`).
+- Update READMEs, `docs/format.md`, the repo brief and the affected contexts (paths, `--repo`).
+- Only in the finalize step, after the owner's review: remove the moved outputs (mp3s, entry json, PDF) from the hub working tree and commit.
+
+### Done when
+`TowerOfLLM-German` exists on GitHub with the 1,000 entries, 1,000 mp3s, the PDF and a README; the hub no longer tracks those outputs; each output-writing generator accepts `--repo` and its tests pass (`python -m unittest discover tools`); and the docs and contexts listed below point at the new layout.
 
 ## Context
+
+### Decisions (owner, 2026-12-05)
+- Names: hub stays `TowerOfLLM`; output repos are `TowerOfLLM-<Language>`. Do not use the earlier working name "BabelOfLLM".
+- **Leave the hub's history alone.** Its `.git` is ~321 MB, almost all mp3s; removing files only going forward is accepted. No history rewrite or force-push on the hub. (filter-repo is only for building the *new* German repo from a throwaway clone.)
+- Workflow `build/agent-then-review`: the build step may create and push the German repo; deleting outputs from the hub waits for finalize.
+
+### Inputs vs outputs in `german/` (as of 2026-12-05)
+- Inputs, stay in the hub: `language.toml`, `order.txt`, `names.txt`, `wordlist.py`.
+- Outputs, move: `audio/` (~382 MB), `json/` entries, `first 1000 german words.pdf`. Decide and record on the blackboard which `json/` files are inputs the generators need (e.g. `words.json`, `verbs.json` are produced by `tools.frequency` / `tools.verbs` and read by later stages) versus learner-facing output; keep the split explicit in `docs/format.md`.
+- Scripts that currently reference `german/` paths: `tools/audio.py` (already has `--repo`, but hard-codes `german/audio` inside it), `tools/pdf.py` (`--out`, default `<lang>/<file>.pdf`), `tools/generate.py`, `tools/verbs.py`, `tools/frequency.py`, `tools/schema.py`, `tools/checker.py`.
+
+### Files to edit (read them; deliberately not attached as contexts)
+- `coga/contexts/course/audio/SKILL.md`, `coga/contexts/course/book-pdf/SKILL.md`, `coga/contexts/german/content-generation/SKILL.md`, `coga/contexts/german/word-list/SKILL.md`: update paths and `--repo` usage.
+- `coga/context.md` (repo brief, composed into every ticket): its paths (`german/json/words.json`, the PDF path) and "Licenses" line need the hub/output split.
+- `README.md`, `docs/format.md`.
 
 ### Why (owner discussion, 2026-12-03)
 - Planned target languages: German, Spanish, French, Korean, Hebrew; the course may grow from 1,000 to 2,000 words.
