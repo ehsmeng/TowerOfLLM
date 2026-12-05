@@ -283,6 +283,20 @@ def first_copy_words(target: list[str], word_tokens: list[list[str]]) -> int | N
     return end
 
 
+def prefix_words(target: list[str], word_tokens: list[list[str]], names: set[str] = frozenset()) -> int | None:
+    """If Whisper heard the whole target first and then more words of any kind ("She comes
+    from Vienna. A, A, A, A."), return how many Whisper words the target spans; else None.
+    Only for picking and cutting a fallback take: such a take never passes the check."""
+    flat = [(i, t) for i, toks in enumerate(word_tokens) for t in toks]
+    n = len(target)
+    if not n or len(flat) <= n or match_ratio(target, [t for _, t in flat[:n]], names) < 1.0:
+        return None
+    end = flat[n - 1][0] + 1
+    if flat[n][0] < end:  # the line ends inside a Whisper word
+        return None
+    return end
+
+
 def apply_patch(source: str) -> str | None:
     """Return patched analyzer source, or None if already patched. Fail loudly otherwise."""
     if PATCH_NEW in source:
@@ -493,7 +507,14 @@ class Engine:
         total = wav.shape[-1] / self.sr
         # Short lines often come out repeated, whole or in part ("I'm here. I'm here.",
         # "have it. Have it."): keep the first copy only, cut before the repeat starts.
-        k = first_copy_words(target, [hn(w.word) for w in words])
+        toks = [hn(w.word) for w in words]
+        k = first_copy_words(target, toks)
+        # A junk tail after the full line: the take still fails, but if it ends up as the
+        # fallback, cut the junk off (it used to stay in the mp3: "Who's doing that? You come ba").
+        junk = None if k or keep_last is not None else prefix_words(target, toks, self.names)
+        full_ratio = match_ratio(target, hn(heard), self.names)
+        if junk:
+            k = junk
         last = len(words) - 1
         end_cut = None
         if k:
@@ -508,9 +529,12 @@ class Engine:
             p = pause_cut(wav[0].cpu().tolist(), self.sr, span[1] - 0.05, words[k].end)
             end_cut = min(max(p, span[1]), span[1] + TAIL)
         ratio = match_ratio(target, hn(heard), self.names)
-        if k:
+        if junk:
+            ratio = min(full_ratio, 0.99)  # never a pass: only the fallback uses this cut
+            heard += f" [fallback cut before junk {extra!r}]"
+        elif k:
             heard += f" [cut before repeat {extra!r}]"
-        raw = [t for w in words for t in hn(w.word)]
+        raw = [t for w in words[:k] for t in hn(w.word)] if junk else [t for w in words for t in hn(w.word)]
         if keep_last is not None:
             if words:  # cut to the last word even on a mismatch, for the fallback take
                 span = (words[last].start, words[last].end)

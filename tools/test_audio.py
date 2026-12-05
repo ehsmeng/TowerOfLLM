@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.audio import (drop_leaked_hooks, PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
+from tools.audio import (prefix_words, drop_leaked_hooks, PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
                          order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score)
 
@@ -277,3 +277,23 @@ class HookLeak(unittest.TestCase):
         self.assertEqual(list(a._forward_hooks.values()), [output_capturing_hook])
         self.assertEqual(b._forward_hooks, {})
         self.assertEqual(drop_leaked_hooks([a, b]), 0)
+
+
+class JunkTail(unittest.TestCase):
+    def toks(self, s):
+        return [norm(w) for w in s.split()]
+
+    def test_full_line_then_junk_gives_the_line_length(self):
+        t = norm("She comes from Vienna.")
+        self.assertEqual(prefix_words(t, self.toks("She comes from Vienna. A, A, A, A. How a...")), 4)
+        self.assertEqual(prefix_words(norm("Who's doing that?"), self.toks("Who's doing that? You come ba")), 3)
+
+    def test_no_cut_without_the_full_line_first(self):
+        t = norm("She comes from Vienna.")
+        self.assertIsNone(prefix_words(t, self.toks("She comes from Vienna.")))        # nothing extra
+        self.assertIsNone(prefix_words(t, self.toks("He comes from Vienna. A, A.")))  # wrong word
+        self.assertIsNone(prefix_words(t, self.toks("She comes from")))
+
+    def test_names_tolerated_in_the_line(self):
+        t = norm("Leanna is here.")
+        self.assertEqual(prefix_words(t, self.toks("Leana is here. Is"), {"leanna"}), 3)
