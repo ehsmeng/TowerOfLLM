@@ -65,7 +65,8 @@ README.md, LICENSE             learner-facing; CC BY 4.0
 ```
 
 Tools that write outputs commit them in the course repo (`generate` once per
-batch) and, with `--push`, rebase onto `origin/main` and push. Readers
+batch; `generate --no-commit` leaves its files uncommitted for trial runs) and,
+with `--push`, rebase onto `origin/main` and push. Readers
 (`checker`, `schema validate`, `audio.py status`) need no git.
 
 Small language-specific code (spelling modernization, name/foreign-word

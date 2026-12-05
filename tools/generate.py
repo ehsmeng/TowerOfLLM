@@ -46,7 +46,7 @@ read from and written to the language repo given as ``--repo``):
 
 Each written batch is committed in the language repo (entries + grammar.json);
 with ``--push`` it is also rebased onto origin/main and pushed, so a long run
-publishes as it goes.
+publishes as it goes. ``--no-commit`` leaves the files uncommitted (trial runs).
 
 Resume after a crash: within each batch, entries that exist and pass the
 schema and known-words checks are kept; only missing or failing ones are
@@ -1129,6 +1129,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.generate", description=__doc__.split("\n\n")[0])
     ap.add_argument("lang", type=Path, help="language input directory in this hub, e.g. german")
     add_repo_args(ap, push=True)
+    ap.add_argument("--no-commit", dest="commit", action="store_false",
+                    help="write files but don't commit them in the course repo (trial runs)")
     ap.add_argument("--from", dest="lo", type=int, default=1)
     ap.add_argument("--to", dest="hi", type=int, required=True)
     ap.add_argument("--batch", type=int, default=10, help="entries per API call (default 10)")
@@ -1142,16 +1144,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--fill-ahead", action="store_true",
                     help="only run the ahead pass on existing entries in the range")
     a = ap.parse_args(argv)
-    repo = require_repo(a.repo, git_checkout=True)
+    if a.push and not a.commit:
+        ap.error("--push needs commits; drop --no-commit")
+    repo = require_repo(a.repo, git_checkout=a.commit)
     if a.push:
         check_push(repo)
     if a.fill_ahead:
         return run_fill_ahead(a.lang, a.lo, a.hi, a.batch, a.model, a.effort, a.retries, a.review,
-                              repo, a.push, git=True)
+                              repo, a.push, git=a.commit)
     if a.lo != 1 and not existing_entries(LanguagePaths(a.lang, repo)).get(a.lo - 1):
         sys.exit(f"entry {a.lo - 1} missing: generate in order so grammar first-use is known")
     return run(a.lang, a.lo, a.hi, a.batch, a.model, a.effort, a.retries, a.review, a.force, a.ahead,
-               repo, a.push, git=True)
+               repo, a.push, git=a.commit)
 
 
 if __name__ == "__main__":

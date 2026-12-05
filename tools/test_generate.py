@@ -250,5 +250,30 @@ class Ahead(unittest.TestCase):
             from_dict(Sentence, {"text": "a", "en": "b", "ahead": 1})
 
 
+
+class CommitFlag(unittest.TestCase):
+    """--no-commit: files are written but nothing is committed; no git checkout needed."""
+    def call(self, *extra):
+        import tempfile
+        from unittest import mock
+        import tools.generate as g
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(g, "run", return_value=0) as run:
+            rc = g.main(["german", "--repo", d, "--to", "10", *extra])
+        return rc, run
+
+    def test_no_commit_reaches_run(self):
+        rc, run = self.call("--no-commit")
+        self.assertEqual(rc, 0)
+        self.assertFalse(run.call_args.kwargs["git"])
+
+    def test_default_needs_a_checkout(self):
+        with self.assertRaises(SystemExit):     # a plain temp dir is not a git checkout
+            self.call()
+
+    def test_push_conflicts_with_no_commit(self):
+        with self.assertRaises(SystemExit):
+            self.call("--no-commit", "--push")
+
+
 if __name__ == "__main__":
     unittest.main()
