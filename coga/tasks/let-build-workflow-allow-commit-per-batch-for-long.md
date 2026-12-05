@@ -1,6 +1,6 @@
 ---
 title: Let build workflow allow commit-per-batch for long resumable runs
-status: active
+status: in_progress
 owner: ehsmeng
 workflow:
   name: code/with-review
