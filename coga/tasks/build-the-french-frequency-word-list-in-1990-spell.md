@@ -15,11 +15,33 @@ workflow:
     skills: []
     assignee: agent
 step: 1 (build)
+contexts:
+  - german/word-list
 ---
 
 ## Description
 
 Build French's ranked 5,000-form word list (json/words.json in TowerOfLLM-French) from Tatoeba French, with every form normalized to the 1990 rectified spelling. Mirrors the German pipeline: new hub inputs in french/, no changes to language-neutral tools unless a hook is genuinely missing.
+
+### Deliverables
+- Hub `french/`: `language.toml` (code `fr`, `word_count = 5000`, `max_reorder = 50`, `reorder_exempt = ["oui", "non"]`, Tatoeba source line, one `[[books]]` entry for forms 1–1,000), `wordlist.py` (the `tools/frequency.py` hooks), `names.txt`; `order.txt` only if a reorder is clearly needed.
+- Course repo: `json/words.json` in `github.com/ehsmeng/TowerOfLLM-French`. The owner has already created the repo; it is not cloned locally yet. Clone it next to the hub as `../TowerOfLLM-French`, run `python -m tools.frequency french --repo ../TowerOfLLM-French`, and let the tool commit; push with `--push`.
+- Tests stay green (`python -m unittest discover tools`). Add French fixture tests for the new hooks if `wordlist.py` logic is non-trivial (elision, number words, spelling map).
+
+### Owner decisions (2026-12-05)
+- **Corpus:** Tatoeba French (`fra`) per-language export, CC BY 2.0 FR, word counts only, same as German. Cross-check the top of the ranking against Lexique 3 film-subtitle frequencies (lexique.org) as a sanity check only. Lexique is CC BY-SA, so it must not feed the list. Report notable disagreements on the blackboard.
+- **1990 spelling (rectifications orthographiques):** `modernize()` maps traditional forms to rectified ones, and the counts merge (same mechanism as German `daß → dass`). Use an explicit reviewed list, not a blanket rule:
+  - circumflex dropped on i/u (`connaît → connait`, `paraît`, `plaît`, `boîte`, `goût`, `coût`, `août`, `maître`, `île`, `dîner`, `chaîne`, `fraîche`, …), keeping the exceptions `dû`, `mûr`, `sûr`, `jeûne`, `crû` and the passé simple / imperfect subjunctive forms (`fût`, `eût`, `fûmes`, `fît`, …);
+  - grave accent (`événement → évènement`, `céderai → cèderai`, `règlementaire`);
+  - diaeresis (`aigüe`, `ambigüe`), joined compounds (`weekend`, `portemonnaie`), `ognon`, `-eler/-eter` verbs (`ruissèle`), and other items from the official list that occur in the corpus.
+  - Build the map from corpus forms checked against a 1990 reference (e.g. the Grammalecte/Dicollecte "réforme 1990" dictionary, MPL 2.0, or the official 1990 list). Document the source in `wordlist.py`.
+- **Number words:** 1990 spelling hyphenates all compound numbers (`vingt-et-un`, `deux-cents`). For counting, split numerals on hyphens into their parts (`vingt`, `et`, `un`). The hyphenation is taught later in grammar notes.
+- **Elision: fold.** Elided forms count toward their full form, not as separate entries: `j' → je`, `d' → de`, `n' → ne`, `qu' → que`, `s' → se`/`si` (`s'il` → `si`), `c' → ce`, `m' → me`, `t' → te`, `jusqu' → jusque`, `lorsqu' → lorsque`, `puisqu' → puisque`. `l'` is ambiguous (`le`/`la`). Split its count between `le` and `la` in proportion to their unelided counts, the same way the tool already splits ambiguous capitals, unless a better rule turns up; record the choice.
+- **Hyphens and inversion:** split inversion and imperative pronouns (`a-t-il → a`, `il`; `est-ce → est`, `ce`; `donne-moi → donne`, `moi`; drop the euphonic `t`). Keep lexical hyphen/apostrophe words whole (`aujourd'hui`, `quelqu'un`, `peut-être`, `c'est-à-dire`, `est-ce que` stays split).
+- **Exclusions:** `names.txt` for proper names (Tatoeba's `Tom`, `Mary`, …), like German.
+
+### Out of scope
+- Content generation, grammar notes, audio, and the PDF. The rule that generated French sentences must use 1990 spelling belongs in a later content ticket or a `french/` context.
 
 ## Context
 
