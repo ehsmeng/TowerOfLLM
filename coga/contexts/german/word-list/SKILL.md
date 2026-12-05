@@ -1,11 +1,11 @@
 ---
 name: german/word-list
-description: Owner decisions, known gaps and growth/porting rules behind the ranked German word-form list (german/json/words.json) and its learning order.
+description: Owner decisions, known gaps and growth/porting rules behind the ranked German word-form list (json/words.json in TowerOfLLM-German) and its learning order.
 ---
 
 # German word list
 
-`german/json/words.json` orders the whole course: every entry, grammar concept
+`json/words.json` in the course repo (TowerOfLLM-German) orders the whole course: every entry, grammar concept
 and mp3 is keyed by its learning `order`. How the list is built is in the
 module docstring of `tools/frequency.py` and the hooks in `german/wordlist.py`;
 the file shape and the `order.txt` / `max_reorder` / `reorder_exempt` rules
@@ -15,9 +15,13 @@ do not explain.
 ## Changing the list
 
 - Never hand-edit `words.json`. Exclusions go in `german/names.txt`,
-  reorders in `german/order.txt`; then rebuild with
-  `python -m tools.frequency german` (cached export; `--refresh` downloads a
-  new one, which changes counts because Tatoeba's export changes daily).
+  reorders in `german/order.txt` (inputs stay in the hub); then rebuild with
+  `python -m tools.frequency german --repo ../TowerOfLLM-German`, which
+  writes and commits `json/words.json` there (cached export; `--refresh`
+  downloads a new one, which changes counts because Tatoeba's export changes
+  daily). A fresh clone has no cached export, so the first run downloads one
+  and the counts drift (e.g. `verbs.json` `count_splits` then fail
+  validation, and nothing is committed).
 - The learning order was signed off by the owner on 2026-11-27 and content,
   grammar and audio for 1–1,000 now depend on it. Changing any position
   ≤ 1,000 means renaming entries and mp3s and re-running the checker, so it

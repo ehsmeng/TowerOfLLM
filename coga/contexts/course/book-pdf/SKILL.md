@@ -6,9 +6,12 @@ description: Owner decisions for the course book PDF (tools/pdf.py + tools/book.
 # Course book PDF
 
 Usage and what gets printed: the module docstring of `tools/pdf.py`. Books
-are `[[books]]` in `<lang>/language.toml` (id, title, file, first, last), so a
-second book (e.g. words 1,001–2,000) or another language needs config, not
-code. This topic keeps the owner decisions the code does not explain.
+are `[[books]]` in the hub's `<lang>/language.toml` (id, title, file, first,
+last), so a second book (e.g. words 1,001–2,000) or another language needs
+config, not code. The data is read from the course repo given as `--repo`
+(`python -m tools.pdf german --repo ../TowerOfLLM-German`), and the PDF is
+written to and committed at that repo's root (`--push` to publish); pilots
+(`--to`) and `--out` files are not committed. This topic keeps the owner decisions the code does not explain.
 
 ## Decided by the owner (2026-11-28; ask before changing)
 
@@ -44,4 +47,4 @@ code. This topic keeps the owner decisions the code does not explain.
 
 Full 1–1,000 book (2026-11-29): 1,142 pages, 11.8 MB, ~6 s, 0.8 GB peak RAM.
 Build time and size are not a constraint at this scale. The full PDF is
-tracked in git.
+tracked in git in the course repo (TowerOfLLM-German), not in the hub.

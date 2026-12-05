@@ -9,13 +9,22 @@ ticket.
 
 TowerOfLLM uses an LLM to build vocabulary courses for English speakers: a
 frequency-ordered "n+1" book with example sentences and grammar notes, plus one
-audio file per word entry. The first course is German (`german/`). Later
-languages (e.g. `french/`) mirror the same layout and reuse the
-language-neutral code in `tools/`; small language-specific hooks live next to
-`<lang>/language.toml`.
+audio file per word entry. The first course is German. Later languages (e.g.
+French) mirror the same layout and reuse the language-neutral code in
+`tools/`.
 
-- Licenses: code MIT (`LICENSE`); course content under each language
-  directory (JSON, audio, PDFs) CC BY 4.0.
+- Two kinds of repo. This hub (TowerOfLLM) holds `tools/`, `coga/`, and each
+  language's inputs in `<lang>/` (`language.toml`, `order.txt`,
+  `wordlist.py`, `names.txt`). Each course's outputs (`json/`, `audio/`, book
+  PDFs) live at the root of its own repo, `TowerOfLLM-<Language>` (German:
+  github.com/ehsmeng/TowerOfLLM-German, checked out next to the hub as
+  `../TowerOfLLM-German`). The hub no longer tracks outputs; its history
+  still has the old copies.
+- Every tool takes the hub input directory plus `--repo <course checkout>`
+  (required), e.g. `python -m tools.checker german --repo ../TowerOfLLM-German`.
+  Writers commit their outputs in the course repo and push with `--push`.
+- Licenses: code MIT (`LICENSE`); course content (JSON, audio, PDFs in the
+  course repos, and the language inputs) CC BY 4.0.
 - Word frequencies come from Tatoeba German sentences (tatoeba.org,
   CC BY 2.0 FR). Only word counts are used; every course sentence is newly
   written.
@@ -24,10 +33,10 @@ language-neutral code in `tools/`; small language-specific hooks live next to
 
 - Each inflected form is its own word (`bin`, `bist`, `ist` are separate
   entries).
-- `german/json/words.json` keeps `word_count` (5,000) ranked forms so the
-  course can grow without rebuilding the list. Book 1 covers forms 1–1,000
-  (`[[books]]` in `german/language.toml`, PDF
-  `german/first 1000 german words.pdf`); a second book may follow.
+- `json/words.json` (course repo) keeps `word_count` (5,000) ranked forms so
+  the course can grow without rebuilding the list. Book 1 covers forms
+  1–1,000 (`[[books]]` in `german/language.toml`, PDF
+  `first 1000 german words.pdf` in the course repo); a second book may follow.
 - Learning order is frequency order, with each form moved at most
   `max_reorder` (50) positions; `reorder_exempt` (`ja`, `nein`) may move
   earlier without limit. Reorders live in `german/order.txt`. The learning
@@ -43,7 +52,8 @@ language-neutral code in `tools/`; small language-specific hooks live next to
 - Tool usage is in each module's docstring: `tools.frequency`,
   `tools.generate`, `tools.verbs`, `tools.schema` (`validate`),
   `tools.checker`, `tools.pdf`, `tools/audio.py`.
-- Tests: `python -m unittest discover tools`.
+- Tests: `python -m unittest discover tools` (fixture `docs/example/german`;
+  no course repo needed).
 - Focused contexts to attach under a ticket's `contexts:` when relevant:
   `german/word-list`, `german/content-generation`, `course/book-pdf`,
   `course/audio`.

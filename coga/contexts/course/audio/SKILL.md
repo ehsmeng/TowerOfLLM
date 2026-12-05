@@ -7,6 +7,12 @@ description: Why the course audio uses Chatterbox Multilingual, the licence rule
 
 Usage and the recipe itself: the module docstring and constants of
 `tools/audio.py`, with the pinned environment in `tools/audio-requirements.txt`.
+It runs as `tools/audio.py run german --repo <TowerOfLLM-German checkout>`:
+entries are read from and mp3s written to the course repo (`audio/`), with
+checkpoint commits and pushes there (`--push`); names come from the hub's
+`german/names.txt`, the language code from `german/language.toml`, and the
+target voice from `tools/ref_<code>.wav`. Another language needs its own
+reference clip, and `number_words` only knows German and English.
 Each mp3 holds the word, then each sentence in the target language followed
 by its English translation (owner choice: the fullest of the three options).
 
@@ -29,7 +35,7 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   customer the output; Google's "Generated Output is Customer Data" clause may
   not cover TTS; Azure's ownership terms were not read. OpenAI and Azure ask
   for disclosure that the voice is synthetic.
-- German reference voice `tools/ref_de.wav` was made with Piper
+- German reference voice `tools/ref_de.wav` (`ref_<code>.wav` per language) was made with Piper
   `de_DE-thorsten-high`. That model was fine-tuned from the US "lessac" voice,
   whose licence may restrict commercial use. Fine as a prompt-only reference;
   recheck before using Piper itself to produce course audio.

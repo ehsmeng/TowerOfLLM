@@ -7,7 +7,10 @@ description: Owner decisions, cost profile, reviewer limits, editorial policy an
 
 How the tools work is in their module docstrings: `tools/generate.py`
 (entries + grammar.json), `tools/verbs.py` (verb appendix), `tools/checker.py`
-(known-words rule). Data shape and limits are in `docs/format.md`. This topic
+(known-words rule). Data shape and limits are in `docs/format.md`. All three
+read and write the course repo: `--repo ../TowerOfLLM-German` (entries,
+grammar.json, verbs.json at `json/`); inputs such as `german/names.txt` stay
+in the hub. This topic
 keeps what those files do not: why it is set up this way, what it costs, where
 the automatic reviewer is wrong, and the owner's editorial policy.
 
@@ -38,10 +41,11 @@ the automatic reviewer is wrong, and the owner's editorial policy.
 - Output tokens are ~85% of cost and ~2/3 of output is adaptive thinking, so
   savings come from retrying only failing entries and precomputing allowed
   vocab, not from compacting JSON.
-- Long runs are resumable and should checkpoint: one process per batch, then
-  the checker over `1..hi`, a progress line on the ticket blackboard, and a
-  commit `Content: german entries lo-hi`. The driver scripts that did this
-  (`cache/run-<lo>-<hi>.sh`) are gitignored, so they are not in git.
+- Long runs are resumable and checkpoint: `tools/generate.py` runs the
+  checker over `1..hi` after each batch and commits it in the course repo
+  (`Content: german 00101–00110 (<model>)`); `--push` pushes each batch.
+  Add a progress line on the ticket blackboard per checkpoint. Earlier runs
+  used gitignored driver scripts (`cache/run-<lo>-<hi>.sh`) for this.
 - Known bug (unfixed): log filenames use a seconds timestamp
   (`cache/generate/<lang>-<YYYYmmdd-HHMMSS>-<model>.jsonl`), so two runs
   started in the same second share one log. Don't run two at once.
