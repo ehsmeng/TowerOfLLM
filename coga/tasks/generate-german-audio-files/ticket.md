@@ -1,10 +1,10 @@
 ---
 title: Generate German audio files
-status: in_progress
+status: done
 owner: ehsmeng
 agent: claude
 contexts:
-  - course/audio
+- course/audio
 workflow:
   name: build/agent-then-review
   steps:
@@ -17,7 +17,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 ---
 
 ## Description
