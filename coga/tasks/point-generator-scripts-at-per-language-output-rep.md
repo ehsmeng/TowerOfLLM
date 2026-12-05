@@ -1,6 +1,6 @@
 ---
 title: Point generator scripts at per-language output repos
-status: in_progress
+status: done
 owner: ehsmeng
 workflow:
   name: build/agent-then-review
@@ -14,7 +14,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 agent: claude
 ---
 
