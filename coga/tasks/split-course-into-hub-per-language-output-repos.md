@@ -1,6 +1,6 @@
 ---
 title: Split course into hub + per-language output repos
-status: in_progress
+status: done
 owner: ehsmeng
 workflow:
   name: build/agent-then-review
@@ -14,7 +14,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 agent: claude
 ---
 
@@ -182,5 +181,11 @@ Review answers (owner, 2026-12-05):
   vocabulary book (PDF), example sentences and grammar notes (JSON), and
   audio for every entry. CC BY 4.0."; homepage = hub; topics german,
   vocabulary, language-learning, german-vocabulary, flashcards, audio, cc-by.
+
+Finalize (2026-12-05): all review answers were already applied in review;
+nothing further to change. Re-verified: GitHub `main` = be04df3 (local in
+sync); `audio`, `json` and the PDF tree hashes equal the hub's `HEAD:german/…`;
+1,000 mp3 + 1,000 entries + 3 output json + PDF + README + LICENSE at root;
+licence detected as cc-by-4.0, 7 topics set; hub working tree clean.
 
 Next: follow-up ticket `point-generator-scripts-at-per-language-output-rep` (repoint tools, then remove hub outputs).
