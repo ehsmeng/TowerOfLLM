@@ -170,4 +170,15 @@ For the human to judge:
 - Whether to add a full CC BY 4.0 `LICENSE` text file to the German repo (for GitHub licence detection).
 - Repo description/topics on GitHub are not set.
 
+Review answers (owner, 2026-12-05):
+- Issues go to the hub: README already says so; no change.
+- LICENSE file: owner asked whether this meant relicensing the scripts.
+  It doesn't: the scripts stay MIT in the hub. Open question is only a
+  CC BY 4.0 LICENSE file in the content-only German repo.
+- Description/topics: set best-effort (iterate later). Description
+  "First 1,000 German words for English speakers: frequency-ordered n+1
+  vocabulary book (PDF), example sentences and grammar notes (JSON), and
+  audio for every entry. CC BY 4.0."; homepage = hub; topics german,
+  vocabulary, language-learning, german-vocabulary, flashcards, audio, cc-by.
+
 Next: follow-up ticket `point-generator-scripts-at-per-language-output-rep` (repoint tools, then remove hub outputs).
