@@ -177,3 +177,13 @@ checks:
     head: 4349de32ff262b17cedf914caa939171df4ee1c7
     result: same, 97 run, 1 skipped, 1 error (same env ImportError)
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `fill-the-repo-base-context-with-the-project-brief`
+Recorded: 2026-12-05T18:31:45+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
