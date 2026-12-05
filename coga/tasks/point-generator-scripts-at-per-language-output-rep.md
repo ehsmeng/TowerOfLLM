@@ -133,7 +133,12 @@ The blackboard is a notepad to be written to often as the human and agent works 
 - `--repo` is required on every tool (no sibling default).
 - Writers commit their outputs into `--repo` (generate per batch); push only with `--push` (as audio.py).
 
-## Built (uncommitted on hub `main`, for review)
+## Dev
+branch: point-generator-scripts-at-per-language-output-rep
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/11
+Code, tests, docs/format.md, README and the hub output removal are in the PR. coga/context.md and the four contexts already landed on main via Coga's sync commit bc8cdac.
+
+## Built (on the PR branch, for review)
 - `tools/schema.py`: `LanguagePaths(root, out=None)`. `root` = hub inputs (language.toml, order.txt, names.txt, wordlist.py); `out` = course repo root (json/, audio/, `book_pdf`). `out` defaults to `root`, so `docs/example/german` stays a one-dir fixture. `validate_language(root, repo)`; `schema validate german --repo DIR`.
 - `tools/repo.py` (new): `git`, `add_repo_args` (`--repo` required, `--push` for writers), `require_repo` (writers: must be the top of a git checkout), `check_push`, `commit` (stages + commits only the named paths, incl. deletions; no-op when unchanged), `push` (fetch, rebase, push; never raises).
 - `--repo` on all tools: `checker`, `schema validate` (read only); `frequency` (commits words.json, but only if validation passes), `verbs` (commits verbs.json; `--rank-only` writes nothing), `generate` (commits entries+grammar after each batch and after a `--force` clear; `--push` pushes per batch, failed push retried next batch), `pdf` (commits the full book at its default path; pilots `--to` / `--out` are not committed; Typst root stays the hub since it reads the book model from `cache/pdf`), `audio.py run|status|check-push <lang> --repo`.
