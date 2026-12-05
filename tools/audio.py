@@ -236,6 +236,13 @@ def load_names(path: Path) -> set[str]:
     return out
 
 
+SPELLING = {"alright": "allright", "okay": "ok"}
+
+
+def joined(tokens: list[str]) -> str:
+    return "".join(SPELLING.get(t, t) for t in tokens)
+
+
 def match_ratio(target: list[str], heard: list[str], names: set[str] = frozenset()) -> float:
     """Word-level similarity of normalised token lists. Whisper spells names freely
     ('Leanna' -> 'Leana'), so a heard word that is close in spelling to a name in the
@@ -251,6 +258,10 @@ def match_ratio(target: list[str], heard: list[str], names: set[str] = frozenset
         if best and difflib.SequenceMatcher(None, best, h).ratio() >= NAME_RATIO:
             h = best
         fixed.append(h)
+    # Spacing and compounds don't count ("wie viel" = "wieviel", "zusammen arbeiten" =
+    # "zusammenarbeiten"), nor a few spelling variants ("alright" = "all right", "okay" = "OK").
+    if fixed and joined(fixed) == joined(target):
+        return 1.0
     return difflib.SequenceMatcher(None, target, fixed).ratio()
 
 

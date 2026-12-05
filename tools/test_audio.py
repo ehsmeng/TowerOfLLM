@@ -297,3 +297,18 @@ class JunkTail(unittest.TestCase):
     def test_names_tolerated_in_the_line(self):
         t = norm("Leanna is here.")
         self.assertEqual(prefix_words(t, self.toks("Leana is here. Is"), {"leanna"}), 3)
+
+
+class Spacing(unittest.TestCase):
+    def r(self, target, heard):
+        return match_ratio(norm(target), norm(heard))
+
+    def test_spacing_and_compounds_pass(self):
+        self.assertEqual(self.r("All right, let's go.", "Alright, let's go."), 1.0)
+        self.assertEqual(self.r("Bis Morgenabend!", "Bis Morgen Abend!"), 1.0)
+        self.assertEqual(self.r("Wieviel Uhr ist es?", "Wie viel Uhr ist es?"), 1.0)
+        self.assertEqual(self.r("OK, I'll do it.", "Okay, I'll do it."), 1.0)
+
+    def test_other_differences_still_fail(self):
+        self.assertLess(self.r("Bis Morgenabend!", "Bis morgen Abende!"), 1.0)
+        self.assertLess(self.r("All right.", "All write."), 1.0)
