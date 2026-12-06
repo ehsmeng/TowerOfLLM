@@ -99,6 +99,39 @@ comments left.
 - The German grain policy (merge only same word and same first_entry;
   delete gloss-only concepts) applies to French.
 
+## Verb appendix (owner, 2026-12-06)
+
+`python -m tools.verbs french --repo ../TowerOfLLM-French` builds
+`json/verbs.json` the German way (see `german/content-generation` § Verb
+appendix: no reviewer comments, `count_splits` kept but not printed). All
+French behaviour is in the `VERBS` hook of `french/wordlist.py`.
+
+- Tenses: present, imparfait, passe_compose, plus_que_parfait, passe_simple,
+  futur_simple, futur_anterieur, conditionnel_present, subjonctif_present,
+  imperatif (tu/nous/vous), plus participles. Persons je, tu, il/elle/on,
+  nous, vous (formal or several), ils/elles.
+- Form column: the bare verb form, except an elided je (`j'ai`,
+  `j'étais allé(e)`) and the subjonctif's que + pronoun (`que je sois`,
+  `qu'il soit`, `que j'aie`). être compounds show agreement as `allé(e)`,
+  `allé(e)s` (nous, ils/elles), `allé(e)(s)` (vous); examples agree with
+  their real subject. The checker enforces this layout.
+- Passé simple forms keep the traditional spelling (`nous fûmes`); all other
+  forms and every example follow the 1990 spelling, numbers as words,
+  obligatory elision, no `l'on`; `normalize_text` fixes typography.
+- A missing person or imperative is allowed only where kaikki marks it `-`
+  (falloir: il/elle/on only). Wiktionary's marginal imperatives (devoir
+  `dois`, vouloir `veuillons`) are kept because kaikki lists them.
+- Ranking: entry forms are also ambiguous when kaikki has another verb or a
+  non-verb homograph (`suis` = suivre 2.5%); pronominal entry bases count for
+  the verb (se passer → passer); agreed participles count. kaikki headwords
+  are indexed in 1990 spelling (connaître → connaitre), and pages without a
+  table, alt-of spellings (estre) and pronominal headwords are skipped.
+- kaikki gives compound tenses only as "<tense> of avoir/être + past
+  participle" (dual-auxiliary verbs like passer list both); compound cells
+  are checked against the auxiliary's table plus the participle.
+- Cost (2026-12-06, Opus 5.5 / high): ranking $0.34, 20 verbs with review and
+  repair $4.58. 0 kaikki mismatches; 16 reviewer flags, all fixed.
+
 ## Known gaps
 
 - Homographs across meanings pass the known-words rule: once the participle
