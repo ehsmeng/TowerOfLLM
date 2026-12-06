@@ -1,11 +1,23 @@
 ---
 title: Generate French audio files
-status: draft
+status: active
 owner: ehsmeng
 contexts:
-  - course/audio
-workflow: build/agent-then-review
+- course/audio
+workflow:
+  name: build/agent-then-review
+  steps:
+  - name: build
+    skills: []
+    assignee: agent
+  - name: review
+    skills: []
+    assignee: owner
+  - name: finalize
+    skills: []
+    assignee: agent
 agent: claude
+step: 1 (build)
 ---
 
 ## Description
