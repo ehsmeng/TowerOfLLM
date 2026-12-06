@@ -2,13 +2,10 @@
 title: Generate French audio files
 status: draft
 owner: ehsmeng
-agent: claude
 contexts:
   - course/audio
 workflow: build/agent-then-review
 agent: claude
-secrets:
-- TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
@@ -27,9 +24,9 @@ parameters are not settled: they are sorted out on a 25-word trial
 
 Done means every entry in `TowerOfLLM-French/json/entries/` (1,000 files) has
 a matching, pushed mp3 in `audio/`, every line was Whisper-checked, the lines
-that fell back to a best take are listed for the owner, and the hub's
-`tools/` changes are committed with passing tests
-(`python -m unittest discover tools`, which must still pass for German).
+that fell back to a best take are listed for the owner in `REVIEW.md` in the
+log dir, and the hub's `tools/` changes are committed with passing tests
+(`python3 -m unittest discover tools`, which must still pass for German).
 
 ### Steps under `build/agent-then-review`
 
@@ -59,6 +56,12 @@ that fell back to a best take are listed for the owner, and the hub's
 - Scope is all 1,000 forms, as in German; the first 25 are the trial.
 - English voice: unchanged (Chatterbox default, the American voice).
 - French voice: the agent proposes candidate clips, the owner picks.
+- One ticket for trial and full run, as in German: tuning rounds after the
+  review happen inside finalize.
+- Homophones: a heard homophone counts as a match on the headword line, via a
+  per-language table (details below).
+- No target fallback rate is set; report the trial's rate and let the owner
+  judge.
 - Trial mp3s are pushed to `TowerOfLLM-French` as they are generated. This
   overrides the workflow's "don't commit yet": the run is long and resumable.
 - Run host is this machine (`super`): GTX TITAN X 12 GB, 32 cores, venv
@@ -81,17 +84,32 @@ only know German. Treat the list as a starting point and grep for more:
   and `en`. Whisper writes number words as digits, so without a French
   mapping such a line fails every retry. French needs its own composition
   rules (`vingt et un`, `soixante-dix`, `quatre-vingts`, `un`/`une`).
-- Transcript normalising: the word-splitting regex keeps only `äöüß` beyond
-  `\w`, and the log-safe filename regex likewise. Check accented letters,
-  `œ`, and above all the apostrophe and hyphen: French elisions (`l'`, `j'`,
-  `qu'`, `aujourd'hui`) and forms like `est-ce` must compare equal between
-  the entry text and what Whisper writes (also `’` vs `'`).
+  The entries contain no digits, so the exposure is Whisper writing digits
+  for number words; `un`/`une` are everywhere as articles, so the French
+  `_ONE` list matters most. The `$` handling in `Engine.check` is
+  English-only.
+- Transcript normalising (`norm`): accented letters and `œ` already survive
+  because `\w` is Unicode, and apostrophes and hyphens are stripped on both
+  sides (`l'école` becomes `lécole`). The real risks are Whisper writing
+  `oe` for `œ` and splitting hyphenated forms (`États-Unis`, `peut-être`)
+  or elisions into two words. Apostrophe headwords are `aujourd'hui` and
+  `quelqu'un`.
+- Homophone headwords: `Engine.check` requires the last heard word of the
+  headword line to equal the headword exactly. French has many headwords
+  that sound alike (`il`/`ils`, `elle`/`elles`, `est`/`es`/`et`, `ce`/`se`,
+  `a`/`à`, `ou`/`où`, `la`/`là`), and seven of them are in the first 25
+  (`il`, `est`, `elle`, `et`, `es`, `ils`, `elles`). Unhandled, each burns
+  all 12 `HEADWORD_ATTEMPTS` and falls back. Add a French homophone table
+  (keyed by language, headword line only) so a heard homophone counts as a
+  match. Sentence lines keep the exact match.
 - `CARRIER = "Das Wort: "` in `headword_spellings`: needs a French carrier
-  phrase. Many early French headwords are one or two letters (`à`, `a`, `y`,
-  `l'`), the case that hallucinated most in German.
-- `TARGET_DBFS` and `PAUSE` were set by ear for the lower German voice; the
-  French voice may need other levels. Keep German's values for German.
-- Defaults such as `code: str = "de"` and German wording in docstrings.
+  phrase, and `pause_cut` assumes the carrier ends in the "t" closure of
+  "Wort". The capitalised variant gives `A.` for `a`. About 43 headwords
+  have two letters or fewer, the case that hallucinated most in German.
+- `TARGET_DBFS` and `PAUSE` are keyed by line kind, not language, and were
+  set by ear for the lower German voice. Make them per language so French
+  can differ while German keeps its values.
+- Defaults such as `code: str = "de"`, the argparse help and docstrings.
 - Names: the name-tolerant match reads the hub's `french/names.txt`.
 
 Keep every change keyed by language code so German output is unaffected.
@@ -106,8 +124,23 @@ Keep every change keyed by language code so German output is unaffected.
 - A word whose line never passes gets a best-take mp3 plus a `review.jsonl`
   record with its takes in `rejected/<word>/`; the owner listens to those.
   `failed.jsonl` is for unexpected errors only.
-- German CPU pilot: about 19 min per word. No GPU figure is recorded here, so
-  measure the trial and put an estimate for 1,000 words on the blackboard.
+- German on this GPU: about 9 s per try and 330–340 s per word for one job,
+  6.5–8 s per try with two jobs sharing the GPU (12 GB fits two, split by
+  `--range`, each with its own worktree and log dir; `REVIEW.md` is per log
+  dir, so merge them at the end). That is roughly 4 days for one job and 2
+  for two. Measure the trial and put a French estimate on the blackboard.
+- Run command used for German on this machine (adapt paths and range):
+  `cd ~/TowerOfLLM-audio && LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8
+  setsid nohup ~/TowerOfLLM/.venv/bin/python ~/TowerOfLLM/tools/audio.py run
+  german --repo ~/TowerOfLLM-audio --range 1-600 --push --device cuda
+  --asr torch >> <log dir>/run.out 2>&1 < /dev/null &`. `--asr torch` runs
+  Whisper on the GPU; the default faster-whisper backend is CPU-only and
+  slow here (no AVX2).
+- The audio venv has no `anthropic`, so run the test suite with system
+  `python3 -m unittest discover tools`, not `.venv/bin/python`.
+- Piper is not installed. Put it in a throwaway venv under `cache/`, never
+  in the pinned `.venv`. Piper voice licences vary per voice: read the
+  chosen voice's model card before using its clip.
 - The German ticket (`coga/tasks/generate-german-audio-files/ticket.md`,
   done) holds the full history of the recipe if a decision needs its reason.
 
@@ -115,9 +148,14 @@ Keep every change keyed by language code so German output is unaffected.
 
 - Changing the TTS engine or the English voice.
 - Forms beyond 1,000, and regenerating any German audio.
-- Updating the `course/audio` context is in scope only where this work makes
-  it wrong (e.g. "`number_words` only knows German and English"); its path
-  is `coga/contexts/course/audio/SKILL.md`.
+
+### Context to correct in the same change
+
+`coga/contexts/course/audio/SKILL.md` is attached and partly stale. Where it
+disagrees with this ticket, the ticket wins; fix it in finalize:
+"`number_words` only knows German and English", "a word with a line that
+never passes gets no mp3" (the tool now ships the best take and logs it),
+"the owner chose CPU on a separate machine", and the two-week estimate.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
