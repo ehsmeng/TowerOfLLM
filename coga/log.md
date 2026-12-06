@@ -279,3 +279,4 @@
 2026-12-06 14:29 v1 [generate-french-verbs-json-for-the-verb-appendix] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-06 14:29 v1 [generate-french-verbs-json-for-the-verb-appendix] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-06 14:29 v1 [generate-french-verbs-json-for-the-verb-appendix] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-06 17:32 v1 [generate-french-verbs-json-for-the-verb-appendix] [agent:claude] advanced to step 2 (review) → ehsmeng — French verbs.json built (20 verbs, 0 kaikki mismatches, 16 flags all fixed, $4.92); tools/verbs.py language-neutral, German ranking verified unchanged. 6 points to judge on the blackboard.

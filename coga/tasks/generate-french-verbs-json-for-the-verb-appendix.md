@@ -18,7 +18,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
@@ -139,3 +139,48 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build (agent, 2026-12-06)
+
+Decisions confirmed by the owner at the start of build:
+- Form column: bare verb form (like German), except the je-row shows elision (`j'ai`, `j'étais allé(e)`) and subjonctif présent cells carry que + pronoun (`que je sois`, `qu'il soit`, `que j'aie`).
+- German unchanged: re-download the German extract, run old code (HEAD worktree) and new code on the same inputs with fixed shares → identical ranking; then one real `--rank-only` run (~$0.5) compared with German verbs.json.
+- Budget: up to ~$15 for the French run (expected $8–10); ask if it heads past $15.
+
+Setup: `pip install simplemma` (was missing); kaikki extracts in `cache/kaikki/french/` (593 MB) and `cache/kaikki/german/` (1.1 GB), downloaded 2026-12-06 (kaikki files dated 2026-10-30).
+
+kaikki French findings: simple tenses are single forms; compound tenses are only "present indicative of être + past participle" (gives the auxiliary, so compound cells are derived from the aux table + participle); "-" marks a missing person (falloir); pronominal sub-tables (`me suis`, `s'en faut`) sit in the same record and are skipped.
+
+### German unchanged (verified 2026-12-06)
+- German kaikki index built by old code (HEAD worktree) and new code: byte-identical (10,756 verbs).
+- Old vs new `readings`/`candidates`/`rank` on German with deterministic fake shares: identical output (1,856 readings, 25 candidates, same top 25).
+- German prompts pinned by sha256 in `tools/test_verbs.py` (equal to the pre-refactor strings).
+- Real `python -m tools.verbs german --repo ../TowerOfLLM-German --rank-only` ($0.10): the same 20 verbs as German verbs.json; order differs only sehen 12→14, geben 13→12, tun 14→13 because inputs changed (entries now 1–1,000, not 1–100, so sehen's forms became ambiguous, and fresh share estimates). German verbs.json not regenerated.
+
+### French ranking (rank-only, $0.34)
+être 271417, avoir 211983, faire 48354, pouvoir 32405, aller 31228, vouloir 25572, dire 22681, devoir 18676, savoir 17572, aimer 15585, voir 14098, parler 11888, penser 11594, prendre 11086, venir 10419, manger 8343, trouver 7742, arriver 7283, passer 6953, donner 6766. **Next 5:** falloir 6329, laisser 5838, mettre 5744, demander 5555, partir 5512 (so falloir, the ticket's impersonal example, is #21 and not in the file; the impersonal handling is tested only).
+- 2,414 forms with a verb reading, 37 candidates, 155 ambiguous forms shared. Key shares: suis être 97.5% / suivre 2.5%; est 99.8% (east 0.2%); été 91% (summer 9%); fait 90%; avoir 99.5% (→ counted in full); sommes 98.3%; faut falloir 100%.
+- Method additions for French (hooks, German unaffected): `entry_kaikki_readings` (an entry form is also ambiguous when kaikki has another verb or a non-verb homograph: needed for suis/suivre, since the entry omits suivre); `entry_base` (pronominal entry bases fold into the verb: se passer → passer); `keep_verb` (drop kaikki pages without a table, alt-of spellings like `estre`, pronominal headwords like `s'en faire`); `headword` (kaikki `connaître` indexed as 1990 `connaitre`); agreed participles (allée, faits) count for the verb.
+- simplemma vs entries: 69 disagreements, all simplemma returning a noun/adjective lemma (sommes→somme, porte→porte, mort→mort); entries win.
+
+### What was built
+- `tools/verbs.py` is now language-neutral: a `VerbLang` loaded from the `VERBS` hook dict in `<lang>/wordlist.py` (tables, kaikki mapping, prompts, form/example checks, normalization), the same pattern as `PROMPT` for tools.generate. Caches are per language: `cache/kaikki/<lang>/`, `cache/verbs/<lang>/`. New generic behaviour: a finite person may be omitted only where kaikki marks it `-`; an example word can be given as alternatives (`allé(e)(s)`); the Ersatzinfinitiv shortcut is German-only (`ersatz_infinitive`).
+- `german/wordlist.py`: German tables, kaikki tag mapping, imperative-Sie derivation and the 4 prompts moved there verbatim.
+- `french/wordlist.py`: the French tables, kaikki paradigm (sub-table skip, `-` = absent, auxiliaries incl. dual avoir/être), compound-cell derivation, form-column layout check, 1990-spelling and elision checks on examples, the 4 French prompts, notes text.
+- Tests: `tools/test_verbs.py` 31 tests (German pinned prompts and tables, neutral split options, French tables/paradigm/presentation/agreement/impersonal/cross-check). `python -m unittest discover tools`: 185 OK.
+- `docs/format.md` § Verbs made language-neutral (French tense ids, form-column rules); French decisions added to `french/content-generation` (§ Verb appendix).
+- **TowerOfLLM-French `json/verbs.json` committed** (`e5bfa98 Verbs: conjugation tables`, not pushed): 20 verbs, 10 tenses each (pouvoir 9: no imperative in kaikki), participles, 1 example per form, `count_splits`, `persons`. `python -m tools.schema validate french` → 0 errors; German still 0 errors.
+- Hub changes are uncommitted (commit in finalize). `simplemma` installed (was in requirements.txt but missing).
+
+### Cross-check, review, cost
+- kaikki: **0 mismatches**, every cell checked on all 20 verbs (59 each; pouvoir 56). The first pass left passer's 18 compound cells unchecked: kaikki words dual-auxiliary verbs differently. Fixed (both auxiliaries accepted), and re-checked from cache at no cost.
+- Reviewer: 16 flags (devoir 6, vouloir 3, avoir, faire, dire, penser, voir, passer 1 each), **16 fixed, 0 dismissed, 0 open**. Mostly "en juin" → "d'ici juin" for the futur antérieur, devoir futur antérieur doubled conjecture → obligation, and translation fixes. No `review` text in verbs.json.
+- Cost: French ranking $0.34 + generation/review/repair $4.58 = **$4.92**; German rank-only check $0.10. Log in `cache/verbs/french/run.log`, report in `cache/verbs/french/report.md`.
+
+### Points for the owner to judge
+1. **Marginal imperatives kept**: devoir `dois / devons / devez` ("Ne dois rien à personne.", "Ne devez rien à ce voleur.") and vouloir `veuillons` ("Veuillons rester calmes."). kaikki lists them, so the cross-check forces them in. Keep them, or drop devoir's imperative (and vouloir nous)? Dropping needs a small per-verb exception.
+2. **Agreement notation** in être compounds: `suis allé(e)`, `sommes allé(e)s`, `êtes allé(e)(s)`. OK, or masculine only?
+3. **Passé composé of être** is `j'ai été` (avoir aux, per kaikki), and examples use it for passives ("J'ai été surpris par la nouvelle."). Fine?
+4. **Ranking**: falloir is #21 (6,329 vs donner 6,766), so the appendix has no impersonal verb. The ranking folds pronominal entry bases into the verb (se passer → passer) and lets kaikki mark entry forms as ambiguous (suis/suivre 2.5%). Agree? Share estimates to eyeball: été 91% être / 9% summer, voir's vit 12% / vis 10% (rest vivre), pensée 5% for penser.
+5. Labels: "Passé simple (simple past, written)", "Conditionnel présent (conditional)", "Subjonctif présent (present subjunctive)". OK?
+6. Translation `persons`: il/elle/on → "he / she / it / one", vous → "you (formal or several)", ils/elles → "they", as in the ticket.
