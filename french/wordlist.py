@@ -203,3 +203,119 @@ EXCLUDED = {f for f, c in NAMES.items() if c in EXCLUDED_CATEGORIES}
 
 def is_excluded(form: str) -> bool:
     return form in EXCLUDED
+
+
+# ---------------------------------------------------------------------------
+# Checker hooks (tools/checker.py). Course sentences must be written in 1990
+# spelling: a token modernize would respell is a violation, not silently
+# accepted. check_text adds the elision rule the token checks can't see.
+# ---------------------------------------------------------------------------
+
+import re  # noqa: E402
+
+STRICT_SPELLING = True
+
+# Words that must elide before a vowel or mute h (je ai -> j'ai, le homme ->
+# l'homme). Every h-initial form in words.json (5,000) was classified by hand;
+# these have h aspiré (le héros, je hais) and take no elision. A new h-form
+# not listed here is treated as mute h: add it if it is aspirated.
+H_ASPIRE = {
+    "haut", "haute", "hauts", "hautes", "hauteur", "huit", "hors", "honte", "hasard",
+    "héros", "haine", "hein", "hongrois", "hé", "haricots", "hache", "hais", "hait",
+    "heurté", "hâte", "hélas",
+}
+_ELIDING = "je|me|te|se|le|la|de|ne|que|ce|jusque|lorsque|puisque|quoique"
+_VOWEL = "aàâäæeéèêëiîïoôöœuùûü"
+# Not preceded by a letter, apostrophe or hyphen (donne-le à Marie, est-ce à toi).
+_MISSING_ELISION = re.compile(
+    rf"(?<![\w'’-])({_ELIDING})\s+([{_VOWEL}h][\w'’-]*|y\b)", re.IGNORECASE)
+_SI_IL = re.compile(r"(?<![\w'’-])(si)\s+(ils?)\b", re.IGNORECASE)
+# Vowel-initial words that don't take elision (le onze, le oui).
+NO_ELISION_BEFORE = {"onze", "onzième", "oui", "ouistiti", "ouate"}
+
+
+def check_text(text: str) -> list[tuple[str, str]]:
+    out = []
+    for m in _MISSING_ELISION.finditer(text):
+        nxt = m.group(2)
+        if nxt.lower() in NO_ELISION_BEFORE or nxt.lower() in H_ASPIRE:
+            continue
+        out.append((f"{m.group(1)} {nxt}", f"missing elision (write {m.group(1)[:-1]}'{nxt})"))
+    for m in _SI_IL.finditer(text):
+        out.append((f"{m.group(1)} {m.group(2)}", f"missing elision (write {m.group(1)[0]}'{m.group(2)})"))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Generation hooks (tools/generate.py; keys in its PROMPT_DEFAULTS).
+# normalize_text fixes typography in every generated sentence, so the model
+# need not: straight apostrophes, one plain space before ? ! : ; and inside
+# « » (owner, 2026-12-06: plain space in the data; the PDF makes it non-breaking).
+# ---------------------------------------------------------------------------
+
+
+def normalize_text(text: str) -> str:
+    t = text.replace("’", "'")
+    t = re.sub(r"[ \t  ]*([?!:;]+)", r" \1", t)
+    t = re.sub(r"«[ \t  ]*", "« ", t)
+    t = re.sub(r"[ \t  ]*»", " »", t)
+    return t.strip()
+
+
+PLACES = "Paris, Londres, Rome, Berlin, Tokyo, Moscou"
+
+# `person` forms that are surnames or famous people, not a sentence's cast.
+NOT_CAST = {"Brown", "César", "Colomb", "Énée", "Hitler", "Jackson", "Jésus", "Jones",
+            "Lagarde", "Poutine", "Shakespeare", "Smith", "Trump", "Vladimir"}
+
+PROMPT = {
+    "forms_rule": (
+        'Every inflected form and every contraction (au, du, aux, des) counts as its '
+        'own form: "suis" being known does not make "sont" known. An elided word counts '
+        'as its full form: "j\'ai" uses je + ai, "c\'est" ce + est, "qu\'il" que + il, '
+        '"n\'est" ne + est, "s\'il" si + il; "l\'" is known once "le" or "la" is. A '
+        'sentence for the entry "le" or "la" must contain that full word, not only "l\'".'),
+    "case_example": (
+        '. French capitalizes only sentence starts and names: mid-sentence write '
+        'monsieur, madame, days, months and languages in lowercase.'),
+    "clitic_rule": (
+        "- Elision is obligatory, as in standard French: j'ai, l'homme, c'est, qu'il, "
+        "n'est, d'accord, jusqu'à, s'il (never \"je ai\", \"le homme\", \"si il\"). Never "
+        "write the euphonic \"l'on\" (write \"on\") and no spoken shortenings (t'es, "
+        "t'as, j'sais, y a)."),
+    "homograph_example": '"la" = article and object pronoun; "son" = "his/her" and "sound"',
+    "empty_meaning_example": '"le" as the article before any noun is known',
+    "spelling": "1990 rectified spelling",
+    "concept_id_examples": ('"verb.etre.present", "article.definite", "elision", '
+                            '"negation.ne_pas", "question.est_ce_que"'),
+    "extra_rules": """
+FRENCH RULES:
+- Spelling: the 1990 rectified spelling (rectifications orthographiques), as \
+the allowed forms are spelled: no circumflex on i and u (connait, parait, \
+plait, diner, ile, boite, gout, coute, sure), except sûr and mûr (masculine \
+singular), dû, crû, jeûne, and passé simple / imperfect subjunctive forms \
+(fût, eût). If a form is not in the allowed list in that spelling, don't use it.
+- Numbers as words, hyphenated throughout in the 1990 way: vingt-et-un, \
+trente-deux, deux-cents. Each part must be a known form.
+- Negation always keeps ne / n' (Je ne sais pas), never the spoken drop.
+- Questions: rising intonation (Tu es là ?) and est-ce que are the everyday \
+forms; use inversion (Où est-il ? A-t-il faim ?) where it is natural, with \
+hyphens and the -t- where needed.
+- Register: standard, neutral French. Use tu between friends and family, \
+vous for polite address and for several people; make the translation show \
+which (e.g. "you (formal)") when it matters.
+- Typography: straight apostrophe ', and a space before ? ! : ; and inside « ».
+""",
+    "review_rules": """
+House style (deliberate; do not flag): the 1990 rectified spelling (connait, \
+plait, diner, ile, gout; but sûr, dû, and passé simple forms keep the \
+circumflex), numbers hyphenated throughout (vingt-et-un, deux-cents), a \
+space before ? ! : ; and inside « », and "on" instead of "l'on". Do flag \
+missing elision, a dropped "ne", and contractions that are not made \
+("de le livre" -> "du livre").
+""",
+    "ahead_case": "only names",
+    "ahead_clitic_rule": (
+        "- No digits. Elide as usual (j'ai, l'homme, qu'il, s'il): an elided word counts "
+        "as its full form, and \"l'\" as le / la. Never \"l'on\"; always keep ne."),
+}

@@ -275,5 +275,69 @@ class CommitFlag(unittest.TestCase):
             self.call("--no-commit", "--push")
 
 
+
+class LanguagePrompts(unittest.TestCase):
+    """prompts_for: language wording comes from the module hooks (PROMPT, PLACES, NOT_CAST)."""
+    def render(self, lang_dir: str):
+        from pathlib import Path
+        from tools.frequency import load_language_module
+        from tools.generate import prompts_for
+        from tools.schema import WordList, WordListItem, load_config
+        root = Path(__file__).resolve().parent.parent / lang_dir
+        words = WordList(1, "xx", "t", [WordListItem(order=1, form="w", frequency_rank=1, count=1)])
+        return prompts_for(load_config(root), load_language_module(root), words)
+
+    def test_german_wording(self):
+        p = self.render("german")
+        self.assertIn('"sie" (she/they) and "Sie" (formal you)', p.system)
+        self.assertIn("No apostrophe shortenings (geht's, hab')", p.system)
+        self.assertIn("nouns and Sie must match", p.ahead)
+        self.assertNotIn("FRENCH", p.system + p.ahead + p.review)
+        self.assertIn("Berlin, Wien", p.system)
+        self.assertNotIn("Einstein", p.people)
+
+    def test_french_wording(self):
+        p = self.render("french")
+        for text in (p.system, p.ahead):
+            self.assertIn("FRENCH RULES", text)
+            self.assertIn("1990 rectified spelling", text)
+            self.assertNotIn("geht's", text)
+        self.assertIn("Elision is obligatory", p.system)
+        self.assertIn("House style", p.review)
+        self.assertIn("Paris, Londres", p.system)
+        self.assertNotIn("Trump", p.people)
+        self.assertIn("Marie", p.people)
+
+    def test_unknown_prompt_key_is_an_error(self):
+        from unittest import mock
+        import tools.generate as g
+        from tools.schema import WordList
+        with self.assertRaises(ValueError):
+            g.prompts_for(mock.Mock(name="X"), mock.Mock(PROMPT={"bogus": "x"}), WordList(1, "x", "t", []))
+
+
+class Normalize(unittest.TestCase):
+    def test_french_typography(self):
+        from pathlib import Path
+        from tools.frequency import load_language_module
+        from tools.generate import GenAhead, GenAheadItem, GenAheadSentence, normalize
+        fr = load_language_module(Path(__file__).resolve().parent.parent / "french")
+        b = GenBatch(entries=[entry(1, "il", s("Tu es là? «Oui» ; c’est ça!"), s("Il est là."))],
+                     new_concepts=[GenConcept(id="x", title="x", explanation="x", first_entry=1,
+                                              examples=[GenExample(text="Où\u00a0? Ici !", en="x")])])
+        normalize(b, fr)
+        self.assertEqual(b.entries[0].meanings[0].sentences[0].text, "Tu es là ? « Oui » ; c'est ça !")
+        self.assertEqual(b.entries[0].meanings[0].sentences[1].text, "Il est là.")
+        self.assertEqual(b.new_concepts[0].examples[0].text, "Où ? Ici !")
+        a = GenAhead(items=[GenAheadItem(order=1, meaning=0, sentences=[GenAheadSentence(text="Là?", en="x")])])
+        self.assertEqual(normalize(a, fr).items[0].sentences[0].text, "Là ?")
+
+    def test_no_hook_leaves_text(self):
+        b = GenBatch(entries=[entry(1, "ich", s("Ich? Ja!"))], new_concepts=[])
+        from tools.generate import normalize
+        normalize(b, object())
+        self.assertEqual(b.entries[0].meanings[0].sentences[0].text, "Ich? Ja!")
+
+
 if __name__ == "__main__":
     unittest.main()

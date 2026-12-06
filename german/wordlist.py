@@ -115,3 +115,31 @@ def is_excluded(form: str) -> bool:
         return True
     stem = form[:-1]
     return form.endswith("s") and stem[:1].isupper() and stem in EXCLUDED
+
+
+# ---------------------------------------------------------------------------
+# Generation hooks for tools/generate.py (see PROMPT_DEFAULTS there): the
+# German wording of its prompts, sentence cast and places.
+# ---------------------------------------------------------------------------
+
+PLACES = "Berlin, Wien, München, Paris, London, Rom"
+
+# `person` forms that are surnames or famous people, not first names for a
+# sentence's cast. Still accepted by the checker; just never suggested.
+NOT_CAST = {"Einstein", "Hansen", "Holmes", "Jackson", "Jesus", "Kolumbus", "Müller",
+            "Schmidt", "Shakespeare", "Smith", "Tanaka"}
+
+PROMPT = {
+    "forms_rule": 'Every inflected form, contraction (im, zum, am) and separable particle '
+                  'counts as its own form: "bin" being known does not make "sind" known.',
+    "case_example": ': "sie" (she/they) and "Sie" (formal you) are different forms with '
+                    'different orders.',
+    "clitic_rule": "- No apostrophe shortenings (geht's, hab'): write words out.",
+    "homograph_example": '"die" = article and relative pronoun; "sein" = "to be" and "his"',
+    "empty_meaning_example": '"der" as the article before any noun is known',
+    "spelling": "reformed spelling",
+    "concept_id_examples": '"verb.sein.praesens", "article.definite.fem", "word_order.v2", '
+                           '"negation.nicht"',
+    "ahead_case": "nouns and Sie",
+    "ahead_clitic_rule": "- No digits; no apostrophe shortenings (geht's, hab').",
+}
