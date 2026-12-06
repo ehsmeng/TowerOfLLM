@@ -43,8 +43,35 @@ written to and committed at that repo's root (`--push` to publish); pilots
 - The colophon names the model and says the sentences were checked by
   program; the owner approved publishing that wording.
 
+## French typography and language-neutral front matter (owner, 2026-12-06)
+
+- Spacing: the data keeps a plain space before `? ! : ;` and inside `« »`;
+  the book model makes it non-breaking through the language hook
+  `typeset_text` in `<lang>/wordlist.py` (German has none). Mixed widths, as
+  in French printing: narrow no-break space (U+202F) before `? ! ;`, no-break
+  space (U+00A0) before `:` and inside `« »`. Declined: narrow throughout.
+- The hook runs on sentences, examples, concept titles and explanations
+  (explanations quote French sentences), never on translations or glosses.
+- EB Garamond has no U+202F glyph; Typst takes that space from Source Sans 3
+  by font fallback. It is blank, so only its width differs.
+- Word forms get typographic apostrophes like everything else (`j’ai`,
+  `aujourd’hui`): `form`, `base` and participles are in `SMART_KEYS`.
+- The legend's sample borrowed-words note is the first real one in the book,
+  and the ochre reviewer paragraph and the colophon's "remarks are printed,
+  marked NOTE" clause appear only when the book has reviewer notes; otherwise
+  the colophon says the reviewer's points were resolved before printing. The
+  template computes both from the model, so this applies to German too at its
+  next render (the committed German PDF still has `Beispiel (1234)`).
+- Verb appendix: the 25 mm person column is kept, so "you (informal, one
+  person)" wraps to two lines, as in the German book. A 27.5 mm column would
+  avoid it and fit three tense tables on a page (French 1,196 → 1,176 pages,
+  German 1,142 → 1,140) at the cost of a narrower example column; not done
+  because it changes the German layout.
+
 ## Measured
 
 Full 1–1,000 book (2026-11-29): 1,142 pages, 11.8 MB, ~6 s, 0.8 GB peak RAM.
+French 1–1,000 (2026-12-06): 1,196 pages, 12.6 MB, ~8 s; five pages per verb
+(ten tenses, two tables a page) against four for German.
 Build time and size are not a constraint at this scale. The full PDF is
-tracked in git in the course repo (TowerOfLLM-German), not in the hub.
+tracked in git in the course repo (TowerOfLLM-German, TowerOfLLM-French), not in the hub.
