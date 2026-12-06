@@ -1,6 +1,6 @@
 ---
 title: Generate French verbs.json for the verb appendix
-status: in_progress
+status: done
 owner: ehsmeng
 agent: claude
 contexts:
@@ -18,7 +18,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
@@ -192,3 +191,8 @@ kaikki French findings: simple tenses are single forms; compound tenses are only
 4. agree
 5. ok
 6. ok
+
+### Finalize (agent, 2026-12-06)
+- Owner approved all six points as built; no changes to `verbs.json`, the tools or the docs.
+- Re-run: `python -m unittest discover tools` 185 OK; `tools.schema validate` french 0 errors, german 0 errors; `tools.checker french` 0 problems; no `review` text in verbs.json.
+- Hub work was already committed and pushed (`751be9e`). TowerOfLLM-French `e5bfa98 Verbs: conjugation tables` pushed to origin/main.
