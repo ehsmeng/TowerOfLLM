@@ -17,7 +17,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 2 (review)
+step: 3 (finalize)
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 agent: claude
