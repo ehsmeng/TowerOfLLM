@@ -7,6 +7,12 @@ repo given as ``--repo``) from a sentence corpus. Language-neutral; the language
     split_clitics(token: str) -> list[str]  # e.g. "geht's" -> ["geht", "es"]
     is_excluded(form: str) -> bool        # proper names and other non-vocabulary
 
+and may define (both optional, default empty):
+
+    SHORT_WORDS: set[str]                 # one-letter forms that are words (French "a", "à", "y")
+    SHARED: dict[str, tuple[str, ...]]    # placeholder token -> forms it counts toward,
+                                          # e.g. French "l'" -> ("le", "la"); see step 4b
+
 Pipeline (each step is documented in the words.json `notes` it writes):
 
 1. Download the export into ``cache/`` (gitignored); record date + sha256.
@@ -14,14 +20,18 @@ Pipeline (each step is documented in the words.json `notes` it writes):
    removing everything except letters), keeping the first by sentence id.
 3. Tokenize: runs of letters with internal hyphens/apostrophes. Digits and
    punctuation are never part of a token. Tokens must be all Latin script and at
-   least 2 letters.
+   least 2 letters, except ``SHORT_WORDS`` and ``SHARED`` placeholders.
 4. Case folding. A token is *ambiguous* when it opens the sentence or follows
    . ! ? : ; or an opening quote/dash, because a capital there says nothing.
    Unambiguous tokens are counted as written. Each capitalized ambiguous token is
    split between its capitalized and lowercased form in proportion to how often
    each appears unambiguously (``Sie``/``sie``, ``Essen``/``essen``); if neither
    appears unambiguously it goes to the lowercased form. Counts are rounded to
-   integers at the end.
+   integers at the end. A one-letter capital (French "À", "A") counts as
+   capitalized here.
+4b. Shared placeholders: each ``SHARED`` placeholder's count is split between
+   its target forms in proportion to their counts after step 4 (equally if all
+   are zero), then dropped.
 5. Drop excluded forms, rank by count descending, ties alphabetically
    (casefolded, then exact form), and keep the top ``word_count`` forms.
 6. Learning order: ``<lang>/order.txt`` (optional) lists forms in learning
@@ -133,9 +143,13 @@ def dedupe(sentences: Iterable[tuple[int, str]]) -> tuple[list[str], int]:
 # ---------------------------------------------------------------------------
 
 
-def _is_latin_word(tok: str) -> bool:
+def _is_latin_word(tok: str, lang: ModuleType | None = None) -> bool:
+    if lang is not None and tok in getattr(lang, "SHARED", {}):
+        return True
     letters = [ch for ch in tok if ch.isalpha()]
-    return len(letters) >= 2 and all("LATIN" in unicodedata.name(ch, "") for ch in letters)
+    if len(letters) < 2 and (lang is None or _lower_first(tok) not in getattr(lang, "SHORT_WORDS", ())):
+        return False
+    return bool(letters) and all("LATIN" in unicodedata.name(ch, "") for ch in letters)
 
 
 def _lower_first(tok: str) -> str:
@@ -152,7 +166,7 @@ def tokens(text: str, lang: ModuleType) -> Iterator[tuple[str, bool]]:
         prev_end = m.end()
         for k, part in enumerate(lang.split_clitics(m.group())):
             part = lang.modernize(part)
-            if _is_latin_word(part):
+            if _is_latin_word(part, lang):
                 yield part, ambiguous and k == 0
 
 
@@ -163,6 +177,7 @@ class Counts:
     tokens: int
     ambiguous: int            # capitalized tokens in ambiguous position
     excluded: Counter         # excluded forms with their counts
+    shared: dict              # SHARED placeholder -> {target form: count it received}
 
 
 def count_forms(texts: Iterable[str], lang: ModuleType) -> Counts:
@@ -173,7 +188,7 @@ def count_forms(texts: Iterable[str], lang: ModuleType) -> Counts:
         n_sent += 1
         for tok, ambiguous in tokens(text, lang):
             n_tok += 1
-            if ambiguous and tok[:1].isupper() and not tok.isupper():
+            if ambiguous and tok[:1].isupper() and (len(tok) == 1 or not tok.isupper()):
                 amb[tok] += 1
             else:
                 sure[tok] += 1
@@ -188,6 +203,15 @@ def count_forms(texts: Iterable[str], lang: ModuleType) -> Counts:
             frac[tok] += c * up_n / (up_n + lo_n)
             frac[lo] += c * lo_n / (up_n + lo_n)
 
+    shared: dict[str, dict[str, float]] = {}
+    for ph, targets in getattr(lang, "SHARED", {}).items():
+        c = frac.pop(ph, 0.0)
+        base = {t: frac.get(t, 0.0) for t in targets}
+        total = sum(base.values())
+        shared[ph] = {t: c * (b / total if total else 1 / len(targets)) for t, b in base.items()}
+        for t, x in shared[ph].items():
+            frac[t] += x
+
     forms: Counter = Counter()
     excluded: Counter = Counter()
     for f, c in frac.items():
@@ -195,7 +219,8 @@ def count_forms(texts: Iterable[str], lang: ModuleType) -> Counts:
         if n < 1:
             continue
         (excluded if lang.is_excluded(f) else forms)[f] = n
-    return Counts(forms, n_sent, n_tok, sum(amb.values()), excluded)
+    return Counts(forms, n_sent, n_tok, sum(amb.values()), excluded,
+                  {ph: {t: round(x) for t, x in d.items()} for ph, d in shared.items()})
 
 
 def read_order(path: Path) -> list[tuple[int, str]]:
@@ -285,7 +310,10 @@ def build(root: Path, refresh: bool = False) -> WordList:
         f"Case: {counts.ambiguous} capitalized tokens at sentence start or after . ! ? : ; quotes "
         f"were split between capitalized and lowercase form by their mid-sentence ratio "
         f"(lowercase if never seen mid-sentence). Spelling modernized ({root.name}/wordlist.py). "
-        f"Excluded {len(counts.excluded)} forms as proper names/non-vocabulary "
+        + "".join(f"Placeholder {ph!r} split by count: "
+                  + ", ".join(f"{t} {n}" for t, n in d.items()) + ". "
+                  for ph, d in counts.shared.items())
+        + f"Excluded {len(counts.excluded)} forms as proper names/non-vocabulary "
         f"({root.name}/names.txt), largest: {top_excl}. "
         f"Ties broken alphabetically. "
         + (f"Learning order from {root.name}/order.txt ({len(pins)} forms placed, "

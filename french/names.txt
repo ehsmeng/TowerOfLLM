@@ -1,0 +1,242 @@
+# French proper names and other non-vocabulary forms, excluded from words.json.
+# Format: <form> <category>; categories in french/wordlist.py.
+# Classified by hand from every capitalized form in the top 6,500 of the first
+# build (Tatoeba export 2026-12-05). Forms below that range are not screened.
+# Capitalized common nouns (Monsieur, Terre, Internet) are folded to lowercase
+# in wordlist.py (FOLD_LOWER), not listed here.
+
+# --- persons (Tatoeba stock characters dominate) ---
+# course cast, as in german/names.txt (not from the frequency screen)
+Marcus person
+Zach person
+Sandra person
+Elsa person
+Erik person
+Nico person
+Norah person
+Leanna person
+Tom person
+Marie person
+Mary person
+Ziri person
+Sami person
+Thomas person
+Youba person
+Jean person
+Yanni person
+Dan person
+Manon person
+John person
+Layla person
+Mayas person          # a Kabyle first name here; "les Mayas" occurs once
+Rima person
+Jeanne person
+Skura person
+Linda person
+Marika person
+Maria person
+Kaci person
+Ken person
+Idir person
+Juba person
+David person
+Jésus person          # excluded like German "Jesus"
+Paul person
+Jane person
+Bob person
+Yidir person
+Bill person
+Charles person
+Ali person
+Tiziri person
+Gabriel person
+Sophie person
+Jackson person
+Max person
+Jim person
+Pierre person
+Adam person
+William person
+Smith person
+Mike person
+Robert person
+Anne person
+Mennad person
+Kaysa person
+Poutine person
+Taninna person
+Jack person
+Alice person
+Antoine person
+Bruno person
+Louis person
+Colomb person
+Nancy person
+Yuba person
+Tony person
+Leïla person
+James person
+Christophe person
+Smail person
+Marc person
+César person
+Vladimir person
+Brown person
+George person
+Énée person
+Kate person
+Trump person
+Fadil person
+Betty person
+Jones person
+Anna person
+Christine person
+Jacques person
+Simon person
+Hassan person
+Hitler person
+Lagarde person
+Shakespeare person
+Peter person
+
+# --- places (cities, regions, villages, landmarks) ---
+Boston place
+Paris place
+Tokyo place
+Londres place
+Rome place
+Kyoto place
+Berlin place
+Osaka place
+Moscou place
+Chicago place
+Munich place
+Caire place
+Jérusalem place
+Reims place
+Gaza place
+Troie place
+New place             # New York
+York place
+Fuji place
+Sahara place
+Eiffel place          # tour Eiffel
+Alger place
+Kabylie place         # region
+Azawad place
+Mars place            # planets: proper names (as in German)
+Jupiter place
+Vénus place
+Istanbul place
+# Kabyle towns and villages (a large Tatoeba contributor series)
+Tizi place
+Ouzou place
+Ighil place
+Sidi place
+Bouira place
+Akfadou place
+Tala place
+Tazmalt place
+Béjaia place
+Béjaïa place
+Rouiba place
+Toudja place
+Akbou place
+Taza place
+Timezrit place
+Tifra place
+Amalou place
+Derguina place
+Amizour place
+Melbou place
+Tawrirt place
+Taourirt place
+Adekkar place
+Ifnayen place
+Kherrata place
+Msisna place
+Kendira place
+Oufella place
+Souk place            # Souk Oufella, Souk Letnayen
+Tinebdar place
+Tinghir place
+Ighzer place
+Seddouk place
+Semaoun place
+Boudouaou place
+Ighrem place
+Ouzellaguen place
+Aberkan place
+Bechloul place
+Boukhlifa place
+Khlifa place
+Yemmel place
+Ifrek place
+Ksila place
+Mennous place
+Agni place
+Ghir place
+Leflay place
+Rzin place
+Werdja place
+
+# --- brands, sites, other non-vocabulary ---
+Tatoeba other
+Facebook brand
+Google brand
+toki other            # Toki Pona (constructed language), as in German
+pona other
+Ait other             # Kabyle name/place particle (Ait Ahmed, At Yemmel)
+Aït other
+At other
+Dda other             # Kabyle honorific (Dda Lmulud)
+El other              # Arabic article in names
+Mme other             # abbreviation of madame
+Capricornes other     # zodiac signs (a Tatoeba horoscope series)
+Scorpion other
+Scorpions other
+
+# --- countries and continents: KEPT as vocabulary (listed for the record) ---
+France country
+Japon country
+États-Unis country
+Algérie country
+Australie country
+Amérique country
+Europe country
+Allemagne country
+Chine country
+Russie country
+Brésil country
+Italie country
+Afrique country
+Canada country
+Angleterre country
+Espagne country
+Ukraine country
+Inde country
+Grèce country
+Suisse country
+Asie country
+Israël country
+Turquie country
+Mexique country
+Égypte country
+Palestine country
+Portugal country
+Corée country
+Iran country
+Pologne country
+Maroc country
+Finlande country
+Hongrie country
+Belgique country
+USA country
+Autriche country
+Pays-Bas country
+Suède country
+Afghanistan country
+Grande-Bretagne country
+Royaume-Uni country
+Écosse country
+Liban country
