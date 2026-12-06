@@ -178,3 +178,35 @@ Owner decisions (2026-12-06, in session): plain space before ? ! : ; and inside 
 6. as in german - fix in review pass.
 7. ok
 8. No, remove if it is confusing.
+
+## Finalize (2026-12-06)
+
+Course-repo commit dd65aec applies the owner feedback to 1–100 (schema 0 errors, checker 0 problems):
+- Item 8: the suivre meaning is gone from 6, along with all 21 follow sentences (14–20). No transitive verb exists before 28, and grammar examples can't be ahead, so `pronoun.object.direct` moved to 28 ("Elle l'a.") and `address.tu` to 19 ("Tu es avec lui ?"). The object meanings of le/la/les/vous and tu's subject meaning got 2 ahead sentences each.
+- Item 4 (owner approved the list): 84 → 77 concepts.
+  - Merged: `word.si` (59), `word.tout` (63), `word.leur` (94).
+  - Deleted: `determiner.demonstrative.cette`, `determiner.possessive.agreement`, `question.quand`, `verb.avoir.imperfect`.
+
+Review pass tool (owner: commit to hub): `tools/repair.py` (grain / flags / audit), PR #14, merged and pulled into main. 170 tests OK. Trial on a copy of 1–100 cost ~$0.95 and worked.
+Plan after generation: `grain --from 101 --to 1000` (read the proposal, then `--apply`), `flags 1..1000`, `audit 1..1000`, then schema + checker. Don't run repair while generate writes the repo.
+
+### 101–1,000 progress
+Run: `python -m tools.generate french --repo ../TowerOfLLM-French --from 101 --to 1000 --model claude-opus-5-5 --effort high --push`, console log cache/run-fr-101-1000.log. Each batch is pushed; the first push also published the pilot and cleanup.
+- 08:40 started. 101–120 pushed ($1.22).
+- 11:31: 101–730 pushed, 63 batches at $37.12, about $0.59 per 10 words. Drops: only entries 125 (aujourd'hui) and 184 (quelqu'un), both left with empty meanings. The cause is a checker bug: whole words with an apostrophe were treated as elided. Fix in PR #15, merged. The running process keeps the old code, so later batches just avoid those words.
+- 12:30 run done: 101–1,000 for **$52.29** (~$0.58 per 10 words). Every batch was pushed; the per-batch log is cache/run-fr-101-1000.log. 8 drops, all in 125/184.
+- 12:35 regenerated 125 aujourd'hui (13 sentences) and 184 quelqu'un (10 sentences, concept `expression.quelqu_un`) with the fixed checker ($0.25). Pushed.
+  Note: `--push` refuses while deletions are unstaged (its pre-check rebases), so I ran without it and pushed by hand.
+  Note: the 1–100 cleanup deleted `verb.avoir.imperfect` at 98; the generator introduced it again, fuller, at 168. Fine.
+
+### Review pass
+- grain 101–1,000 ($1.19, owner approved): merged `question.quel` (140) and `expression.tant_que` (389, 3 tant phrases); deleted `verb.devoir.probability` and `verb.porter`. 622 → 617 concepts. Pushed (382675f). A spot check of 14 verb/adverb concepts showed they all teach a pattern, so the low count is right.
+- flags 1–1,000 ($2.34): 162 flags → 134 fixed, 25 rejected, 2 dropped (4 "Est-ce Maria ?", 725 "Ne parle jamais à un étranger."), 1 kept. Pushed, 79 commits. Log cache/repair-flags-fr.log.
+  The kept flag (249 "Il doit venir de manger." showed venir de + infinitive with no concept) is resolved by hand: `verb.venir` now explains it and links `verb.venir_de` (308; it can't move earlier because its examples need viens). **0 review comments remain.**
+- audit 1–1,000 ($2.55): 118 entries audited, 102 additions, including 15 missing core meanings (de "about" / after quantities, à + time, sur "on top of", par "via" / "by means of", vers + time, tomber amoureux, faire + infinitive, ...). Pushed. Log cache/repair-audit-fr.log.
+
+### Final state (2026-12-06)
+TowerOfLLM-French main == origin/main. 1,000 entries, 10,587 sentences (99 ahead), 617 concepts, 0 review comments, no empty meanings. `tools.schema validate`: 0 errors. `tools.checker`: 0 problems. Hub tests OK.
+Total cost about $64: pilot $4.84, 101–1,000 $52.29, regenerating 125/184 $0.25, repair runs $6.08, trials ~$1.
+Hub PRs: #14 (tools/repair.py) and #15 (checker fix for whole apostrophe words), both merged. Context `french/content-generation` updated with the costs and the owner's editorial decisions.
+Follow-ups for later tickets: verb tables, audio, book PDF (out of scope). Audit additions were not themselves reviewed by the reviewer pass.

@@ -84,6 +84,20 @@ render that space as a non-breaking (narrow) space.
 
 Pilot 1–100 (Opus 5.5 / high, 2026-12-06): $4.84, i.e. ~$0.48 per 10 words
 (German: ~$0.55–0.60). 942 sentences, 84 concepts, 0 drops.
+101–1,000 (2026-12-06): $52.29 (~$0.58 per 10 words), about 4 h. Review pass
+with `tools/repair.py` on 1–1,000: grain $1.19, flags $2.34 (162 flags:
+134 fixed, 25 rejected, 2 dropped, 1 resolved by hand), audit $2.55 (118
+entries, 102 additions, 15 missing core meanings). The full course cost
+about $64. Result: 10,587 sentences (99 ahead), 617 concepts, no review
+comments left.
+
+## Editorial decisions from the 1–1,000 run (owner, 2026-12-06)
+
+- `suis` = suivre ("follow") is not taught as a meaning of entry 6: "Je le
+  suis" confuses learners. Direct-object pronouns are introduced at 28
+  ("Elle l'a."), because no transitive verb exists before then.
+- The German grain policy (merge only same word and same first_entry;
+  delete gloss-only concepts) applies to French.
 
 ## Known gaps
 
