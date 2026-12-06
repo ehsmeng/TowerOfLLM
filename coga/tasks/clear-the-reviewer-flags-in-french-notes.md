@@ -205,7 +205,8 @@ trial on a scratch clone (1–100, `--no-commit`) = $0.80.
    ("'day-zeu' (/de.zø/)"), which no other box may have.
 5. Lemma changes: la/les pronoun base → `le`; `connaître` → `connaitre`
    (330), `asseoir` → `assoir` (566). Not flagged, so not touched: 490
-   connait still has base `connaître`. Fix by hand in finalize?
+   connait had base `connaître`: fixed by hand on the owner's request
+   (entry and meaning base → `connaitre`, 11th local commit, 2026-12-06).
 6. For `render-the-french-book-pdf`, not this ticket: the front matter still
    says the reviewer's "remarks are printed where they apply, marked NOTE"
    and shows the sample "NOTE The English is freer than the German here."
@@ -279,3 +280,12 @@ texts cut to the changed part):
 - fixed · `pronunciation.oeufs` @981 · explanation: …the f and the s are silent, so it sounds like 'deu-zeu'… → …the f and the s are silent and the vowel becomes more closed, so it sounds like 'day-zeu' (/de.zø/)…
 - fixed · `verb.connaitre.passe_compose` @999 · explanation: In the passé composé, connaî… → In the passé composé, connai…
 - fixed · `comparison.pire` @1000 · explanation: …pire jour, la pire idée. Don't confuse it with mieux, 'better', the comparative of bie… → …pire jour, la pire idée. Its opposite is meilleur, 'better', the comparative of bo…
+
+## Review and finalize (2026-12-06)
+
+Owner approved the decision list in the session ("approved, push both
+repos"); no feedback to apply beyond the 490 base fix. Re-run before pushing:
+unittest 192 OK, schema validate 0 errors, checker 0 problems.
+TowerOfLLM-French pushed (11 commits, e5bfa98..HEAD). Hub: tool code pushed
+as 3c7d39d, context page synced by coga. Nothing left to do in finalize
+except the bump.
