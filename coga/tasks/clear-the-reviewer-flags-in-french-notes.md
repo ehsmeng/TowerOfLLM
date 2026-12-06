@@ -1,6 +1,6 @@
 ---
 title: Clear the reviewer flags in French notes
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - french/content-generation
@@ -17,7 +17,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 agent: claude
