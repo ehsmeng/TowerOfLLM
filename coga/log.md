@@ -289,3 +289,4 @@
 2026-12-06 18:29 v1 [clear-the-reviewer-flags-in-french-notes] [human:ehsmeng] created (status=draft)
 2026-12-06 18:33 v1 [clear-the-reviewer-flags-in-french-notes] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-06 18:33 v1 [clear-the-reviewer-flags-in-french-notes] [human:ehsmeng] started (active → in_progress) via coga launch
+2026-12-06 18:33 v1 [clear-the-reviewer-flags-in-french-notes] [human:ehsmeng] launched (operator=claude, agent=claude)
