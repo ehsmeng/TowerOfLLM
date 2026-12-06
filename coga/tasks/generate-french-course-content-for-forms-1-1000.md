@@ -15,9 +15,10 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 contexts:
 - german/content-generation
+- french/content-generation
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
@@ -135,3 +136,34 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build (2026-12-06)
+
+Tooling (hub, uncommitted until the step closes; tests 157 OK):
+- `tools/checker.py`: `Vocabulary.for_language` (names + SHARED). `l'` known from min(le, la) = 14, `later` reports `le`.
+  Opt-in `STRICT_SPELLING` (French): a token `modernize` would respell is flagged "old spelling". German keeps silent mapping (its test expects `daß` to pass).
+  Opt-in `check_text(text)` hook: French flags missing elision (je ai, le homme, si il), with `H_ASPIRE` = every aspirated h-form in words.json, classified by hand.
+- `tools/generate.py`: prompts take language slots from `PROMPT` in `<lang>/wordlist.py` (defaults: `PROMPT_DEFAULTS`); `PLACES`/`NOT_CAST` moved into the language modules; `normalize_text` hook runs on every generated text.
+  German prompts render byte-identical to before (diffed, 73 KB incl. vocab and cast). German checker: still 0 problems.
+- `french/wordlist.py`: STRICT_SPELLING, check_text, H_ASPIRE, normalize_text, PLACES, NOT_CAST (Trump, Poutine, Hitler, Jésus, surnames...), PROMPT (French rules section; reviewer told the 1990 house style).
+- Context `french/content-generation` written and attached.
+- Env: installed `anthropic` (2.17.0) into miniconda python and upgraded Brotli 1.0.9 -> 1.2.1 (httpx2 passes `output_buffer_limit`; the old Brotli crashed the first pilot attempt before any write). `.venv` is the audio env; don't use it for generate.
+
+Owner decisions (2026-12-06, in session): plain space before ? ! : ; and inside « » (PDF makes it non-breaking); `l'on` forbidden, write `on`.
+
+### Pilot 1–100 progress
+
+- 2026-12-06: batches 1–10 … 91–100 done, one commit each in TowerOfLLM-French (4916388 … 49a74c6), not pushed. 0 drops; retries only in 81–90 and 91–100. Schema: 0 errors. Checker 1..100: 0 problems.
+  Log: cache/generate/french-20261206-*-claude-opus-5-5.jsonl (last run), console log cache/pilot-fr-1-100.log.
+  Totals: 942 sentences (65 ahead), 84 grammar concepts, 24 sentences carry a reviewer `review`. Cost $4.84 = **$0.48 per 10 words** (German was $0.55–0.60). Estimate for 101–1,000: ~$45–55 plus a review pass.
+  Hub tooling changes are **uncommitted** in the hub working tree (build step: don't commit). Hub main == origin/main at handoff.
+
+### Points for the owner to judge (review step)
+1. **1990 spelling**: enforced by the checker (STRICT_SPELLING), so no traditional spelling can be in 1–100. Check that the kept-circumflex exceptions read right to you.
+2. **Elision**: obligatory and checked (missing elision is a violation, h aspiré listed). `l'` = le/la works (50 uses, e.g. 2 "Berlin est à l'est de Paris."). The `elision` concept comes first, at entry 4 (C'est). Open question: should `l'` show up in "later words" as `le`, as it does now, or as `le/la`?
+3. **Early ahead sentences**: 65, mostly 1–60 (no nouns before ~41 maison). E.g. 1 "Il pleut.", 6 "Je te suis." (suivre), 10 "Elle n'est pas avec moi." Same acceptance as German 1–100?
+4. **Grammar concepts**: 84 in 100 entries (German grain policy not applied). Looks fine-grained: question.inversion / .t / .complex; determiner.possessive / .son / .agreement / .votre / .leur. Should the German merge/delete policy apply before finalize, or only at the review pass?
+5. **Cost**: $0.48 / 10 words with Opus 5.5 / high.
+6. **New known gap, homographs across meanings**: the checker passes "J'aime l'été." (été = summer) because the participle été is known. The reviewer caught it (entries 87, 90); the known-words rule can't. Same class as German. Fix sentences in the review pass, or accept?
+7. Reviewer flags (24, all printed as `review` in the data): the usual mix of fair ones (Mais si ≠ "of course", "Est-ce Maria ?" stilted, avoir *du* temps) and debatable ones. The repair policy from German applies in finalize.
+8. `suis` = follow (suivre) is taught as a meaning of entry 6, so 14/20 use "Je le suis" / "Je ne vous suis pas" as object-pronoun examples. Reviewer finds that confusing. Keep?

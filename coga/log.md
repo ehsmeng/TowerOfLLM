@@ -267,3 +267,4 @@
 2026-12-06 07:18 v1 [generate-french-course-content-for-forms-1-1000] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-06 07:18 v1 [generate-french-course-content-for-forms-1-1000] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-06 07:18 v1 [generate-french-course-content-for-forms-1-1000] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-06 07:58 v1 [generate-french-course-content-for-forms-1-1000] [agent:claude] advanced to step 2 (review) → ehsmeng — French pilot 1–100 committed in TowerOfLLM-French (not pushed); $0.48/10 words; 8 points to judge on the blackboard. Hub tooling changes uncommitted.
