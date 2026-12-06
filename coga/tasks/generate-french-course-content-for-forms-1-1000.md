@@ -2,6 +2,7 @@
 title: Generate French course content for forms 1-1000
 status: draft
 owner: ehsmeng
+agent: claude
 workflow:
   name: build/agent-then-review
   steps:
@@ -15,11 +16,35 @@ workflow:
     skills: []
     assignee: agent
 step: 1 (build)
+contexts:
+  - german/content-generation
+secrets:
+  - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
 
 Generate French entries and grammar.json for learning-order forms 1–1,000 in TowerOfLLM-French: pilot 1–100 for owner review, then the full run.
+
+The French word list and learning order are final (PR #12, merged 2026-12-06): `french/` in the hub, `json/words.json` in `../TowerOfLLM-French`. Use the same tools as German (`tools.generate`, `tools.checker`) with `french --repo ../TowerOfLLM-French`. `german/content-generation` is attached for the shared setup (model, effort, cost, reviewer limits, learning-order rule). Its German-specific editorial points do not apply to French unless this ticket says so.
+
+### Steps under `build/agent-then-review`
+- **build**: do the deliverables below, then generate the pilot (forms 1–100) and commit it in the course repo. On the blackboard, list the points for the owner to judge: 1990 spelling, elision handling, quality of the early ahead sentences, grammar concepts, and cost per 10 words.
+- **review**: the owner reads the pilot and approves it or writes feedback.
+- **finalize**: apply the feedback (regenerate 1–100 if needed), then generate 101–1,000 in batches. This is a long, resumable run: commit and push in the course repo after each batch, and add a progress line per batch to the blackboard. Then run the review pass and the checker on 1–1,000.
+
+### Deliverables
+- **New context `french/content-generation`** (`coga/contexts/french/content-generation/SKILL.md`), modeled on the German one. It holds the French editorial policy:
+  - Every generated sentence uses the 1990 rectified spelling (`french/spelling.txt` is the corpus-derived map; forms in `words.json` are already rectified), with the same exceptions the word list kept (`sûr`, `mûr`, `dû`, `crû`, `jeûne`, passé simple / imperfect subjunctive).
+  - Numbers are written as words, hyphenated in the 1990 form (`vingt-et-un`), never as digits.
+  - How elision, `l'`, and inversion are written and taught.
+  Add the new context to this ticket's `contexts:` once it exists.
+- **Checker and generator fit for French.** `tools/checker.py` tokenizes through the language's `split_clitics`, so `j'ai` → `je` + `ai` should already work. Verify it, and fix the case that probably breaks: `l'` is a `SHARED` placeholder (split between `le`/`la` in the counts), so the known-words rule needs a rule such as "`l'` is known once `le` or `la` is". Check that the generator's prompts and parsing work for French, not just German (names via `french/names.txt`; `NOT_CAST` is German-specific). Keep changes language-neutral or behind opt-in hooks in `french/wordlist.py`, and keep German output unchanged.
+- **Tests**: French fixture tests for any checker or hook change. `python -m unittest discover tools` stays green.
+- **Content**: entries `json/entries/00001 ….json` … `01000 ….json` and `json/grammar.json` in TowerOfLLM-French, passing `python -m tools.schema validate french --repo ../TowerOfLLM-French` and `python -m tools.checker french --repo ../TowerOfLLM-French`.
+
+### Out of scope
+- Verb tables (`tools/verbs.py` is German-only), audio, and the book PDF. Each is a later ticket.
 
 ## Context
 
