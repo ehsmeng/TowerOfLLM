@@ -204,21 +204,34 @@ belong to the sentence checker (`write-sentence-checker`).
 Source data for the PDF appendix. Has `schema_version`, `language`, and
 `verbs[]`: the 20 most common verbs, sorted by `total_count` descending.
 `total_count` is the summed `count` of all the verb's forms in `words.json`,
-grouped by `base` (`bin` + `ist` + `war` + … → `sein`). Count only forms whose
-entry has a VERB/AUX meaning with that base, so possessive `sein` is not
-counted.
+grouped by `base` (`bin` + `ist` + `war` + … → `sein`; `suis` + `est` + … →
+`être`). Count only forms whose entry has a VERB/AUX meaning with that base,
+so possessive `sein` is not counted; a form shared with a non-verb word or
+another verb is counted in part (`count_splits`). How the bases are found is
+in `tools/verbs.py` and each file's `notes`.
 
 Each verb has:
 
 - `base` (infinitive), `translation` ("to be"), `total_count`
-- `tenses[]`: each item is `{tense, label, forms, examples?}`. `tense` is an id
-  (`praesens`, `praeteritum`, `perfekt`, `plusquamperfekt`, `futur_i`,
-  `futur_ii`, `konjunktiv_i`, `konjunktiv_ii`, `imperativ` for German).
-  `label` is the table heading. `forms` maps person/number labels to forms, in
-  display order (`"ich": "bin"`, …; the imperative has only `du`/`ihr`/`Sie`).
+- `tenses[]`: each item is `{tense, label, forms, examples?}`. `tense` is a
+  lowercase ASCII id and `label` the table heading; both come from the
+  language's `VERBS` hook in `<lang>/wordlist.py`:
+  - German: `praesens`, `praeteritum`, `perfekt`, `plusquamperfekt`,
+    `futur_i`, `futur_ii`, `konjunktiv_i`, `konjunktiv_ii`, `imperativ`.
+  - French: `present`, `imparfait`, `passe_compose`, `plus_que_parfait`,
+    `passe_simple`, `futur_simple`, `futur_anterieur`,
+    `conditionnel_present`, `subjonctif_present`, `imperatif`.
+
+  `forms` maps person/number labels to forms, in display order (`"ich":
+  "bin"`, …; the German imperative has only `du`/`ihr`/`Sie`, the French one
+  `tu`/`nous`/`vous`). A person or the imperative is omitted where the verb
+  has none (modal imperatives; French `falloir` has only `il/elle/on`).
   Tense ids and person labels are data, so other languages use their own
   without schema changes. Compound tenses store the full phrase
-  (`"bin gewesen"`). `examples` maps a person label to one minimal sentence
+  (`"bin gewesen"`, `"suis allé(e)"`). Forms carry no subject pronoun, except
+  in French: an elided je (`"j'ai"`) and the subjonctif's que + pronoun
+  (`"que je sois"`, `"qu'il soit"`); être compounds mark agreement as
+  `allé(e)`, `allé(e)s`, `allé(e)(s)`. `examples` maps a person label to one minimal sentence
   using that form, `{text, en, notes?}`, printed beside it. Verb examples
   carry no `review`: `tools/verbs.py` acts on every reviewer flag (fixes the
   example or drops the flag) and the PDF never prints one in the appendix.
@@ -232,8 +245,8 @@ Each verb has:
   not print it.
 
 Top-level `persons` maps every person label used in `forms` to English
-(`"ich": "I"`, `"sie/Sie": "they / you (formal)"`); the PDF prints it under
-the label.
+(`"ich": "I"`, `"sie/Sie": "they / you (formal)"`, `"il/elle/on": "he / she /
+it / one"`); the PDF prints it under the label.
 
 The validator checks structure (unique verbs, unique tense ids per verb,
 non-empty NFC forms), the sort order, that each `base` occurs in

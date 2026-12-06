@@ -1,19 +1,20 @@
 """Generate json/verbs.json (in the course repo, --repo): the most common verbs with full conjugation tables.
 
-Pipeline (German; other languages need their own tense/person tables below):
+Language-neutral pipeline. Everything language-specific (persons, tenses, the
+kaikki tag mapping, prompts, form and example checks) comes from the ``VERBS``
+hook dict in ``<lang>/wordlist.py``, loaded as a ``VerbLang`` (see its fields).
 
-1. **Index** the kaikki.org Wiktionary extract (English Wiktionary, German
-   entries; ``cache/kaikki/``, gitignored, downloaded once) into
-   ``cache/kaikki/verb-index.json``: per verb, its single-word forms and its
-   conjugation table by (tense, person).
-2. **Readings.** For every form in ``words.json``: if it has an entry (1-100
-   for the pilot), its VERB/AUX ``meanings[].base`` give the verbs; otherwise
-   ``simplemma`` gives the lemma and the kaikki index gives every verb whose
-   paradigm contains the form. A form is *unambiguous* when exactly one verb
-   claims it and nothing else does (entry: only verb meanings of that base;
-   no entry: simplemma's lemma is that verb and no other paradigm has the
-   form). simplemma is checked against the entries' bases; disagreements are
-   reported.
+1. **Index** the kaikki.org Wiktionary extract (English Wiktionary, entries of
+   the language; ``cache/kaikki/<lang>/``, gitignored, downloaded once) into
+   ``cache/kaikki/<lang>/verb-index.json``: per verb, its single-word forms and
+   its conjugation table by (tense, person).
+2. **Readings.** For every form in ``words.json``: if it has an entry, its
+   VERB/AUX ``meanings[].base`` give the verbs; otherwise ``simplemma`` gives
+   the lemma and the kaikki index gives every verb whose paradigm contains the
+   form. A form is *unambiguous* when exactly one verb claims it and nothing
+   else does (entry: only verb meanings of that base; no entry: simplemma's
+   lemma is that verb and no other paradigm has the form). simplemma is
+   checked against the entries' bases; disagreements are reported.
 3. **Rank.** ``lower[v]`` sums unambiguous counts, ``upper[v]`` adds every
    ambiguous form that could be ``v``. Every verb whose upper bound reaches the
    N-th largest lower bound is a candidate, so no verb outside the candidates
@@ -23,9 +24,10 @@ Pipeline (German; other languages need their own tense/person tables below):
    and partly counted forms are stored as ``count_splits``.
 4. **Generate** each of the top N verbs (one structured-output call): every
    tense, participles, and one minimal example sentence per form. Checked
-   in-process (all tenses and persons present, each example uses its form) and
-   cross-checked against kaikki. Problems get ``--retries`` repair rounds; any
-   kaikki mismatch still left is reported, never silently dropped.
+   in-process (all tenses and persons present, each example uses its form,
+   the language's own form and example checks) and cross-checked against
+   kaikki. Problems get ``--retries`` repair rounds; any kaikki mismatch still
+   left is reported, never silently dropped.
 5. **Review and repair** (default on): a second call flags problems in forms
    or examples. A repair call then acts on every flag: it fixes the example or
    translation (or a form, which must still pass the checks and the kaikki
@@ -33,18 +35,19 @@ Pipeline (German; other languages need their own tense/person tables below):
    repaired verb is reviewed again, up to ``--repair-rounds`` times. Flags are
    never written to verbs.json (human review 2026-11-28: no reviewer comments
    in the appendix); any flag still open after the last round is listed in
-   ``cache/verbs/report.md`` and printed to stderr for a human.
+   the report and printed to stderr for a human.
 
-Model output is cached per step under ``cache/verbs/`` (shares, generated,
-reviewed and repaired verbs), so a re-run resumes; ``--force`` regenerates the verbs (shares
-stay cached unless ``--reshare``). The API key is read from
-``TOWER_ANTHROPIC_KEY`` only. A report of the ranking, the simplemma check and
-all kaikki mismatches is written to ``cache/verbs/report.md``.
+Model output is cached per step under ``cache/verbs/<lang>/`` (shares,
+generated, reviewed and repaired verbs), so a re-run resumes; ``--force``
+regenerates the verbs (shares stay cached unless ``--reshare``). The API key
+is read from ``TOWER_ANTHROPIC_KEY`` only. A report of the ranking, the
+simplemma check and all kaikki mismatches is written to
+``cache/verbs/<lang>/report.md``.
 
 CLI:
     python -m tools.verbs german --repo ../TowerOfLLM-German               # rank + generate + review -> <repo>/json/verbs.json
     python -m tools.verbs german --repo ../TowerOfLLM-German --rank-only   # print the ranking (needs the share call)
-    python -m tools.verbs german --repo ../TowerOfLLM-German --only sein,haben --force
+    python -m tools.verbs french --repo ../TowerOfLLM-French --only être,avoir --force
 
 words.json and the entries are read from ``--repo``; verbs.json is written and
 committed there (pushed with ``--push``).
@@ -71,85 +74,122 @@ from tools.schema import (SCHEMA_VERSION, CountSplit, Entry, Example, LanguagePa
                           validate_language)
 
 REPO = Path(__file__).resolve().parent.parent
-KAIKKI_URL = "https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl"
-KAIKKI_DIR = REPO / "cache" / "kaikki"
-KAIKKI_PATH = KAIKKI_DIR / "kaikki.org-dictionary-German.jsonl"
-INDEX_PATH = KAIKKI_DIR / "verb-index.json"
-CACHE = REPO / "cache" / "verbs"
+KAIKKI_ROOT = REPO / "cache" / "kaikki"
+CACHE_ROOT = REPO / "cache" / "verbs"
 DEFAULT_TOP = 20
 VERB_POS = {"VERB", "AUX"}
 OTHER = "other"
 
-PERSONS = {  # label -> English, display order (human review 2026-11-28)
-    "ich": "I",
-    "du": "you (informal, one person)",
-    "er/sie/es": "he / she / it",
-    "wir": "we",
-    "ihr": "you (informal, several)",
-    "sie/Sie": "they / you (formal)",
-    "Sie": "you (formal)",
-}
-FINITE_PERSONS = ["ich", "du", "er/sie/es", "wir", "ihr", "sie/Sie"]
-IMPERATIVE_PERSONS = ["du", "ihr", "Sie"]
-TENSES = [  # id, label (same as the illustrative docs/example verbs.json)
-    ("praesens", "Präsens (present)"),
-    ("praeteritum", "Präteritum (simple past)"),
-    ("perfekt", "Perfekt (present perfect)"),
-    ("plusquamperfekt", "Plusquamperfekt (past perfect)"),
-    ("futur_i", "Futur I (future)"),
-    ("futur_ii", "Futur II (future perfect)"),
-    ("konjunktiv_i", "Konjunktiv I (reported speech)"),
-    ("konjunktiv_ii", "Konjunktiv II (would be)"),
-    ("imperativ", "Imperativ (command)"),
-]
-TENSE_IDS = [t for t, _ in TENSES]
-LABELS = dict(TENSES)
-OPTIONAL_TENSES = {"imperativ"}   # e.g. modal verbs have no proper imperative
+TOKEN_RE = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*")
+WORD_RE = re.compile(r"^[^\W\d_]+$")
 
 
-def persons_of(tense: str) -> list[str]:
-    return IMPERATIVE_PERSONS if tense == "imperativ" else FINITE_PERSONS
+def tokens(text: str) -> list[str]:
+    return [t.lower() for t in TOKEN_RE.findall(text)]
+
+
+def form_words(form: str) -> list[set[str]]:
+    """Default: each word of the form must occur as itself."""
+    return [{w} for w in tokens(form)]
+
+
+# ---------------------------------------------------------------------------
+# Language hooks
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class VerbLang:
+    """Language tables and hooks for the verb appendix: the ``VERBS`` dict in
+    ``<lang>/wordlist.py`` supplies every field without a default (``key``,
+    ``name`` and ``code`` come from the directory and ``language.toml``)."""
+    key: str                                   # hub directory name, e.g. "german" (cache subdirectory)
+    name: str                                  # "German" (used in retry prompts)
+    code: str                                  # kaikki lang_code and simplemma language, e.g. "de"
+    kaikki_url: str
+    persons: dict[str, str]                    # label -> English, display order
+    finite_persons: list[str]
+    imperative: str                            # tense id of the imperative
+    imperative_persons: list[str]
+    tenses: list[tuple[str, str]]              # (id, label) in display order
+    optional_tenses: set[str]                  # tenses a verb may lack (imperative of modals)
+    prompts: dict[str, str]                    # "shares", "gen", "review", "repair" system prompts
+    kaikki_cell: Optional[Callable[[set[str]], Optional[tuple[str, str]]]] = None
+    # (word, kaikki forms) -> paradigm dict; default `paradigm` with `kaikki_cell`. A paradigm may
+    # carry "absent": {tense: [persons kaikki marks as nonexistent]} (impersonal verbs).
+    paradigm: Optional[Callable[[str, list[dict]], dict]] = None
+    # (paradigm, all indexed verbs) -> {tense: {person: [accepted forms]}} for the cross-check
+    expected_cells: Optional[Callable[[dict, dict], dict]] = None
+    # a table cell's form as kaikki spells it (e.g. strip "j'" / "que je"); default unchanged
+    cell_key: Callable[[str, str, str], str] = lambda tense, person, form: form
+    form_words: Callable[[str], list[set[str]]] = form_words   # words an example must contain
+    text_tokens: Callable[[str], list[str]] = tokens
+    ersatz_infinitive: bool = False            # German: "habe kommen können" uses "habe gekonnt"
+    # A form with an entry is also ambiguous when another kaikki paradigm or a kaikki non-verb
+    # word has it (French "suis" = être, though the entry omits suivre; "avoir" the noun).
+    entry_kaikki_readings: bool = False
+    headword: Callable[[str], str] = lambda w: w   # index key for a kaikki headword (French: 1990 spelling)
+    keep_verb: Callable[[dict, dict], bool] = lambda rec, p: True   # (kaikki record, paradigm) -> index it?
+    entry_base: Callable[[str], str] = lambda b: b  # an entry meaning's base as a ranked verb (se passer -> passer)
+    check_forms: Callable[..., list[str]] = lambda g: []        # GenVerb -> problems
+    check_example: Callable[[str, str, str], list[str]] = lambda text, form, tense: []
+    normalize_text: Callable[[str], str] = lambda t: t           # applied to every example sentence
+    nonverb_example: str = "a non-verb homograph"                # for the notes
+    notes: str = ""                                              # language notes appended to verbs.json notes
+
+    @property
+    def tense_ids(self) -> list[str]:
+        return [t for t, _ in self.tenses]
+
+    @property
+    def labels(self) -> dict[str, str]:
+        return dict(self.tenses)
+
+    def persons_of(self, tense: str) -> list[str]:
+        return self.imperative_persons if tense == self.imperative else self.finite_persons
+
+    @property
+    def kaikki_dir(self) -> Path:
+        return KAIKKI_ROOT / self.key
+
+    @property
+    def kaikki_path(self) -> Path:
+        return self.kaikki_dir / self.kaikki_url.rsplit("/", 1)[-1]
+
+    @property
+    def index_path(self) -> Path:
+        return self.kaikki_dir / "verb-index.json"
+
+    @property
+    def cache(self) -> Path:
+        return CACHE_ROOT / self.key
+
+    def make_paradigm(self, word: str, forms: list[dict]) -> dict:
+        if self.paradigm is not None:
+            return self.paradigm(word, forms)
+        return paradigm(forms, self.kaikki_cell)
+
+    def expected(self, p: dict, verbs: dict | None = None) -> dict:
+        if self.expected_cells is not None:
+            return self.expected_cells(p, verbs or {})
+        return {t: dict(c) for t, c in p.get("table", {}).items()}
+
+
+def load_verb_lang(root: Path) -> VerbLang:
+    from tools.frequency import load_language_module
+    mod = load_language_module(root)
+    if not hasattr(mod, "VERBS"):
+        raise AttributeError(f"{root / 'wordlist.py'}: no VERBS hook (needed by tools.verbs)")
+    cfg = load_config(root)
+    return VerbLang(key=Path(root).resolve().name, name=cfg.name, code=cfg.code, **mod.VERBS)
 
 
 # ---------------------------------------------------------------------------
 # kaikki index
 # ---------------------------------------------------------------------------
 
-_PERSON_TAGS = {("first-person", "singular"): "ich", ("second-person", "singular"): "du",
-                ("third-person", "singular"): "er/sie/es", ("first-person", "plural"): "wir",
-                ("second-person", "plural"): "ihr", ("third-person", "plural"): "sie/Sie"}
-WORD_RE = re.compile(r"^[^\W\d_]+$")
 
-
-def kaikki_cell(tags: set[str]) -> tuple[str, str] | None:
-    """Map one kaikki form's tags to (tense id, person label), or None."""
-    multi = "multiword-construction" in tags
-    if "imperative" in tags:
-        if "second-person" not in tags:
-            return None
-        return ("imperativ", "du" if "singular" in tags else "ihr" if "plural" in tags else None) \
-            if ("singular" in tags or "plural" in tags) else None
-    person = next((p for (a, b), p in _PERSON_TAGS.items() if a in tags and b in tags), None)
-    if person is None or "infinitive" in tags or "participle" in tags:
-        return None
-    if "indicative" in tags:
-        for tag, tid in (("present", "praesens"), ("preterite", "praeteritum"),
-                         ("perfect", "perfekt"), ("pluperfect", "plusquamperfekt"),
-                         ("future-i", "futur_i"), ("future-ii", "futur_ii")):
-            if tag in tags:
-                if tid in ("praesens", "praeteritum") and multi:
-                    return None
-                return tid, person
-        return None
-    if "subjunctive" in tags and not multi and not tags & {"perfect", "pluperfect", "future"}:
-        if "subjunctive-i" in tags:
-            return "konjunktiv_i", person
-        if "subjunctive-ii" in tags:
-            return "konjunktiv_ii", person
-    return None
-
-
-def paradigm(forms: list[dict]) -> dict:
+def paradigm(forms: list[dict], cell: Callable[[set[str]], Optional[tuple[str, str]]]) -> dict:
     """{"forms": [single-word forms], "table": {tense: {person: [variants]}}, "participles": {...}}"""
     single: set[str] = set()
     table: dict[str, dict[str, list[str]]] = {}
@@ -165,9 +205,9 @@ def paradigm(forms: list[dict]) -> dict:
                 parts[kind].append(form)
         if WORD_RE.match(form) and "multiword-construction" not in tags:
             single.add(form)
-        cell = kaikki_cell(tags)
-        if cell:
-            variants = table.setdefault(cell[0], {}).setdefault(cell[1], [])
+        c = cell(tags)
+        if c:
+            variants = table.setdefault(c[0], {}).setdefault(c[1], [])
             if form not in variants:
                 variants.append(form)
     return {"forms": sorted(single), "table": table, "participles": parts}
@@ -175,23 +215,37 @@ def paradigm(forms: list[dict]) -> dict:
 
 def merge_paradigm(a: dict, b: dict) -> dict:
     out = {"forms": sorted(set(a["forms"]) | set(b["forms"])), "table": {}, "participles": {}}
-    for key in ("table",):
-        for src in (a[key], b[key]):
-            for t, cells in src.items():
-                for p, vs in cells.items():
-                    dst = out[key].setdefault(t, {}).setdefault(p, [])
-                    dst += [v for v in vs if v not in dst]
+    for src in (a["table"], b["table"]):
+        for t, cells in src.items():
+            for p, vs in cells.items():
+                dst = out["table"].setdefault(t, {}).setdefault(p, [])
+                dst += [v for v in vs if v not in dst]
     for src in (a["participles"], b["participles"]):
         for k, vs in src.items():
             dst = out["participles"].setdefault(k, [])
             dst += [v for v in vs if v not in dst]
+    if "aux" in a or "aux" in b:
+        out["aux"] = {}
+        for src in (a.get("aux", {}), b.get("aux", {})):
+            for t, xs in src.items():
+                dst = out["aux"].setdefault(t, [])
+                dst += [x for x in xs if x not in dst]
+    if "absent" in a or "absent" in b:
+        absent = {}
+        for src in (a.get("absent", {}), b.get("absent", {})):
+            for t, ps in src.items():
+                for p in ps:
+                    if p not in out["table"].get(t, {}) and p not in absent.setdefault(t, []):
+                        absent[t].append(p)
+        out["absent"] = {t: ps for t, ps in absent.items() if ps}
     return out
 
 
-def build_index(src: Path = KAIKKI_PATH, dst: Path = INDEX_PATH) -> dict:
+def build_index(lang: VerbLang) -> dict:
+    src, dst = lang.kaikki_path, lang.index_path
     if not src.exists():
-        sys.exit(f"error: {src} missing. Download it once (gitignored, ~1.1 GB):\n"
-                 f"  curl -L -o '{src}' {KAIKKI_URL}")
+        sys.exit(f"error: {src} missing. Download it once (gitignored):\n"
+                 f"  mkdir -p '{src.parent}' && curl -L -o '{src}' {lang.kaikki_url}")
     print(f"indexing {src.name} (verbs only) ...", file=sys.stderr)
     sha = hashlib.sha256()
     verbs: dict[str, dict] = {}
@@ -200,7 +254,7 @@ def build_index(src: Path = KAIKKI_PATH, dst: Path = INDEX_PATH) -> dict:
         for raw in fh:
             sha.update(raw)
             rec = json.loads(raw)
-            if rec.get("lang_code") != "de":
+            if rec.get("lang_code") != lang.code:
                 continue
             if rec.get("pos") != "verb":
                 if rec.get("pos") not in ("name", "character", "symbol", "suffix", "prefix"):
@@ -213,21 +267,24 @@ def build_index(src: Path = KAIKKI_PATH, dst: Path = INDEX_PATH) -> dict:
             if senses and all(x.get("form_of") or "form-of" in (x.get("tags") or []) for x in senses):
                 continue                     # an inflected form's own page ("wurde"), not a verb
             word = unicodedata.normalize("NFC", rec["word"])
-            p = paradigm(rec.get("forms") or [])
+            p = lang.make_paradigm(word, rec.get("forms") or [])
+            if not lang.keep_verb(rec, p):
+                continue
+            word = lang.headword(word)
             if WORD_RE.match(word):
                 p["forms"] = sorted(set(p["forms"]) | {word})
             verbs[word] = merge_paradigm(verbs[word], p) if word in verbs else p
-    index = {"source": KAIKKI_URL, "file": src.name, "sha256": sha.hexdigest(),
+    index = {"source": lang.kaikki_url, "file": src.name, "sha256": sha.hexdigest(),
              "built": dt.date.today().isoformat(), "verbs": verbs, "nonverb": sorted(nonverb)}
     dst.write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
     print(f"  {len(verbs)} verbs -> {dst}", file=sys.stderr)
     return index
 
 
-def load_index(rebuild: bool = False) -> dict:
-    if INDEX_PATH.exists() and not rebuild:
-        return json.loads(INDEX_PATH.read_text(encoding="utf-8"))
-    return build_index()
+def load_index(lang: VerbLang, rebuild: bool = False) -> dict:
+    if lang.index_path.exists() and not rebuild:
+        return json.loads(lang.index_path.read_text(encoding="utf-8"))
+    return build_index(lang)
 
 
 # ---------------------------------------------------------------------------
@@ -254,9 +311,12 @@ class Ranked:
 
 def readings(words: WordList, entries: dict[int, Entry], verbs: dict[str, dict],
              lemmatize: Callable[[str], str],
-             nonverb: set[str] = frozenset()) -> tuple[dict[str, Reading], list[str]]:
+             nonverb: set[str] = frozenset(),
+             entry_kaikki: bool = False,
+             entry_base: Callable[[str], str] = lambda b: b) -> tuple[dict[str, Reading], list[str]]:
     """Verb readings per words.json form, plus simplemma-vs-entry disagreements.
-    `nonverb`: forms that kaikki also lists for a non-verb word (possessive "sein")."""
+    `nonverb`: forms that kaikki also lists for a non-verb word (possessive "sein").
+    `entry_kaikki`: widen an entry's verb readings by kaikki (VerbLang.entry_kaikki_readings)."""
     by_form: dict[str, set[str]] = {}
     for v, p in verbs.items():
         for f in p["forms"]:
@@ -267,13 +327,16 @@ def readings(words: WordList, entries: dict[int, Entry], verbs: dict[str, dict],
         claims = by_form.get(w.form, set())
         e = entries.get(w.order)
         if e is not None and e.form == w.form:
-            vb = {mn.base for mn in e.meanings if mn.pos in VERB_POS}
+            vb = {entry_base(mn.base) for mn in e.meanings if mn.pos in VERB_POS}
             lem = lemmatize(w.form)
             if vb and lem not in vb:
                 disagree.append(f"{w.form}: entry bases {sorted(vb)}, simplemma '{lem}'")
             if not vb:
                 continue
             other = any(mn.pos not in VERB_POS for mn in e.meanings)
+            if entry_kaikki:
+                vb = vb | claims
+                other = other or w.form in nonverb
             glosses = [f"{mn.pos} {mn.base}: {mn.gloss}" for mn in e.meanings]
             out[w.form] = Reading(w.form, w.count, vb, other or len(vb) > 1, glosses)
             continue
@@ -398,141 +461,68 @@ class GenRepair(BaseModel):
     actions: list[RepairAction]
 
 
-SHARES_SYSTEM = """\
-You estimate how a German word form's corpus count splits between its readings.
-The corpus is Tatoeba: short everyday sentences (many questions, dialogue, first
-and second person). Counts are per exact token, case-sensitive.
-
-For each form you get its count and the readings to split between: one or more
-verb infinitives (the form is a form of that verb) and "other" (every non-verb
-use: article, pronoun, possessive, adjective, noun, adverb, interjection, ...,
-and any verb not offered). Give a share per offered reading, summing to 1.
-Estimate realistically from your knowledge of German usage; a reading that is
-technically possible but archaic or very rare (e.g. "einen" = "to unite",
-"mal" = imperative of "malen" next to the particle "mal") gets ~0. Auxiliary
-and modal uses count for the verb (e.g. "wird" in the passive or future counts
-for "werden"). Give a one-line reason."""
-
-GEN_SYSTEM = """\
-You write conjugation tables for a German vocabulary book for English speakers.
-
-For the given verb produce:
-- `translation`: English infinitive gloss, e.g. "to be", "to have"; for a verb
-  with several senses, the main one(s) in a few words.
-- `present_participle`, `past_participle`.
-- `tenses`, in this order, with these ids: praesens, praeteritum, perfekt,
-  plusquamperfekt, futur_i, futur_ii, konjunktiv_i, konjunktiv_ii, imperativ.
-  Persons for all but imperativ, in order: ich, du, er/sie/es, wir, ihr, sie/Sie.
-  Imperativ persons: du, ihr, Sie. If the verb has no proper imperative (e.g.
-  modal verbs), omit the imperativ tense; omit any person the verb lacks.
-- Forms are standard modern German: the full phrase for compound tenses
-  ("bin gewesen", "hatte gemacht", "werde gemacht haben"), the correct
-  auxiliary (haben/sein) for Perfekt, Plusquamperfekt and Futur II, separable
-  prefixes split off in main-clause word order ("fange an", "fing an", "habe
-  angefangen"), the Konjunktiv II as the synthetic one-word form ("wäre",
-  "hätte", "machte"), never "würde + infinitive". Imperativ du without -e
-  where usual ("komm", "sei"), Sie as "<Konjunktiv I 3rd plural> Sie"
-  ("seien Sie", "kommen Sie", "fangen Sie an"). One form per cell (the most
-  common variant).
-- `examples`: for every tense and person, exactly one minimal, natural German
-  example sentence using exactly that form, plus its English translation.
-  Short (3-8 words), everyday words, the subject pronoun of that person
-  (for sie/Sie choose plural "sie" or formal "Sie"; for er/sie/es any of the
-  three). Each sentence must contain every word of the form (compound tenses
-  may split around other words, as German word order requires; for modal
-  verbs a double infinitive like "habe kommen können" is fine). Konjunktiv I
-  examples are reported speech ("Er sagt, ...") and Konjunktiv II examples are
-  wishes or conditions. Vary the sentences; don't repeat the same frame across
-  persons. English translations natural, not word-for-word."""
-
-REVIEW_SYSTEM = """\
-You review a German conjugation table and its example sentences for a book
-for English speakers. Flag only real problems: a wrong or non-standard form,
-wrong auxiliary, an example that does not use the form of its row, a German
-sentence that is ungrammatical or unnatural, or an English translation that
-is wrong. Severity "error" for wrong, "warning" for doubtful. `comment` is one
-short sentence saying what to change. No issues -> empty list. Never praise.
-
-Do not flag (these are settled decisions for this book):
-- a correct form only because it is rare, bookish or archaic in speech, or
-  because a Konjunktiv I form equals the indicative and speakers would switch
-  to Konjunktiv II or "würde" (the table shows the standard forms);
-- an auxiliary or modal use of the verb (e.g. "würde" + infinitive for
-  werden, a modal with a dependent infinitive): it is a use of that form;
-- "add a note": the book prints no notes on rows."""
-
-REPAIR_SYSTEM = """\
-You repair a German conjugation table for a vocabulary book for English
-speakers. You get the verb (forms, participles, one example sentence per
-tense and person) and a reviewer's issues. Act on every issue:
-- If it points to a real error or a clearly unnatural sentence or translation,
-  fix it: rewrite that example (German and/or English) so the problem is gone.
-  Keep the rules for examples: short (3-8 words), everyday words, the subject
-  pronoun of that person, every word of the row's form in the sentence
-  (compound tenses may split; a modal may use the double infinitive),
-  Konjunktiv I in reported speech, Konjunktiv II in wishes or conditions, and
-  a natural English translation that matches the German exactly.
-  Change a *form* only if it is wrong for standard modern German; the table is
-  checked against Wiktionary afterwards.
-- If it is not a real error (a correct but bookish form, a Konjunktiv I form
-  that equals the indicative, a request to add a note, a matter of taste),
-  dismiss it and leave the text unchanged.
-Return the complete verb (every tense, form and example, unchanged where no
-issue applies) and one action per issue: "fixed" or "dismissed" with a short
-reason."""
-
-
 # ---------------------------------------------------------------------------
 # Checks
 # ---------------------------------------------------------------------------
 
-TOKEN_RE = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*")
 
-
-def tokens(text: str) -> list[str]:
-    return [t.lower() for t in TOKEN_RE.findall(text)]
-
-
-def uses_form(text: str, form: str, base: str, past_participle: str) -> bool:
-    """Every word of `form` occurs in `text`; a past participle may be replaced by
-    the infinitive (Ersatzinfinitiv: "habe kommen können")."""
-    have = tokens(text)
-    for w in tokens(form):
-        if w in have:
+def uses_form(text: str, form: str, base: str, past_participle: str, lang: VerbLang) -> bool:
+    """Every word of `form` occurs in `text` (any alternative of a word, e.g. an agreed
+    participle "allé(e)s"); with `lang.ersatz_infinitive` a past participle may be replaced
+    by the infinitive (German Ersatzinfinitiv: "habe kommen können")."""
+    have = lang.text_tokens(text)
+    for alts in lang.form_words(form):
+        if alts & set(have):
             continue
-        if w == past_participle.lower() and base.lower() in have:
+        if (lang.ersatz_infinitive and past_participle.lower() in alts
+                and base.lower() in have):
             continue
         return False
     return True
 
 
-def check_verb(g: GenVerb, base: str) -> list[str]:
+def normalize_verb(g: GenVerb, lang: VerbLang) -> GenVerb:
+    """Apply the language's text normalization (typography) to every example sentence."""
+    for t in g.tenses:
+        for e in t.examples:
+            e.text = lang.normalize_text(e.text)
+    return g
+
+
+def check_verb(g: GenVerb, base: str, lang: VerbLang, p: dict | None = None) -> list[str]:
+    """In-process checks. A finite tense may lack a person only where kaikki (`p`) marks
+    that person as nonexistent (impersonal verbs: falloir has only the 3rd singular)."""
     errs: list[str] = []
+    absent = (p or {}).get("absent", {})
     if g.base != base:
         errs.append(f"base is '{g.base}', expected '{base}'")
     got = [t.tense for t in g.tenses]
-    want = [t for t in TENSE_IDS if t in got or t not in OPTIONAL_TENSES]
+    want = [t for t in lang.tense_ids if t in got or t not in lang.optional_tenses]
     if got != want:
         errs.append(f"tenses must be {want} in that order, got {got}")
     for t in g.tenses:
-        if t.tense not in TENSE_IDS:
+        if t.tense not in lang.tense_ids:
             continue
-        allowed = persons_of(t.tense)
+        allowed = lang.persons_of(t.tense)
         ps = [f.person for f in t.forms]
-        if [p for p in allowed if p in ps] != ps or not ps:
+        if [p_ for p_ in allowed if p_ in ps] != ps or not ps:
             errs.append(f"{t.tense}: persons must be a non-empty, in-order subset of {allowed}, got {ps}")
-        if t.tense != "imperativ" and len(ps) != len(allowed):
-            errs.append(f"{t.tense}: missing persons {[p for p in allowed if p not in ps]}")
+        if t.tense != lang.imperative:
+            if missing := [p_ for p_ in allowed if p_ not in ps and p_ not in absent.get(t.tense, [])]:
+                errs.append(f"{t.tense}: missing persons {missing}")
         forms = {f.person: f.form for f in t.forms}
         exs = [e.person for e in t.examples]
         if sorted(exs) != sorted(ps):
             errs.append(f"{t.tense}: need exactly one example per person {ps}, got {exs}")
         for e in t.examples:
             f = forms.get(e.person)
-            if f and not uses_form(e.text, f, base, g.past_participle):
+            if f and not uses_form(e.text, f, base, g.past_participle, lang):
                 errs.append(f"{t.tense}.{e.person}: example '{e.text}' does not use the form '{f}'")
             if not e.text.strip() or not e.en.strip():
                 errs.append(f"{t.tense}.{e.person}: empty example or translation")
+            if f:
+                errs += [f"{t.tense}.{e.person}: {m}" for m in lang.check_example(e.text, f, t.tense)]
+    errs += lang.check_forms(g)
     return errs
 
 
@@ -540,39 +530,28 @@ def _norm(s: str) -> str:
     return " ".join(unicodedata.normalize("NFC", s).split())
 
 
-def expected_cells(p: dict) -> dict[str, dict[str, list[str]]]:
-    """kaikki table plus a derived imperative Sie, only where kaikki has an imperative.
-    Sie takes the 3rd plural present ("tun Sie", "fangen Sie an"), except sein, which
-    takes Konjunktiv I ("seien Sie"); both are accepted."""
-    table = {t: dict(c) for t, c in p.get("table", {}).items()}
-    if not table.get("imperativ"):
-        return table
-    sie = []
-    for f in table.get("praesens", {}).get("sie/Sie", []) + table.get("konjunktiv_i", {}).get("sie/Sie", []):
-        head, *rest = f.split()
-        if (v := " ".join([head, "Sie", *rest])) not in sie:
-            sie.append(v)
-    if sie:
-        table["imperativ"]["Sie"] = sie
-    return table
-
-
-def crosscheck(g: GenVerb, p: dict | None) -> tuple[list[str], int, int]:
+def crosscheck(g: GenVerb, p: dict | None, lang: VerbLang,
+               verbs: dict | None = None) -> tuple[list[str], int, int]:
     """(mismatches, cells checked, cells without kaikki data)."""
     if p is None:
         return [f"'{g.base}' not in the kaikki index: nothing cross-checked"], 0, 0
-    exp = expected_cells(p)
+    exp = lang.expected(p, verbs)
+    absent = p.get("absent", {})
     bad, checked, missing = [], 0, 0
     for t in g.tenses:
         for f in t.forms:
             variants = exp.get(t.tense, {}).get(f.person)
             if not variants:
-                missing += 1
+                if f.person in absent.get(t.tense, []):
+                    bad.append(f"{t.tense}.{f.person}: '{f.form}' but kaikki has no such form")
+                else:
+                    missing += 1
                 continue
             checked += 1
-            if _norm(f.form) not in {_norm(v) for v in variants}:
+            if _norm(lang.cell_key(t.tense, f.person, f.form)) not in {_norm(v) for v in variants}:
                 bad.append(f"{t.tense}.{f.person}: '{f.form}' vs kaikki {variants}")
-    if t_missing := [t for t in exp if t in TENSE_IDS and t not in {x.tense for x in g.tenses}]:
+    if t_missing := [t for t in exp if t in lang.tense_ids and exp[t]
+                     and t not in {x.tense for x in g.tenses}]:
         bad.append(f"tenses omitted but in kaikki: {t_missing}")
     for kind, mine in (("present", g.present_participle), ("past", g.past_participle)):
         theirs = p.get("participles", {}).get(kind)
@@ -588,15 +567,15 @@ def crosscheck(g: GenVerb, p: dict | None) -> tuple[list[str], int, int]:
 # ---------------------------------------------------------------------------
 
 
-def to_verb(g: GenVerb, rk: Ranked, notes: str) -> Verb:
+def to_verb(g: GenVerb, rk: Ranked, notes: str, lang: VerbLang) -> Verb:
     """Reviewer flags are acted on by repair_verb, never stored (no `review`)."""
     tenses = []
     for t in g.tenses:
         ex = {e.person: e for e in t.examples}
         tenses.append(VerbTense(
-            tense=t.tense, label=LABELS[t.tense],
+            tense=t.tense, label=lang.labels[t.tense],
             forms={f.person: unicodedata.normalize("NFC", f.form) for f in t.forms},
-            examples={f.person: Example(unicodedata.normalize("NFC", ex[f.person].text),
+            examples={f.person: Example(unicodedata.normalize("NFC", lang.normalize_text(ex[f.person].text)),
                                         ex[f.person].en)
                       for f in t.forms if f.person in ex}))
     return Verb(base=rk.base, translation=g.translation, total_count=rk.total, tenses=tenses,
@@ -633,7 +612,7 @@ def share_prompt(batch: list[Reading]) -> str:
 
 
 def estimate_shares(gen, rs: dict[str, Reading], cands: list[str], cache: Path,
-                    reshare: bool, batch_size: int = 60) -> dict[str, dict[str, float]]:
+                    reshare: bool, system: str, batch_size: int = 60) -> dict[str, dict[str, float]]:
     cached = {} if reshare else _read_json(cache, {})
     cset = set(cands)
     todo = [r for r in sorted(rs.values(), key=lambda r: -r.count)
@@ -641,7 +620,7 @@ def estimate_shares(gen, rs: dict[str, Reading], cands: list[str], cache: Path,
             and sorted(cached.get(r.form, {}).get("readings", [])) != sorted(r.verbs | {OTHER})]
     for i in range(0, len(todo), batch_size):
         batch = todo[i:i + batch_size]
-        out: GenShares = gen.call(SHARES_SYSTEM, share_prompt(batch), GenShares,
+        out: GenShares = gen.call(system, share_prompt(batch), GenShares,
                                   f"shares {i + 1}-{i + len(batch)}/{len(todo)}")
         want = {r.form: r for r in batch}
         for fs in out.forms:
@@ -668,31 +647,33 @@ def gen_prompt(rk: Ranked) -> str:
             f"Write the full table with examples.")
 
 
-def retry_prompt(prev: GenVerb, problems: list[str]) -> str:
+def retry_prompt(prev: GenVerb, problems: list[str], lang: VerbLang) -> str:
     return ("Your previous answer:\n" + prev.model_dump_json() + "\n\nFix these problems and "
             "return the complete corrected verb. A note 'vs kaikki' quotes the Wiktionary table: "
-            "use its form unless you are sure it is wrong for standard modern German.\n- "
+            f"use its form unless you are sure it is wrong for standard modern {lang.name}.\n- "
             + "\n- ".join(problems))
 
 
-def generate_verb(gen, rk: Ranked, p: dict | None, retries: int) -> tuple[GenVerb, list[str], tuple[int, int]]:
-    g: GenVerb = gen.call(GEN_SYSTEM, gen_prompt(rk), GenVerb, f"verb {rk.base}")
+def generate_verb(gen, rk: Ranked, p: dict | None, retries: int, lang: VerbLang,
+                  verbs: dict | None = None) -> tuple[GenVerb, list[str], tuple[int, int]]:
+    g: GenVerb = normalize_verb(gen.call(lang.prompts["gen"], gen_prompt(rk), GenVerb,
+                                         f"verb {rk.base}"), lang)
     for attempt in range(retries + 1):
-        problems = check_verb(g, rk.base)
-        mismatch, checked, missing = crosscheck(g, p)
+        problems = check_verb(g, rk.base, lang, p)
+        mismatch, checked, missing = crosscheck(g, p, lang, verbs)
         if not problems and not mismatch:
             break
         if attempt == retries:
             if problems:
                 raise RuntimeError(f"{rk.base}: still failing after {retries} retries: {problems}")
             break
-        g = gen.call(GEN_SYSTEM, retry_prompt(g, problems + mismatch), GenVerb,
-                     f"verb {rk.base} retry {attempt + 1}")
+        g = normalize_verb(gen.call(lang.prompts["gen"], retry_prompt(g, problems + mismatch, lang),
+                                    GenVerb, f"verb {rk.base} retry {attempt + 1}"), lang)
     return g, mismatch, (checked, missing)
 
 
-def review_verb(gen, g: GenVerb, label: str = "") -> VerbReview:
-    return gen.call(REVIEW_SYSTEM, "Review this verb:\n" + g.model_dump_json(indent=1),
+def review_verb(gen, g: GenVerb, lang: VerbLang, label: str = "") -> VerbReview:
+    return gen.call(lang.prompts["review"], "Review this verb:\n" + g.model_dump_json(indent=1),
                     VerbReview, f"review {g.base}{label}")
 
 
@@ -707,7 +688,7 @@ def repair_prompt(g: GenVerb, issues: list[ReviewIssue], problems: list[str]) ->
 
 @dataclass
 class Repair:
-    """Outcome of review + repair for one verb (cached as cache/verbs/repair/<base>.json)."""
+    """Outcome of review + repair for one verb (cached as cache/verbs/<lang>/repair/<base>.json)."""
     verb: GenVerb
     rounds: list[dict]               # per round: issues found, actions taken
     open: list[ReviewIssue]          # issues the last review still raised
@@ -725,7 +706,7 @@ class Repair:
 
 
 def repair_verb(gen, g: GenVerb, first: VerbReview, p: dict | None, rounds: int,
-                retries: int) -> Repair:
+                retries: int, lang: VerbLang, verbs: dict | None = None) -> Repair:
     """Act on review issues: repair, re-review, up to `rounds` times. A repair that
     breaks the checks or adds a kaikki mismatch gets `retries` more tries, else it
     is discarded and the issues stay open."""
@@ -734,13 +715,15 @@ def repair_verb(gen, g: GenVerb, first: VerbReview, p: dict | None, rounds: int,
     for n in range(1, rounds + 1):
         if not issues:
             break
-        base_mismatch = set(crosscheck(g, p)[0])
+        base_mismatch = set(crosscheck(g, p, lang, verbs)[0])
         problems: list[str] = []
         for attempt in range(retries + 1):
-            out: GenRepair = gen.call(REPAIR_SYSTEM, repair_prompt(g, issues, problems), GenRepair,
+            out: GenRepair = gen.call(lang.prompts["repair"], repair_prompt(g, issues, problems),
+                                      GenRepair,
                                       f"repair {g.base} r{n}" + (f" retry {attempt}" if attempt else ""))
-            problems = check_verb(out.verb, g.base) + [
-                m for m in crosscheck(out.verb, p)[0] if m not in base_mismatch]
+            normalize_verb(out.verb, lang)
+            problems = check_verb(out.verb, g.base, lang, p) + [
+                m for m in crosscheck(out.verb, p, lang, verbs)[0] if m not in base_mismatch]
             if not problems:
                 break
         log.append({"issues": [i.model_dump() for i in issues],
@@ -749,7 +732,7 @@ def repair_verb(gen, g: GenVerb, first: VerbReview, p: dict | None, rounds: int,
         if problems:            # keep the last good verb; its issues stay open
             break
         g = out.verb
-        issues = review_verb(gen, g, f" r{n}").issues
+        issues = review_verb(gen, g, lang, f" r{n}").issues
     return Repair(g, log, issues)
 
 
@@ -767,26 +750,34 @@ def simplemma_lemmatizer(code: str) -> Callable[[str], str]:
     return lambda w: simplemma.lemmatize(w, lang=code)
 
 
+def ranking(root: Path, repo: Path | None, lang: VerbLang, gen, top: int, reshare: bool):
+    """(readings, shares, simplemma disagreements, kaikki index, entries) for `root`."""
+    paths = LanguagePaths(root, repo)
+    words = load_json(WordList, paths.words)
+    entries = load_entries(paths)
+    index = load_index(lang)
+    rs, disagree = readings(words, entries, index["verbs"], simplemma_lemmatizer(lang.code),
+                            set(index.get("nonverb", ())), lang.entry_kaikki_readings, lang.entry_base)
+    cands = candidates(rs, top)
+    print(f"{len(rs)} forms with a verb reading, {sum(r.ambiguous for r in rs.values())} ambiguous; "
+          f"{len(cands)} candidates", file=sys.stderr)
+    shares = estimate_shares(gen, rs, cands, lang.cache / "shares.json", reshare, lang.prompts["shares"])
+    return rs, shares, disagree, index, entries
+
+
 def run(root: Path, top: int, model: str, effort: str, retries: int, review: bool,
         force: bool, reshare: bool, only: set[str] | None, rank_only: bool,
         repair_rounds: int = 2, repo: Path | None = None) -> int:
     from tools.generate import Generator
     import simplemma
+    lang = load_verb_lang(root)
     cfg = load_config(root)
     paths = LanguagePaths(root, repo)
-    words = load_json(WordList, paths.words)
-    entries = load_entries(paths)
-    index = load_index()
+    cache = lang.cache
+    gen = Generator(model, effort, cache / "api.jsonl")
+    rs, shares, disagree, index, entries = ranking(root, repo, lang, gen, top, reshare)
     verbs_idx = index["verbs"]
-    rs, disagree = readings(words, entries, verbs_idx, simplemma_lemmatizer(cfg.code),
-                            set(index.get("nonverb", ())))
-    cands = candidates(rs, top)
     lower, upper = bounds(rs)
-    print(f"{len(rs)} forms with a verb reading, {sum(r.ambiguous for r in rs.values())} ambiguous; "
-          f"{len(cands)} candidates", file=sys.stderr)
-
-    gen = Generator(model, effort, CACHE / "api.jsonl")
-    shares = estimate_shares(gen, rs, cands, CACHE / "shares.json", reshare)
     ranked = rank(rs, shares, top)
     report = [f"# verbs.py report ({dt.date.today().isoformat()}, {model})", "",
               f"kaikki: {index['file']} sha256 {index['sha256'][:16]}..., simplemma "
@@ -800,7 +791,7 @@ def run(root: Path, top: int, model: str, effort: str, retries: int, review: boo
                f"## simplemma vs entries ({len(disagree)} disagreements)", ""] + [f"- {d}" for d in disagree]
     print("\n".join(report), file=sys.stderr)
     if rank_only:
-        _write_json(CACHE / "ranking.json", [{"base": r.base, "total": r.total} for r in ranked])
+        _write_json(cache / "ranking.json", [{"base": r.base, "total": r.total} for r in ranked])
         print(f"{gen.usage} ~${gen.usage.cost(model):.2f}", file=sys.stderr)
         return 0
 
@@ -808,17 +799,17 @@ def run(root: Path, top: int, model: str, effort: str, retries: int, review: boo
     out: list[Verb] = []
     today = dt.date.today().isoformat()
     for rk in ranked:
-        gpath, rpath = CACHE / "gen" / f"{rk.base}.json", CACHE / "review" / f"{rk.base}.json"
-        fpath = CACHE / "repair" / f"{rk.base}.json"
+        gpath, rpath = cache / "gen" / f"{rk.base}.json", cache / "review" / f"{rk.base}.json"
+        fpath = cache / "repair" / f"{rk.base}.json"
         p = verbs_idx.get(rk.base)
         redo = force and (only is None or rk.base in only)
         if gpath.exists() and not redo:
             g = GenVerb.model_validate_json(gpath.read_text(encoding="utf-8"))
-            mismatch, checked, missing = crosscheck(g, p)
-            if problems := check_verb(g, rk.base):
+            mismatch, checked, missing = crosscheck(g, p, lang, verbs_idx)
+            if problems := check_verb(g, rk.base, lang, p):
                 raise RuntimeError(f"cached {gpath} fails checks: {problems} (use --force)")
         else:
-            g, mismatch, (checked, missing) = generate_verb(gen, rk, p, retries)
+            g, mismatch, (checked, missing) = generate_verb(gen, rk, p, retries, lang, verbs_idx)
             gpath.parent.mkdir(parents=True, exist_ok=True)
             gpath.write_text(g.model_dump_json(indent=1), encoding="utf-8")
             for old in (rpath, fpath):
@@ -829,18 +820,18 @@ def run(root: Path, top: int, model: str, effort: str, retries: int, review: boo
             if rpath.exists():
                 rv = VerbReview.model_validate_json(rpath.read_text(encoding="utf-8"))
             else:
-                rv = review_verb(gen, g)
+                rv = review_verb(gen, g, lang)
                 rpath.parent.mkdir(parents=True, exist_ok=True)
                 rpath.write_text(rv.model_dump_json(indent=1), encoding="utf-8")
             if fpath.exists():
                 fx = Repair.from_json(fpath.read_text(encoding="utf-8"))
             else:
-                fx = repair_verb(gen, g, rv, p, repair_rounds, retries)
+                fx = repair_verb(gen, g, rv, p, repair_rounds, retries, lang, verbs_idx)
                 fpath.parent.mkdir(parents=True, exist_ok=True)
                 fpath.write_text(fx.to_json() + "\n", encoding="utf-8")
             g = fx.verb
-            mismatch, checked, missing = crosscheck(g, p)
-            if problems := check_verb(g, rk.base):
+            mismatch, checked, missing = crosscheck(g, p, lang, verbs_idx)
+            if problems := check_verb(g, rk.base, lang, p):
                 raise RuntimeError(f"{fpath} fails checks: {problems} (use --force)")
         report.append(f"- **{rk.base}**: {checked} cells checked, {missing} without kaikki data, "
                       f"{len(mismatch)} mismatches" + "".join(f"\n  - {m}" for m in mismatch))
@@ -855,27 +846,29 @@ def run(root: Path, top: int, model: str, effort: str, retries: int, review: boo
             for i in fx.open:
                 print(f"open review flag: {rk.base} {i.tense}.{i.person}: {i.comment}", file=sys.stderr)
         out.append(to_verb(g, rk, f"{count_note(rk)} | generated by {model} "
-                                  f"(tools/verbs.py, {today})"))
+                                  f"(tools/verbs.py, {today})", lang))
 
-    data = Verbs(schema_version=SCHEMA_VERSION, language=cfg.code, verbs=out, persons=PERSONS, notes=(
+    span = f"orders {min(entries)}-{max(entries)}" if entries else "none yet"
+    data = Verbs(schema_version=SCHEMA_VERSION, language=cfg.code, verbs=out, persons=lang.persons, notes=(
         f"Top {top} verbs by total_count, built by `python -m tools.verbs {root.name}` on {today}. "
         "Ranking: words.json has no `base`, so each form's verb(s) come from its entry "
-        "(VERB/AUX meanings[].base, orders 1-100) or, without an entry, from simplemma "
+        f"(VERB/AUX meanings[].base, {span}) or, without an entry, from simplemma "
         f"({getattr(simplemma, '__version__', '2.x')}, lang '{cfg.code}') plus every verb whose kaikki "
         "paradigm contains the form. Forms claimed by more than one reading (another verb, or a "
-        f"non-verb use like possessive 'sein'/'meine') get model-estimated shares ({model}); only "
+        f"non-verb use like {lang.nonverb_example}) get model-estimated shares ({model}); only "
         "the verb's share is counted and listed in `count_splits`. Auxiliary and modal uses count. "
         f"Forms and examples generated by {model}; forms cross-checked against the kaikki.org "
-        f"English-Wiktionary German extract ({index['file']}, sha256 {index['sha256'][:16]}..., "
-        f"downloaded {index['built']}); mismatches are reviewed by a human. "
+        f"English-Wiktionary {lang.name} extract ({index['file']}, sha256 {index['sha256'][:16]}..., "
+        f"indexed {index['built']}); mismatches are reviewed by a human. "
         + ("Reviewer pass by the same model; every flag was acted on by a repair pass (example "
            "fixed, or flag dismissed as not an error) and re-reviewed; flags are not stored. "
            if review else "")
-        + "Tables and examples are exempt from the known-words rule."))
+        + "Tables and examples are exempt from the known-words rule."
+        + (" " + lang.notes if lang.notes else "")))
     dump_json(data, paths.verbs)
-    (CACHE / "report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
+    (cache / "report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     errs = [e for e in validate_language(root, repo) if "verbs.json" in e]
-    print(f"wrote {paths.verbs} ({len(out)} verbs); report {CACHE / 'report.md'}; "
+    print(f"wrote {paths.verbs} ({len(out)} verbs); report {cache / 'report.md'}; "
           f"{gen.usage} ~${gen.usage.cost(model):.2f}", file=sys.stderr)
     for e in errs:
         print(f"error: {e}", file=sys.stderr)
@@ -898,13 +891,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--only", type=lambda s: set(s.split(",")), help="with --force: only these bases")
     ap.add_argument("--reshare", action="store_true", help="re-estimate the cached count shares")
     ap.add_argument("--rank-only", action="store_true")
-    ap.add_argument("--reindex", action="store_true", help="rebuild cache/kaikki/verb-index.json")
+    ap.add_argument("--reindex", action="store_true", help="rebuild cache/kaikki/<lang>/verb-index.json")
     a = ap.parse_args(argv)
     repo = require_repo(a.repo, git_checkout=not a.rank_only)
     if a.push:
         check_push(repo)
     if a.reindex:
-        build_index()
+        build_index(load_verb_lang(a.lang))
     rc = run(a.lang, a.top, a.model, a.effort, a.retries, a.review, a.force, a.reshare,
              a.only, a.rank_only, a.repair_rounds, repo)
     if rc or a.rank_only:
