@@ -311,3 +311,4 @@
 2026-12-06 21:56 v1 [generate-french-audio-files] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-06 21:56 v1 [generate-french-audio-files] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-06 21:56 v1 [generate-french-audio-files] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-06 22:50 v1 [generate-french-audio-files] [agent:claude] advanced to step 2 (review) → ehsmeng — French trial 1-25 done and pushed: 96 s/word, 1.70 attempts/line, 10 fallback lines in 5 words. Listening points and one decision (sentence-line homophones) are on the blackboard.

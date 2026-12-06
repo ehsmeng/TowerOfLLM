@@ -17,7 +17,7 @@ workflow:
     skills: []
     assignee: agent
 agent: claude
-step: 1 (build)
+step: 2 (review)
 ---
 
 ## Description
@@ -256,3 +256,131 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build, 2026-12-06
+
+### Step 1: French reference clip (owner picked `siwis-female.wav`, 2026-12-06)
+
+Candidates in `cache/ref-candidates-fr/` (gitignored), made with Piper 1.9.0 in
+the throwaway venv `cache/piper-venv` (models in `cache/piper-voices/`), each
+about 6.5 s, default settings, text: "Bonjour et bienvenue. Aujourd'hui, nous
+allons apprendre quelques mots de français, tranquillement, un par un."
+
+Command: `echo "<text>" | cache/piper-venv/bin/python -m piper -m
+cache/piper-voices/fr_FR-<voice>.onnx [-s <speaker>] -f <out>.wav`
+
+| clip | Piper voice | dataset licence (model card) | note |
+|---|---|---|---|
+| `siwis-female.wav` | fr_FR-siwis-medium | CC BY 4.0 | fine-tuned from US English hifi_tts_92 |
+| `upmc-jessica-female.wav` | fr_FR-upmc-medium, speaker 0 | CC BY-SA 4.0 | same base as siwis |
+| `upmc-pierre-male.wav` | fr_FR-upmc-medium, speaker 1 | CC BY-SA 4.0 | same base as siwis |
+| `gilles-male.wav` | fr_FR-gilles-low | CC0 | 16 kHz; lacks the nasal-vowel phoneme (Piper warns), so nasals are off |
+| `tom-male.wav` | fr_FR-tom-medium | AGPLv3 | 44.1 kHz |
+
+Not made: fr_FR-mls-medium (125 unlabelled speakers, CC BY 4.0).
+The clip is a prompt-only reference, as `ref_de.wav` was; none of these
+licences was checked beyond the model card.
+
+Chosen: `siwis-female.wav`, copied unchanged to `tools/ref_fr.wav` (22.05 kHz
+mono, 6.2 s). Source voice Piper `fr_FR-siwis-medium`: SIWIS dataset CC BY 4.0,
+fine-tuned from the US English hifi_tts_92 base model (model card only).
+
+### Step 2: `tools/audio.py` for French (uncommitted in the hub)
+
+All keyed by language; German values and behaviour are as before, except the
+shared matching fixes marked (shared).
+
+- Carrier: `CARRIER = {"de": "Das Wort: ", "fr": "Le mot : "}`;
+  `headword_spellings(form, code)`.
+- `TARGET_DBFS` and `PAUSE` are per language (`recipe()`); French starts with
+  the German values, to be set by ear after the trial.
+- Homophones: new hub input `french/homophones.txt` (424 groups), read by
+  `load_homophones`. On the headword line (all three spellings) a heard member
+  of the headword's group counts as the headword. Built from the kaikki French
+  IPA for the 1,000 headwords against the 5,000 forms of words.json, with
+  e/ɛ, ø/œ/ə and a/ɑ merged, then edited by hand; method in the file header.
+  41 headwords had no IPA and got hand-written groups.
+- Spelling (found while building, not in the ticket): the course uses the 1990
+  rectified spelling (`connait`, `diner`, `plait`, `coute`) and Whisper writes
+  the traditional one, which would fail every retry. Heard French words are
+  respelled through the existing `french/spelling.txt` (`load_spelling`).
+- Numbers: French 0–999,999 (`_fr_number`), `un`/`une`. `spell_symbols`
+  turns `4 $`, `10 €`, `3h`, `15h30`, `30 000`, `1er` back into words (French
+  only; the English `$4` rule is unchanged).
+- (shared) `spell_numbers` prefers the target word at the same position, so
+  "1 homme et 1 femme" matches "un homme et une femme".
+- (shared) `norm` spells `œ`/`æ` out as `oe`/`ae` on both sides.
+- (shared) a headword that Whisper splits ("après midi") is still found
+  (`headword_tail`).
+- `LanguagePaths.homophones` / `.spelling` in `tools/schema.py`;
+  `docs/format.md` lists the two files.
+- Tests: `French` class in `tools/test_audio.py`; `python3 -m unittest
+  discover tools` passes (210 tests).
+
+### Step 3: trial
+
+- Worktree `~/TowerOfLLM-French-audio` (detached at origin/main), `check-push`
+  OK. Logs: `~/TowerOfLLM-French-audio-logs/`.
+- Run command (from the hub; the language dir must be absolute or relative to
+  the hub, not to the worktree):
+  `cd ~/TowerOfLLM && LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8
+  setsid nohup .venv/bin/python tools/audio.py run ~/TowerOfLLM/french --repo
+  ~/TowerOfLLM-French-audio --range 1-25 --push --device cuda --asr torch >>
+  ~/TowerOfLLM-French-audio-logs/run.out 2>&1 < /dev/null &`
+- Status: `.venv/bin/python tools/audio.py status french --repo
+  ~/TowerOfLLM-French-audio --range 1-25`
+- Checkpoint: trial 1–25 finished 2026-12-06 22:49, 25/25 mp3s, pushed to
+  `TowerOfLLM-French` main (HEAD 816cbf5, three commits). One job on the GPU.
+
+Trial numbers (progress.jsonl):
+
+- 25 words, 269 lines, 458 attempts, 2,411 s: 96 s per word, 1.70 attempts
+  per line, 5.3 s per attempt, 10.8 lines per word (early entries are short).
+- Estimate for 1–1,000: the entries hold 10,587 sentences, so about 22,200
+  lines; at 1.70 x 5.3 s that is about 55 h (2.3 days) for one job, roughly
+  half with two jobs if the GPU sharing behaves as in German. Later lines are
+  longer, so treat it as a lower bound.
+- Headword line: 22 of 25 passed on the first try (`il`, `est`, `elle`,
+  `et`, `es`, `ils`, `elles` included); `les` took 4, `nous` 5, `ce` failed
+  all 12.
+- Fallback: 10 lines in 5 of 25 words (3.7 % of lines), all in `REVIEW.md` /
+  `review.jsonl` in the log dir, takes in `rejected/<word>/`:
+  - `00004 ce` headword: every try hallucinated ("Si. Si.", "sous", "Le mot
+    se suit"); the mp3 uses "Ce" cut at 0.28 s before a junk tail.
+  - `00007 avec` English "She's with Yidir.": heard "Yiddur" plus a long junk
+    tail, cut off.
+  - 8 French sentence lines where Whisper wrote a homophone and nothing else
+    differed: `Es-tu …` heard as "Et tu" / "est-tu" (`00019 es`, `00021
+    nous`, `00023 elles`), and `… avec elles` heard as "elle" in 6 of the 7
+    sentences of `00023 elles`. Each burned all 8 tries.
+
+For the owner to judge by ear (trial mp3s in `~/TowerOfLLM-French-audio/audio/`
+or the course repo):
+
+1. French voice (siwis reference) across words; whether it stays the same
+   voice from line to line.
+2. French vs. English loudness. Levels are still the German ones (headword
+   -14, French -17, English -20 dBFS); the German +3 dB was for a lower male
+   voice, so the female French voice may now be too loud against the English.
+3. Headword cuts after "Le mot :" (no "t" closure as after "Wort"): clipped
+   onsets or a trace of "mot", especially `00004 ce`, `00016 les`, `00021 nous`.
+4. Pauses (1.5 s after the headword, 0.5 s after French, 0.9 s after English).
+5. Decision wanted: sentence lines are matched exactly (ticket decision), but
+   8 of the 10 fallbacks were sentence-line homophones that Whisper cannot
+   hear apart (`elles`/`elle`, `es`/`est`/`et`). Plural and verb-form
+   headwords come up all through the book, so this will be the main fallback
+   source in the full run. Option for finalize: accept a homophone on a
+   sentence line when it stands where the target word stands. Cost: a take
+   that really says the wrong homophone passes, which is inaudible by
+   definition; `REVIEW.md` gets much shorter and the run faster.
+6. `00023 elles`: listen to the six fallback lines; they are probably fine
+   takes (see 5).
+
+Not done / open:
+
+- Hub changes are uncommitted (workflow: commit in finalize): `tools/audio.py`,
+  `tools/schema.py`, `tools/test_audio.py`, `tools/ref_fr.wav`,
+  `french/homophones.txt`, `docs/format.md`.
+- `coga/contexts/course/audio/SKILL.md` corrections are for finalize.
+- `cache/piper-venv`, `cache/piper-voices`, `cache/ref-candidates-fr` can be
+  deleted once the voice is final.
