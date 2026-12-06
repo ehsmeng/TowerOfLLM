@@ -1,6 +1,6 @@
 ---
 title: Generate French audio files
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - course/audio
