@@ -1,6 +1,6 @@
 ---
 title: Generate French course content for forms 1-1000
-status: draft
+status: active
 owner: ehsmeng
 agent: claude
 workflow:
@@ -17,9 +17,9 @@ workflow:
     assignee: agent
 step: 1 (build)
 contexts:
-  - german/content-generation
+- german/content-generation
 secrets:
-  - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
+- TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
