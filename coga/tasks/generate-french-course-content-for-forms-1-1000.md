@@ -1,6 +1,6 @@
 ---
 title: Generate French course content for forms 1-1000
-status: active
+status: in_progress
 owner: ehsmeng
 agent: claude
 workflow:
