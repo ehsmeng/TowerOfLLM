@@ -14,7 +14,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 contexts:
 - german/word-list
 agent: claude
@@ -133,3 +133,84 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build (2026-12-05) — what exists
+
+- Hub (uncommitted on main): `french/language.toml`, `french/wordlist.py`,
+  `french/names.txt`, `french/spelling.txt` (new: the 1990 map as data),
+  `tools/test_frequency.py` (new), `tools/frequency.py` (two opt-in hooks).
+- Course repo `../TowerOfLLM-French` (cloned; was empty): one local commit
+  `d0ae89e Word list: 5000 forms` (`json/words.json`), pushed to origin/main
+  2026-12-06 (owner asked) with `git push -u origin main`.
+  `tools.repo.push` does `fetch origin main` first, which fails on an empty
+  remote, so the first push must be `git -C ../TowerOfLLM-French push -u origin main`.
+  The repo has no README/LICENSE (German has both); not in this ticket.
+- Tests: 121 run, all pass except `test_generate` (pre-existing: `anthropic`
+  not installed here; same on main).
+- Export: fra_sentences 2026-12-05, sha256 4a6898c8…; 723,340 sentences
+  counted, 5.73M tokens, 79,653 candidate forms; rank 1000 = count 478,
+  rank 5000 = count 64.
+
+## Decisions (with reasons)
+
+- **Tool change (missing hooks, opt-in, German output byte-identical with
+  cached export):** `SHORT_WORDS` (one-letter words `a à y ô`; the 2-letter
+  minimum dropped `à` #10 and `a` #12) and `SHARED` (placeholder split in
+  proportion after case folding — needed for `l'`). Owner confirmed 2026-12-06: keep all four short words (a, à, y, ô). One-letter capitals
+  (`À`, `A`) now count as case-ambiguous. Notes in words.json record the split.
+- **l' → le/la** by unelided counts after folding: le +41,058, la +44,541.
+- **Elision** folds to full form; elided heads emitted lowercase. `s'` = `si`
+  before il/ils (also in the typo `s'il-vous-plaît`), else `se`. `l'on` → `on`
+  (euphonic l' dropped, not counted to le/la).
+- **Hyphens:** trailing pronouns peeled (incl. `-t-` dropped, `va-t'en` →
+  va te en); `-ci`/`-là` split off nouns (`jour-là` → jour + là; so `ci` is a
+  form, #667) but `celui/celle/ceux/celles-ci/-là` kept whole. Whole list:
+  aujourd'hui, quelqu'un, c'est-à-dire, rendez-vous, chef-d'œuvre, …
+  `moi-même` etc. stay whole (tail not a pronoun). Numbers made only of
+  number words split into parts (`vingt-et-un`).
+- **1990 map** (`french/spelling.txt`, 662 lines, ~630 pairs): corpus forms
+  (count ≥ 2, after splitting) accepted by Dicollecte hunspell "classique"
+  v7.7 and rejected by "réforme 1990" v7.7 (Debian hunspell-fr-classical /
+  -revised 1:7.7-1, MPL 2.0), paired with a rule-generated candidate the
+  1990 dictionary accepts; plus 74 welded compounds valid both ways
+  traditionally but welded-only in 1990 (portemonnaie, piquenique,
+  passetemps, entretemps). Hand fixes: designer → designeur (generator said
+  désigner); added allô, serpillière, yiddish; dropped en-soi. Separate small
+  section maps `coeur` → `cœur` etc. (typography, not 1990).
+- **Exceptions follow the reference:** circumflex kept on `sûr`, `mûr`
+  (masc. sing. only), `dû`, `crû`, `jeûne`, passé simple / subjunctive
+  (`fût`, `eût`). So `sûre → sure`, `sûrement → surement`, `mûrs → murs`.
+- **Names** (`names.txt`): capitals screened to rank 6,500. Countries and
+  continents kept (as German); demonyms kept (Français, Japonais, Kabyles,
+  Palestiniens). Excluded: persons (incl. `Mayas` — a Kabyle first name
+  here, 1 of 486 uses is "les Mayas"; `Jésus` as German), cities, ~50 Kabyle
+  villages, planets, brands, toki/pona, `Ait/Aït/At/Dda/El` name particles,
+  `Mme`, zodiac `Capricornes/Scorpion(s)`. German course-cast names added.
+- **FOLD_LOWER** in modernize: `Je Il A La Le` and title-case nouns
+  (Monsieur, Madame, Terre, Lune, Soleil, Internet, Président, État, …) fold
+  to lowercase; `Dieu` stays capitalized (usual form, #337).
+- **No order.txt**: nothing clearly needed it. `oui` is #391 and `merci`
+  #353, so the owner may want an opening order like German's (`oui`/`non`
+  are reorder_exempt).
+
+## Lexique 3 cross-check (sanity only; Lexique not used for the list)
+
+Lexique383 freqfilms2 by form, put through the same split/modernize: 751 of
+the top 1,000 overlap; none of our top 100 is below Lexique rank 500.
+Lexique top 300 missing from our top 1,000 are spoken-register words:
+oh (Lex 130 / ours 1142), ah 180/1194, eh 252/1274, ouais 193/5465,
+hein 227/2717, ok 261/13338, salut 213/1881, merde 228/1749, tuer 278/1003,
+dieu 134 (ours `Dieu` 337). `oui` 51/391, `merci` 98/353. Expected for a
+written-sentence corpus; no errors found.
+
+## For the owner to judge
+
+1. Pushed. README/LICENSE for TowerOfLLM-French still missing (not this ticket).
+2. Opening order.txt for French (oui #391, merci #353, bonjour #993)?
+3. 1990 merges that make homographs: `mûrs → murs` (+10 to "walls"),
+   `sûre → sure`, `boîte → boite`, `paraît → parait`. Per the reference.
+4. Loanword respellings from the reference (leadeur, scooteur, designeur,
+   égo, diésel) — all below rank 5,000; harmless to counts.
+5. Kept: `tamazight` #1819 (language name, Tatoeba bias), `clef` #3370 next
+   to `clé` #736 (both valid, not a 1990 change), `saoul`, `IA`, `CD`.
+6. `ci` as its own form (#667) from `fois-ci`/`jours-ci`.

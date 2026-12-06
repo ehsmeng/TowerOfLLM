@@ -255,3 +255,4 @@
 2026-12-05 23:01 v1 [build-the-french-frequency-word-list-in-1990-spell] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-05 23:01 v1 [build-the-french-frequency-word-list-in-1990-spell] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-05 23:01 v1 [build-the-french-frequency-word-list-in-1990-spell] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-06 06:37 v1 [build-the-french-frequency-word-list-in-1990-spell] [agent:claude] advanced to step 2 (review) → ehsmeng — French words.json pushed (d0ae89e); hub changes uncommitted for review; see blackboard 'For the owner to judge'.
