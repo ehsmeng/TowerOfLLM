@@ -1,10 +1,10 @@
 ---
 title: Clear the reviewer flags in French notes
-status: draft
+status: active
 owner: ehsmeng
 contexts:
-  - french/content-generation
-  - german/content-generation
+- french/content-generation
+- german/content-generation
 workflow:
   name: build/agent-then-review
   steps:
@@ -20,6 +20,7 @@ workflow:
 step: 1 (build)
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
+agent: claude
 ---
 
 ## Description
