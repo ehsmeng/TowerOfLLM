@@ -1,6 +1,6 @@
 ---
 title: Build the French frequency word list in 1990 spelling
-status: in_progress
+status: done
 owner: ehsmeng
 workflow:
   name: build/agent-then-review
@@ -14,7 +14,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 contexts:
 - german/word-list
 agent: claude
