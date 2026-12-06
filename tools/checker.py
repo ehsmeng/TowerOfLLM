@@ -103,7 +103,10 @@ def tokenize(text: str, lang: ModuleType | None = None) -> Iterator[Token]:
         split = getattr(lang, "split_clitics", None)
         modernize = getattr(lang, "modernize", None)
         parts = split(raw) if split else [raw]
-        if len(parts) < len(APOSTROPHE_RE.split(raw)):
+        # Elided: split_clitics dropped an apostrophe part (French "l'on").
+        # Count the segments the parts still hold, so a whole word kept with
+        # its apostrophe (aujourd'hui, quelqu'un) is not counted as a drop.
+        if sum(len(APOSTROPHE_RE.split(p)) for p in parts) < len(APOSTROPHE_RE.split(raw)):
             yield Token(raw, ambiguous, elided=True)
         for k, part in enumerate(parts):
             new = modernize(part) if modernize else part

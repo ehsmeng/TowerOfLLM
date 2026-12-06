@@ -218,6 +218,11 @@ class French(unittest.TestCase):
         self.assertEqual(bad(v, "Si l'on a.", 7, self.L), ["l'on"])        # write "on"
         self.assertEqual(bad(v, "A-t-il vingt-et-un ?", 7, self.L), [])
 
+    def test_whole_words_with_apostrophe(self):
+        v = self.v("quelqu'un", "est", "là", "aujourd'hui", "ne", "pas")
+        self.assertEqual(bad(v, "Quelqu'un est là aujourd'hui ? Aujourd'hui, il n'est pas là.",
+                             6, self.L), ["il"])         # only the unknown 'il'
+
     def test_check_language_french(self):
         """check_language on a French course dir: l' and elision through the real hooks."""
         tmp = Path(tempfile.mkdtemp())
