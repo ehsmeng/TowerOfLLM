@@ -50,8 +50,8 @@ French) mirror the same layout and reuse the language-neutral code in
 - `docs/format.md` — data format, repo layout, limits; `tools/schema.py` is
   the source of truth for field names.
 - Tool usage is in each module's docstring: `tools.frequency`,
-  `tools.generate`, `tools.verbs`, `tools.schema` (`validate`),
-  `tools.checker`, `tools.pdf`, `tools/audio.py`.
+  `tools.generate`, `tools.repair` (review pass), `tools.verbs`,
+  `tools.schema` (`validate`), `tools.checker`, `tools.pdf`, `tools/audio.py`.
 - Tests: `python -m unittest discover tools` (fixture `docs/example/german`;
   no course repo needed).
 - Focused contexts to attach under a ticket's `contexts:` when relevant:

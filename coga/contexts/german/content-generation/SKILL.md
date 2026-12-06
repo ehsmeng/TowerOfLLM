@@ -69,9 +69,10 @@ Aim for no review comments in the PDF. For each flagged sentence, in order:
 After any drop, re-check that the concept keeps ≥3 examples and the word keeps
 an example. Audit thin entries too: every preposition/contraction entry and
 every meaning with ≤1 sentence. The 1–1,000 pass ended with 0 comments left.
-Its scripts (`cache/review-pass/review_pass.py`, `finalize.py`, reusing
-`tools.generate.Generator`) are gitignored, so the pass can't be re-run from
-git (known gap).
+That German pass used gitignored scripts; the pass is now `tools/repair.py`
+(`grain`, then `flags`, then `audit`; see its docstring), first used for
+French 1–1,000. Grammar examples are never dropped there (a concept keeps its
+examples), and a fix may make a meaning's only regular sentence `ahead`.
 
 ## Grammar-concept grain (owner, 2026-11-29)
 
