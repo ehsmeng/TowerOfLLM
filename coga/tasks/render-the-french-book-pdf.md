@@ -1,6 +1,6 @@
 ---
 title: Render the French book PDF
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - course/book-pdf
@@ -17,7 +17,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 agent: claude
 ---
 
