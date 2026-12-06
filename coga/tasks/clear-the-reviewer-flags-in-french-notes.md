@@ -1,6 +1,6 @@
 ---
 title: Clear the reviewer flags in French notes
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - french/content-generation
