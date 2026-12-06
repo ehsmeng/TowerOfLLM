@@ -136,7 +136,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 branch: french-word-list
-Local only, not pushed: commit 4a71381 holds all hub changes (french/, tools/frequency.py, tools/test_frequency.py). Finalize merges it or opens a PR.
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/12
 
 ## Build (2026-12-05) — what exists
 
@@ -244,3 +244,21 @@ to create 50 extra word because the corpus is by then big enough.
 - Design an opening order for early sentences (like German's first 56 pins),
   every move within ±50 of frequency rank. No special treatment for `oui`,
   `merci` or `bonjour`: they move only if the opening design wants them.
+
+## Finalize (2026-12-06) — review applied
+- 1 README/LICENSE: course repo commit d8728b1. LICENSE = German's CC BY 4.0
+  text verbatim; README adapted (French examples, elision and 1990 spelling
+  bullets, "Status: in progress" note since only words.json exists yet).
+- 2 Order: `french/order.txt`, 51 forms placed (opening: il est elle ce je
+  suis avec moi lui ne pas → "C'est moi.", "Il est avec moi.", "Je ne suis pas
+  avec lui."; then articles/subjects, questions/avoir/possessives, first nouns
+  maison chose monde temps; sommes @61, là @65). Max move: 41 later (de → 42),
+  50 earlier (ici, maison, sommes, là). `reorder_exempt = []`.
+- 5 IA, CD → `names.txt` as `other`. They were the only all-caps forms.
+- Rebuilt words.json (course commit 8d29fd2, same cached export). Schema
+  validate: 0 errors. Tests: 121 run, only the known `test_generate` error
+  (`anthropic` not installed). Course repo pushed to origin/main.
+- Hub changes on branch french-word-list, PR #12 (not merged by agent).
+- Not changed: context `german/word-list` still says ja/nein-style
+  exemption is "every language"; French overrides it (owner, 2026-12-06).
+
