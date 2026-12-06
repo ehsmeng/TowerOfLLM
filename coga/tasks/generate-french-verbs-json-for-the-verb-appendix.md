@@ -18,7 +18,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 2 (review)
+step: 3 (finalize)
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
@@ -184,3 +184,11 @@ kaikki French findings: simple tenses are single forms; compound tenses are only
 4. **Ranking**: falloir is #21 (6,329 vs donner 6,766), so the appendix has no impersonal verb. The ranking folds pronominal entry bases into the verb (se passer → passer) and lets kaikki mark entry forms as ambiguous (suis/suivre 2.5%). Agree? Share estimates to eyeball: été 91% être / 9% summer, voir's vit 12% / vis 10% (rest vivre), pensée 5% for penser.
 5. Labels: "Passé simple (simple past, written)", "Conditionnel présent (conditional)", "Subjonctif présent (present subjunctive)". OK?
 6. Translation `persons`: il/elle/on → "he / she / it / one", vous → "you (formal or several)", ils/elles → "they", as in the ticket.
+
+### Owner review (2026-12-06)
+1. keep
+2. ok like this.
+3. yes
+4. agree
+5. ok
+6. ok
