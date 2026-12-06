@@ -2,14 +2,122 @@
 title: Generate French audio files
 status: draft
 owner: ehsmeng
-workflow: null
+agent: claude
+contexts:
+  - course/audio
+workflow: build/agent-then-review
+agent: claude
+secrets:
+- TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
 
+Generate one mp3 per French word entry for book 1 (forms 1–1,000), in the same
+format as the German course: the headword, then each French sentence followed
+by its English translation. Output is `audio/<stem>.mp3` in the
+`TowerOfLLM-French` course repo, with the same stem as the entry JSON. The
+French content and PDF are finished, so audio is the last missing output.
 
+The English lines keep the American voice used in the German audio. That is
+Chatterbox's default voice, which `tools/audio.py` already uses for every
+`en` line, so nothing changes there. The French voice and the other
+parameters are not settled: they are sorted out on a 25-word trial
+(`--range 1-25`) before the full run.
+
+Done means every entry in `TowerOfLLM-French/json/entries/` (1,000 files) has
+a matching, pushed mp3 in `audio/`, every line was Whisper-checked, the lines
+that fell back to a best take are listed for the owner, and the hub's
+`tools/` changes are committed with passing tests
+(`python -m unittest discover tools`, which must still pass for German).
+
+### Steps under `build/agent-then-review`
+
+- **build**
+  1. Make a few candidate French reference clips (e.g. Piper French voices,
+     male and female, about 6 s each, as `ref_de.wav` was made) and have the
+     owner pick one. It becomes `tools/ref_fr.wav`. Record on the blackboard
+     how the chosen clip was made and its source voice's licence.
+  2. Adapt `tools/audio.py` for French (see Context), with tests.
+  3. Run the 25-word trial, detached, with checkpoint pushes to the course
+     repo. Write on the blackboard: timing per word, attempts per line, the
+     failed and fallback lines, and the points the owner should judge by ear
+     (French voice, French vs. English loudness, headword cuts, pauses).
+- **review**: the owner listens to the trial and approves or writes feedback.
+- **finalize**: apply the feedback. If the recipe changed, delete and
+  regenerate the trial mp3s and let the owner listen again; expect more than
+  one round (German needed three pilots). When the owner approves, start the
+  full run for 1–1,000 as a detached process, record its PID, log path and
+  status command on the blackboard, and end the session. A later session runs
+  `coga mark done` only after `status` shows 1,000 mp3s and `check-push` is
+  clean.
 
 ## Context
+
+### Decisions (owner, 2026-12-06)
+
+- Scope is all 1,000 forms, as in German; the first 25 are the trial.
+- English voice: unchanged (Chatterbox default, the American voice).
+- French voice: the agent proposes candidate clips, the owner picks.
+- Trial mp3s are pushed to `TowerOfLLM-French` as they are generated. This
+  overrides the workflow's "don't commit yet": the run is long and resumable.
+- Run host is this machine (`super`): GTX TITAN X 12 GB, 32 cores, venv
+  `~/TowerOfLLM/.venv` (Python 3.11, torch 2.6.0+cu124). Run with
+  `--device cuda`.
+- The run works in a dedicated git worktree of the course repo,
+  `~/TowerOfLLM-French-audio`, so checkpoint commits never touch
+  `~/TowerOfLLM-French`. Code and venv come from the hub checkout. Logs go to
+  `~/TowerOfLLM-French-audio-logs/` (the tool's default, `DIR/../<name>-logs/`).
+
+### What has to change in `tools/audio.py`
+
+Usage and the recipe are in the module docstring and constants. It is
+language-neutral in its interface (`run french --repo DIR`) but these parts
+only know German. Treat the list as a starting point and grep for more:
+
+- `voice_ref`: `run` exits with "no voice reference" until
+  `tools/ref_fr.wav` exists.
+- Number words (`_UNITS`, `_TENS`, `_BIG`, `_ONE`, `number_words`): only `de`
+  and `en`. Whisper writes number words as digits, so without a French
+  mapping such a line fails every retry. French needs its own composition
+  rules (`vingt et un`, `soixante-dix`, `quatre-vingts`, `un`/`une`).
+- Transcript normalising: the word-splitting regex keeps only `äöüß` beyond
+  `\w`, and the log-safe filename regex likewise. Check accented letters,
+  `œ`, and above all the apostrophe and hyphen: French elisions (`l'`, `j'`,
+  `qu'`, `aujourd'hui`) and forms like `est-ce` must compare equal between
+  the entry text and what Whisper writes (also `’` vs `'`).
+- `CARRIER = "Das Wort: "` in `headword_spellings`: needs a French carrier
+  phrase. Many early French headwords are one or two letters (`à`, `a`, `y`,
+  `l'`), the case that hallucinated most in German.
+- `TARGET_DBFS` and `PAUSE` were set by ear for the lower German voice; the
+  French voice may need other levels. Keep German's values for German.
+- Defaults such as `code: str = "de"` and German wording in docstrings.
+- Names: the name-tolerant match reads the hub's `french/names.txt`.
+
+Keep every change keyed by language code so German output is unaffected.
+`tools/test_audio.py` covers the pure helpers; add French cases there.
+
+### Lessons from the German run
+
+- Never edit `tools/audio.py` while a run is using it: the process keeps the
+  old code, and a restart costs the word in progress.
+- Verify before the long run that the worktree can push non-interactively
+  (`check-push`). `check_push` rebases the worktree onto origin/main first.
+- A word whose line never passes gets a best-take mp3 plus a `review.jsonl`
+  record with its takes in `rejected/<word>/`; the owner listens to those.
+  `failed.jsonl` is for unexpected errors only.
+- German CPU pilot: about 19 min per word. No GPU figure is recorded here, so
+  measure the trial and put an estimate for 1,000 words on the blackboard.
+- The German ticket (`coga/tasks/generate-german-audio-files/ticket.md`,
+  done) holds the full history of the recipe if a decision needs its reason.
+
+### Out of scope
+
+- Changing the TTS engine or the English voice.
+- Forms beyond 1,000, and regenerating any German audio.
+- Updating the `course/audio` context is in scope only where this work makes
+  it wrong (e.g. "`number_words` only knows German and English"); its path
+  is `coga/contexts/course/audio/SKILL.md`.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
