@@ -1,10 +1,10 @@
 ---
 title: Render the French book PDF
-status: draft
+status: active
 owner: ehsmeng
 contexts:
-  - course/book-pdf
-  - french/content-generation
+- course/book-pdf
+- french/content-generation
 workflow:
   name: build/agent-then-review
   steps:
@@ -18,6 +18,7 @@ workflow:
     skills: []
     assignee: agent
 step: 1 (build)
+agent: claude
 ---
 
 ## Description
