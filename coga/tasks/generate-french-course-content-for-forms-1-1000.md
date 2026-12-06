@@ -167,3 +167,14 @@ Owner decisions (2026-12-06, in session): plain space before ? ! : ; and inside 
 6. **New known gap, homographs across meanings**: the checker passes "J'aime l'été." (été = summer) because the participle été is known. The reviewer caught it (entries 87, 90); the known-words rule can't. Same class as German. Fix sentences in the review pass, or accept?
 7. Reviewer flags (24, all printed as `review` in the data): the usual mix of fair ones (Mais si ≠ "of course", "Est-ce Maria ?" stilted, avoir *du* temps) and debatable ones. The repair policy from German applies in finalize.
 8. `suis` = follow (suivre) is taught as a meaning of entry 6, so 14/20 use "Je le suis" / "Je ne vous suis pas" as object-pronoun examples. Reviewer finds that confusing. Keep?
+
+
+### Owner review (2026-12-06)
+1. looks good
+2. good as it is
+3. yes same
+4. German grain policy applies; clean up 1-100 before generating 101-1,000.
+5. ok
+6. as in german - fix in review pass.
+7. ok
+8. No, remove if it is confusing.
