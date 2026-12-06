@@ -17,7 +17,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 2 (review)
+step: 3 (finalize)
 agent: claude
 ---
 
@@ -202,3 +202,26 @@ Measured: 1,196 pages, 12.6 MB, 8.3 s, 0 warnings. `schema validate` 0 errors, `
 ### Finalize (next agent step)
 Apply feedback; rerun tests, `schema validate`, `checker`; render at the default path
 (`python -m tools.pdf french --repo ../TowerOfLLM-French --push`), commit and push the hub.
+
+### Owner review (2026-12-06)
+1. Say it more plainly, for example: "An automatic reviewer then read
+   everything; what it flagged was corrected or checked and left as is."
+2. Ok, change to 27.5mm
+3. Yes please fix.
+4. It is ok as it is.
+5. It's ok
+6. ok
+
+Notes for finalize (agent, same day; read with the review above):
+- 1: wording goes in `tools/book.typ` colophon, the `else` branch of `#if has-reviews`.
+- 2: `tense-table` grid in `tools/book.typ`, `columns: (25mm, 31mm, 1fr)` → `27.5mm`. Trial result: French
+  1,196 → 1,176 pages, German 1,142 → 1,140, 0 warnings.
+- 3: verb heading in the appendix loop of `tools/book.typ` (`block(below: 0.4em, …)` before the participles
+  line); show the owner an être heading page after the fix.
+- 2 and 3 change the German layout at its next render. The owner approved them knowing that; the German PDF
+  is still not re-rendered in this ticket. The German model diff must stay empty. Note:
+  `python -m unittest discover tools` overwrites `cache/pdf/de-1-1000.json` with the 2-entry fixture, so
+  rebuild the German model after running tests before diffing.
+- Update `coga/contexts/course/book-pdf/SKILL.md`: it still says the 25 mm column is kept, and the French
+  page count and the colophon wording change.
+- Hub `main` has the build commit `f4a7f18` unpushed.
