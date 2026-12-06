@@ -1,6 +1,6 @@
 ---
 title: Generate French course content for forms 1-1000
-status: in_progress
+status: done
 owner: ehsmeng
 agent: claude
 workflow:
@@ -15,7 +15,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 contexts:
 - german/content-generation
 - french/content-generation
