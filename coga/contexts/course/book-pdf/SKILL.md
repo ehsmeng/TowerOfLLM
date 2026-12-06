@@ -59,19 +59,22 @@ written to and committed at that repo's root (`--push` to publish); pilots
 - The legend's sample borrowed-words note is the first real one in the book,
   and the ochre reviewer paragraph and the colophon's "remarks are printed,
   marked NOTE" clause appear only when the book has reviewer notes; otherwise
-  the colophon says the reviewer's points were resolved before printing. The
+  the colophon says "what it flagged was corrected or checked and left as is"
+  (owner's wording; it covers flags that were rejected rather than fixed). The
   template computes both from the model, so this applies to German too at its
   next render (the committed German PDF still has `Beispiel (1234)`).
-- Verb appendix: the 25 mm person column is kept, so "you (informal, one
-  person)" wraps to two lines, as in the German book. A 27.5 mm column would
-  avoid it and fit three tense tables on a page (French 1,196 → 1,176 pages,
-  German 1,142 → 1,140) at the cost of a narrower example column; not done
-  because it changes the German layout.
+- Verb appendix: the person column is 27.5 mm (was 25 mm), so "you
+  (informal, one person)" fits on one line and three tense tables fit on a
+  page (French 1,196 → 1,176 pages), at the cost of a 2.5 mm narrower example
+  column. The gap between the verb name and its participles line was widened
+  too (the descenders nearly touched). Both are in the shared template, so
+  the German book changes at its next render (1,142 → 1,140 pages); the
+  committed German PDF still has the old layout.
 
 ## Measured
 
 Full 1–1,000 book (2026-11-29): 1,142 pages, 11.8 MB, ~6 s, 0.8 GB peak RAM.
-French 1–1,000 (2026-12-06): 1,196 pages, 12.6 MB, ~8 s; five pages per verb
-(ten tenses, two tables a page) against four for German.
+French 1–1,000 (2026-12-06): 1,176 pages, 12.5 MB, ~8 s; four pages per verb
+(ten tenses), as for German.
 Build time and size are not a constraint at this scale. The full PDF is
 tracked in git in the course repo (TowerOfLLM-German, TowerOfLLM-French), not in the hub.

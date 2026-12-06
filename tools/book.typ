@@ -223,8 +223,8 @@
   checked by program: every sentence uses only words taught up to its page,
   plus names, except for a few marked sentences that borrow words from later
   pages. An automatic reviewer then read everything#if has-reviews [; its remarks are
-  printed where they apply, marked #text(font: sans, size: 7pt, weight: "semibold", tracking: 0.09em, fill: review-c, note-label).] else [, and the points it raised
-  were resolved before printing.]
+  printed where they apply, marked #text(font: sans, size: 7pt, weight: "semibold", tracking: 0.09em, fill: review-c, note-label).] else [; what it flagged was
+  corrected or checked and left as is.]
 
   Set in EB Garamond and Source Sans 3 (SIL Open Font License). Typeset with Typst.
 
@@ -311,7 +311,7 @@
       text(size: 8.6pt, style: "italic", fill: muted, r.example.en)
     })
   }
-  grid(columns: (25mm, 31mm, 1fr), column-gutter: 3mm,
+  grid(columns: (27.5mm, 31mm, 1fr), column-gutter: 3mm,
        stroke: (x, y) => if y > 0 { (top: 0.3pt + rule-c) },
        inset: (x: 0pt, y: 0.42em), ..cells)
 })
@@ -328,7 +328,7 @@
 #for vb in A.verbs {
   pagebreak(weak: true)
   heading(level: 2, bookmarked: true, vb.base)
-  block(below: 0.4em, {
+  block(below: 0.95em, {
     text(size: 24pt, weight: "semibold", target(vb.base))
     h(0.6em)
     text(size: 13pt, style: "italic", fill: muted, vb.translation)

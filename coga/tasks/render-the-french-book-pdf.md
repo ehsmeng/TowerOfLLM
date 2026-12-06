@@ -199,10 +199,6 @@ Measured: 1,196 pages, 12.6 MB, 8.3 s, 0 warnings. `schema validate` 0 errors, `
 5. Entry 1's ahead note cites `pleut (1181)`, a word outside this book. Same behaviour as German.
 6. Legend page: with the ochre paragraph gone, the page ends on the sample note.
 
-### Finalize (next agent step)
-Apply feedback; rerun tests, `schema validate`, `checker`; render at the default path
-(`python -m tools.pdf french --repo ../TowerOfLLM-French --push`), commit and push the hub.
-
 ### Owner review (2026-12-06)
 1. Say it more plainly, for example: "An automatic reviewer then read
    everything; what it flagged was corrected or checked and left as is."
@@ -225,3 +221,18 @@ Notes for finalize (agent, same day; read with the review above):
 - Update `coga/contexts/course/book-pdf/SKILL.md`: it still says the 25 mm column is kept, and the French
   page count and the colophon wording change.
 - Hub `main` has the build commit `f4a7f18` unpushed.
+### Finalize (2026-12-06) — done
+Applied the owner review, all in `tools/book.typ` (items 4–6 needed nothing):
+- 1: colophon without reviewer notes now reads "An automatic reviewer then read everything; what it
+  flagged was corrected or checked and left as is."
+- 2: person column 25 mm → 27.5 mm. "you (informal, one person)" is on one line; every verb takes 4 pages.
+- 3: gap under the verb name 0.4em → 0.95em; checked on the être and passer headings.
+
+Result: `first 1000 french words.pdf` in TowerOfLLM-French, commit `8859e7f`, pushed. 1,176 pages, 12.5 MB,
+0 warnings. Before the render: `unittest discover tools` 201 OK, `schema validate` 0 errors, `checker` 0
+problems. German model built from the committed code and from the edited tree is byte-identical; a scratch
+German render gives 1,140 pages (was 1,142), 0 warnings; nothing rendered or committed in TowerOfLLM-German.
+`course/book-pdf` updated (27.5 mm column, heading gap, colophon wording, French measurements).
+
+Left for later: the German PDF still has the old layout, legend sample and colophon until its next render.
+
