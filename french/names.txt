@@ -192,6 +192,8 @@ At other
 Dda other             # Kabyle honorific (Dda Lmulud)
 El other              # Arabic article in names
 Mme other             # abbreviation of madame
+IA other              # abbreviation (intelligence artificielle); owner review 2026-12-06
+CD other              # abbreviation (disque compact); owner review 2026-12-06
 Capricornes other     # zodiac signs (a Tatoeba horoscope series)
 Scorpion other
 Scorpions other

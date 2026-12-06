@@ -4,7 +4,7 @@ name = "French"
 native_name = "Français"
 word_count = 5000                    # ranked forms kept in words.json; the course covers the first 1,000
 max_reorder = 50                     # learning order may differ from frequency rank by at most this
-reorder_exempt = ["oui", "non"]      # "yes"/"no" may move earlier without limit
+reorder_exempt = []                  # none for French (owner, 2026-12-06): every form moves at most max_reorder
 source = "Tatoeba French sentences (CC BY 2.0 FR); word counts only, course sentences are newly written"
 source_url = "https://tatoeba.org"
 
