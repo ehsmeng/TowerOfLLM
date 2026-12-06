@@ -2,6 +2,10 @@
 title: Generate French verbs.json for the verb appendix
 status: draft
 owner: ehsmeng
+agent: claude
+contexts:
+- german/content-generation
+- french/content-generation
 workflow:
   name: build/agent-then-review
   steps:
@@ -15,11 +19,36 @@ workflow:
     skills: []
     assignee: agent
 step: 1 (build)
+secrets:
+- TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
 
 Generate json/verbs.json in TowerOfLLM-French: the 20 most common French verbs with full conjugation tables and one minimal example sentence per form, built the same way as the German verbs.json (tools/verbs.py, made language-neutral).
+
+French entries and grammar.json for forms 1–1,000 are done (generate-french-course-content-for-forms-1-1000). The German verbs ticket (`generate-german-verbs-json-for-the-verb-appendix`, deleted after done; read it from git history) is the model: same pipeline, same owner decisions, same shape of output. `german/content-generation` is attached for the verb-appendix decisions and the shared cost/reviewer setup; `french/content-generation` for the French editorial policy (1990 spelling, numbers as words, elision).
+
+### Steps under `build/agent-then-review`
+- **build**: make `tools/verbs.py` language-neutral, rank, generate, cross-check, review and repair the French top 20; commit `json/verbs.json` in the course repo. On the blackboard: the ranking (with the next 5), the count splits, kaikki mismatches, open reviewer flags, cost, and the points below for the owner to judge.
+- **review**: the owner reads verbs.json (no PDF) and approves it or writes feedback.
+- **finalize**: apply the feedback, re-run validation and tests, commit and push.
+
+### Deliverables
+- **`tools/verbs.py` for any language.** Today it is German-only: `PERSONS`, `FINITE_PERSONS`, `IMPERATIVE_PERSONS`, `TENSES`, `OPTIONAL_TENSES`, the kaikki URL/paths and tag→cell mapping, and the German wording in the prompts. Move the language-specific tables behind the language (e.g. `french/wordlist.py` hooks or `language.toml`, consistent with how `tools.generate`/`tools.checker` already do it), keep per-language kaikki caches under `cache/kaikki/<lang>/`, and keep German output unchanged (`python -m tools.verbs german --repo ../TowerOfLLM-German --rank-only` must still give the same ranking; don't regenerate German verbs.json).
+- **French tables** (owner decision 2026-12-06):
+  - Tenses: présent, imparfait, passé composé, plus-que-parfait, passé simple, futur simple, futur antérieur, conditionnel présent, subjonctif présent, impératif (tu/nous/vous), plus participles (présent, passé). Ids lowercase ASCII (`present`, `passe_compose`, …); labels in French with accents.
+  - Persons with English in top-level `persons`: je → I, tu → you (informal, one person), il/elle/on → he / she / it / one, nous → we, vous → you (formal or several), ils/elles → they. Decide how elided `j'` and the subjonctif `que` show in the form column (e.g. `j'ai`, `que je sois`) and record it in the file's `notes` and the French context.
+  - Passé simple forms keep their traditional spelling (circumflex in `nous fûmes`, `vous fîtes`), as the word list did; everything else and every example sentence follows the 1990 rectified spelling (`french/spelling.txt`).
+  - Auxiliary être/avoir and agreement of the past participle must be correct in the compound tenses; pronominal verbs and impersonal verbs (`falloir`: only il) get no special rule beyond correct forms — omit persons that don't exist, as German did for modal imperatives.
+- **Selection** as in German: rank by summed `count` of each verb's forms in `words.json`; bases from the entries' VERB/AUX `meanings[].base` (entries now cover 1–1,000), else simplemma (French) constrained to the kaikki paradigm. Split shared counts with model-estimated shares (e.g. `est` = être vs. east, `suis` = être vs. suivre, `fait` noun/verb, `été` = summer, `avoir` noun) and store `count_splits`; record the sources in `notes`. Note that `l'`-style SHARED placeholders and elided forms (`j'`, `n'`) aren't verb forms.
+- **Cross-check** every form against the kaikki.org French extract (English Wiktionary, downloaded once into gitignored `cache/`). Mismatches go on the blackboard.
+- **Examples**: one minimal French example per form with English translation, exempt from the known-words rule, short and common words, 1990 spelling, numbers as words. Reviewer + repair loop as in German; no `review` text ends up in verbs.json.
+- **Tests** for the language-neutral split and the French tables; `python -m unittest discover tools` stays green.
+- **Validate**: `python -m tools.schema validate french --repo ../TowerOfLLM-French` passes; update `docs/format.md` § Verbs if the format text is German-only, and add the French verb decisions to `french/content-generation`.
+
+### Out of scope
+- Rendering the French book PDF (later ticket); verbs beyond the top 20; regenerating German verbs.json; schema or appendix-layout changes (raise any need on the blackboard).
 
 ## Context
 
