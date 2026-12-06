@@ -297,3 +297,4 @@
 2026-12-06 19:01 v1 [render-the-french-book-pdf] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-06 19:01 v1 [render-the-french-book-pdf] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-06 19:01 v1 [render-the-french-book-pdf] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-06 21:02 v1 [render-the-french-book-pdf] [agent:claude] advanced to step 2 (review) → ehsmeng — French book rendered to cache/pdf/review/ (1,196 pp, 0 warnings); sample pages and 6 points to judge are on the blackboard

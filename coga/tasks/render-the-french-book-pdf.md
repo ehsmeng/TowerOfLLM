@@ -17,7 +17,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 agent: claude
 ---
 
@@ -140,3 +140,65 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build (2026-12-06) — ready for owner review
+
+**Read these** (gitignored, in the hub; nothing is committed in either repo yet):
+- `cache/pdf/review/first 1000 french words (review).pdf` — the full book.
+- `cache/pdf/review/french-sample-pages.pdf` — 15 pages: title, colophon, legend, entry 1 `il` (ahead notes),
+  14 `le`, 45 `maison` (5 grammar boxes), 385 `sujet` (`« »`), être (2 pages), aller (3 pages), word index
+  (first page and the O page with œil/œufs), grammar index.
+
+Measured: 1,196 pages, 12.6 MB, 8.3 s, 0 warnings. `schema validate` 0 errors, `checker` 0 problems,
+`unittest discover tools` 201 OK. Hub working tree has the edits uncommitted (5 files); main had not moved.
+
+### What changed
+- `french/wordlist.py`: new hook `typeset_text` — U+202F before `? ! ;`, U+00A0 before `:` and inside `« »`.
+- `tools/pdf.py`: `typeset_strings` runs that hook on `text`, `title`, `explanation` (`TARGET_KEYS`), never on
+  `en`/`gloss`; `form`, `base` and participles now go through `smart_quotes` (`j’ai`, `aujourd’hui`);
+  `sort_key` folds œ→oe, æ→ae (ß→ss kept); docstring has the French commands and the typography rules.
+- `tools/book.typ`: legend sample = the book's first real ahead note (French: `est (2), ici (29)`); ochre
+  paragraph and the colophon's "remarks are printed, marked NOTE" only when the book has reviewer notes,
+  otherwise "…and the points it raised were resolved before printing"; index headings fold accented and
+  ligature initials (À, É, Ç, Œ no longer get their own heading); "German" gone from text and comments.
+- `tools/test_pdf.py`: spacing hook, where it applies, form apostrophes, ligature sort, template wording.
+- `coga/contexts/course/book-pdf/SKILL.md`: French decisions and measurements.
+
+### Owner decisions taken in this session
+- Spacing also applies to concept titles and explanations (161 explanations and 10 titles quote French
+  sentences), not only to sentences and examples.
+- Mixed widths (narrow before `? ! ;`, full before `:` and inside `« »`), not narrow throughout.
+- The legend/colophon changes apply to German too at its next render (model unchanged; PDF not re-rendered).
+
+### Verified
+- No NOTE box other than the 99 ahead notes; data has 0 `REVIEW` parts (the one grep hit is the file-level
+  `notes` of `grammar.json`); model has 0 review items.
+- German model `cache/pdf/de-1-1000.json` before vs after: identical (same `built` date too). German PDF
+  not re-rendered into its repo, nothing committed there.
+- No line starts with `? ! ; : »` or ends with `«`; no straight `'` or `"` left anywhere in the PDF text.
+- Hyphenation: French text is set with `lang: "fr"` (it breaks `puis-sions`). In the sentence columns only
+  4 lines end in a hyphen, all compounds (là-/bas, après-/midi ×2, grand-/mère); no inversion (`a-t-il`,
+  `est-ce`) and no elision is split.
+- Verb appendix: widest form 28.9 mm (`que nous trouvions`) in the 31 mm column, so nothing wraps; tense
+  tables are unbreakable blocks; pouvoir has 9 tenses and reads fine; 5 pages per verb.
+- Front/back matter: title page, colophon (names Tatoeba French, claude-opus-5-5), appendix intro, running
+  heads carry no German wording.
+
+### For the owner to judge
+1. Colophon wording when there are no reviewer notes: "An automatic reviewer then read everything, and the
+   points it raised were resolved before printing." New published wording; 25 French flags were rejected
+   rather than fixed, which "resolved" is meant to cover.
+2. Person column: kept at 25 mm, so "you (informal, one person)" wraps to two lines, as in the German book.
+   A trial at 27.5 mm removes the wrap and fits three tense tables per page: French 1,196 → 1,176 pages
+   (4 pages per verb, not 5), German 1,142 → 1,140, at the cost of a 2.5 mm narrower example column (a few
+   more examples wrap). Not done because it changes the German layout. Say if you want it.
+3. Pre-existing, also in the German book: in the verb heading the participles line sits tight under the
+   24 pt verb name (descenders nearly touch). A fix would change German pages too; left alone.
+4. U+202F is not in EB Garamond; Typst takes it from Source Sans 3 by fallback. It is blank and looks right
+   (see `livre ?` on the `sujet` page), but the width is Source Sans's.
+5. Entry 1's ahead note cites `pleut (1181)`, a word outside this book. Same behaviour as German.
+6. Legend page: with the ochre paragraph gone, the page ends on the sample note.
+
+### Finalize (next agent step)
+Apply feedback; rerun tests, `schema validate`, `checker`; render at the default path
+(`python -m tools.pdf french --repo ../TowerOfLLM-French --push`), commit and push the hub.
