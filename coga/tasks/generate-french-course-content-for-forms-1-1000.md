@@ -15,7 +15,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 2 (review)
+step: 3 (finalize)
 contexts:
 - german/content-generation
 - french/content-generation
