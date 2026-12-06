@@ -1,0 +1,671 @@
+# Traditional -> 1990 rectified spelling (rectifications orthographiques).
+# Read by french/wordlist.py (modernize). Format: <traditional> <rectified>, # comments.
+# Keys are lowercase; a token's initial capital is preserved.
+# Source: corpus forms (Tatoeba fra export 2026-12-05, count >= 2, after elision /
+# pronoun splitting) accepted by the Dicollecte/Grammalecte hunspell dictionary
+# 'classique' v7.7 but rejected by 'réforme 1990' v7.7 (MPL 2.0), each paired with a
+# rule-generated candidate that 'réforme 1990' accepts; reviewed by hand
+# (designer -> designeur fixed, not désigner; allô, serpillière, yiddish added).
+
+# --- Circumflex dropped on i and u (kept: sûr, mûr masc. sing., dû, crû, jeûne, passé simple / subjunctive) (349) ---
+plaît plait    # 3258
+dîner diner    # 956
+connaît connait    # 874
+boîte boite    # 683
+connaître connaitre    # 603
+coûte coute    # 558
+sûre sure    # 511
+goût gout    # 500
+paraît parait    # 334
+île ile    # 333
+maître maitre    # 331
+goûté gouté    # 236
+sûrement surement    # 223
+brûlé brulé    # 179
+reconnaître reconnaitre    # 146
+brûle brule    # 143
+coûté couté    # 142
+chaîne chaine    # 136
+sûrs surs    # 128
+maîtriser maitriser    # 123
+maîtrise maitrise    # 121
+goûter gouter    # 120
+aîné ainé    # 118
+paraître paraitre    # 115
+fraîche fraiche    # 110
+disparaître disparaitre    # 107
+maîtresse maitresse    # 101
+brûler bruler    # 98
+sûres sures    # 97
+reconnaît reconnait    # 87
+coût cout    # 86
+naître naitre    # 85
+août aout    # 82
+coûtent coutent    # 80
+traîner trainer    # 80
+entraîne entraine    # 77
+flûte flute    # 76
+dîné diné    # 75
+entraîneur entraineur    # 74
+abîme abime    # 73
+entraînement entrainement    # 72
+mûres mures    # 72
+traîne traine    # 69
+entraîner entrainer    # 68
+îles iles    # 67
+apparaît apparait    # 66
+maîtres maitres    # 66
+aînée ainée    # 62
+chaînes chaines    # 61
+abîmé abimé    # 60
+coûter couter    # 57
+boîtes boites    # 56
+naît nait    # 56
+goûte goute    # 56
+coûtera coutera    # 55
+traître traitre    # 54
+entraîné entrainé    # 53
+goûts gouts    # 52
+coûteux couteux
+coûts couts
+brûlée brulée
+dégoûtant dégoutant
+apparaître apparaitre
+traîné trainé
+huîtres huitres
+ragoût ragout
+disparaît disparait
+brûlant brulant
+fraîches fraiches
+goûtez goutez
+paître paitre
+piqûre piqure
+dégoûte dégoute
+mûre mure
+bûche buche
+rafraîchir rafraichir
+piqûres piqures
+dîne dine
+croître croitre
+soûl soul
+traîtres traitres
+dînons dinons
+traînée trainée
+fraîchement fraichement
+coûterait couterait
+aînés ainés
+coûteuse couteuse
+voûte voute
+dégoûté dégouté
+accroître accroitre
+croûte croute
+brûlés brulés
+entraînée entrainée
+goûteront gouteront
+brûlent brulent
+sûreté sureté
+fraîcheur fraicheur
+connaîtra connaitra
+traînent trainent
+abîmer abimer
+bûcheron bucheron
+disparaîtra disparaitra
+déplaît déplait
+traîneau traineau
+renaître renaitre
+brûlait brulait
+affût affut
+brûlées brulées
+casse-croûtes casse-croutes
+goûtera goutera
+brûlures brulures
+dînent dinent
+bûcher bucher
+mûri muri
+soûle soule
+assidûment assidument
+brûlante brulante
+dégoûtante dégoutante
+casse-croûte casse-croute
+dégoût dégout
+apparaîtra apparaitra
+gîte gite
+abîmée abimée
+maîtrisent maitrisent
+goûterez gouterez
+brûla brula
+coûtait coutait
+dégoûtants dégoutants
+traînait trainait
+déchaîné déchainé
+rafraîchi rafraichi
+rafraîchissante rafraichissante
+dégoûtée dégoutée
+entraînés entrainés
+goûtait goutait
+accroît accroit
+maîtrises maitrises
+contremaître contremaitre
+enchaîne enchaine
+entraînante entrainante
+comparaître comparaitre
+dîners diners
+paraîtra paraitra
+maîtrisé maitrisé
+goûta gouta
+entraînant entrainant
+maîtrisez maitrisez
+mûrs murs
+enchaîné enchainé
+affûte affute
+mûrir murir
+dégoûtent dégoutent
+maîtrisait maitrisait
+maîtresses maitresses
+rafraîchit rafraichit
+brûlure brulure
+huître huitre
+reconnaîtra reconnaitra
+goûtes goutes
+entraînera entrainera
+entraîna entraina
+coûta couta
+enchaînés enchainés
+connaîtrons connaitrons
+surcroît surcroit
+dînez dinez
+rafraîchissant rafraichissant
+embûches embuches
+abîmait abimait
+abîmera abimera
+brûlais brulais
+reconnaîtrais reconnaitrais
+goûteras gouteras
+connaîtras connaitras
+arrière-goût arrière-gout
+dûment dument
+dînes dines
+abîment abiment
+brûlez brulez
+entraînent entrainent
+abîmes abimes
+mûrissent murissent
+traînés trainés
+renaît renait
+mû mu
+aînées ainées
+traînaient trainaient
+maîtrisée maitrisée
+dîna dina
+déchaînée déchainée
+traînant trainant
+traînées trainées
+disparaîtront disparaitront
+voûtes voutes
+goûtés goutés
+entraînez entrainez
+ouvre-boîte ouvre-boite
+brûlantes brulantes
+traînes traines
+traînez trainez
+naîtra naitra
+abîmés abimés
+dînait dinait
+rafraîchis rafraichis
+goûtons goutons
+brûlaient brulaient
+croûton crouton
+transparaître transparaitre
+reconnaîtrait reconnaitrait
+traînasser trainasser
+affûté affuté
+dégoûtés dégoutés
+croûtons croutons
+soûlant soulant
+goûtée goutée
+coûteuses couteuses
+flûtes flutes
+benoît benoit
+entraînons entrainons
+disparaîtrait disparaitrait
+enchaîner enchainer
+croûtes croutes
+mûrement murement
+reconnaîtrez reconnaitrez
+flûtiste flutiste
+décroît décroit
+connaîtrai connaitrai
+gît git
+traîna traina
+abîmées abimées
+ouvre-boîtes ouvre-boites
+brûlèrent brulèrent
+îlot ilot
+mûrit murit
+dégoûtantes dégoutantes
+goûterai gouterai
+entraînes entraines
+envoûté envouté
+déchaîna déchaina
+bûcherons bucherons
+soûler souler
+traîtresse traitresse
+cloître cloitre
+connaîtrait connaitrait
+naîtront naitront
+abîmais abimais
+abîmaient abimaient
+abîmeront abimeront
+dînant dinant
+soûlé soulé
+rafraîchissements rafraichissements
+brûlants brulants
+reconnaîtras reconnaitras
+brûlerai brulerai
+entraînements entrainements
+brûles brules
+reconnaîtrai reconnaitrai
+déchaîne déchaine
+entraîneurs entraineurs
+maître-nageur maitre-nageur
+maraîcher maraicher
+goûtent goutent
+connaîtrez connaitrez
+dînera dinera
+entraînait entrainait
+brûlera brulera
+défraîchie défraichie
+rafraîchies rafraichies
+brûlons brulons
+transparaît transparait
+soûls souls
+entraînées entrainées
+connaîtrais connaitrais
+îlots ilots
+moût mout
+quartier-maître quartier-maitre
+dégoûtait dégoutait
+déboîté déboité
+boîtier boitier
+chaînette chainette
+déchaîner déchainer
+bûches buches
+méconnaître méconnaitre
+brûle-pourpoint brule-pourpoint
+dînerai dinerai
+reparaître reparaitre
+envoûtant envoutant
+entraîneuse entraineuse
+paît pait
+envoûtante envoutante
+presqu'île presqu'ile
+réapparaître réapparaitre
+comparaît comparait
+coûteront couteront
+bûché buché
+reconnaîtront reconnaitront
+maîtriseront maitriseront
+dînions dinions
+enchaînée enchainée
+continûment continument
+bélître bélitre
+reparaît reparait
+dînerons dinerons
+repaît repait
+goûtées goutées
+traînais trainais
+traînante trainante
+faîtière faitière
+fûts futs
+enchaînement enchainement
+cloîtré cloitré
+enchaînées enchainées
+abîmions abimions
+abîmiez abimiez
+abîmons abimons
+abîmez abimez
+abîmerai abimerai
+abîmeras abimeras
+abîmerez abimerez
+abîmerons abimerons
+dînais dinais
+dessoûler dessouler
+connaîtriez connaitriez
+traînons trainons
+reconnaîtriez reconnaitriez
+maîtrisons maitrisons
+affûtés affutés
+soûlait soulait
+entraînèrent entrainèrent
+mûrier murier
+renaîtrait renaitrait
+aînesse ainesse
+avant-goût avant-gout
+connaîtront connaitront
+emboîter emboiter
+enchaînent enchainent
+disparaîtrons disparaitrons
+indûment indument
+traînard trainard
+maraîchers maraichers
+renaîtra renaitra
+réapparaît réapparait
+coûtaient coutaient
+réapparaîtra réapparaitra
+dîneraient dineraient
+paraîtront paraitront
+voûtée voutée
+ardûment ardument
+soûlard soulard
+
+# --- Grave accent by pronunciation: é -> è before a mute-e syllable (évènement, cèderai, préfèrerais) (58) ---
+préférerais préfèrerais    # 155
+événements évènements    # 147
+événement évènement    # 132
+sécheresse sècheresse    # 61
+préférerait préfèrerait
+protégera protègera
+préféreriez préfèreriez
+réglementation règlementation
+réglementaire règlementaire
+réglementations règlementations
+tolérerai tolèrerai
+libérera libèrera
+répéterai répèterai
+céleri cèleri
+récupérerai récupèrerai
+tolérerons tolèrerons
+révélera révèlera
+réglementaires règlementaires
+cédera cèdera
+protégeront protègeront
+réglerai règlerai
+céderai cèderai
+considérerai considèrerai
+puissé puissè
+eussé eussè
+réglera règlera
+préféreraient préfèreraient
+considéreriez considèreriez
+considérerais considèrerais
+opérera opèrera
+protégerons protègerons
+préférera préfèrera
+anticrénelage anticrènelage
+considérera considèrera
+céderons cèderons
+libérerait libèrerait
+péquenaud pèquenaud
+célébrerons célèbrerons
+réglementé règlementé
+réglementée règlementée
+récupéreras récupèreras
+lacérerai lacèrerai
+régleront règleront
+gérerons gèrerons
+décédera décèdera
+régnerait règnerait
+révélerai révèlerai
+possédera possèdera
+adhérerais adhèrerais
+léguera lèguera
+délibérera délibèrera
+régneras règneras
+succédera succèdera
+sécherai sècherai
+réglementer règlementer
+considérerait considèrerait
+avérera avèrera
+procéderons procèderons
+
+# --- -eler / -eter verbs conjugated like peler/acheter (ruissèle, renouvèle); double consonants simplified (17) ---
+renouvelle renouvèle
+épelle épèle
+épelles épèles
+renouvellement renouvèlement
+déchetterie déchèterie
+ruisselle ruissèle
+ruissellement ruissèlement
+ensorcelle ensorcèle
+caquettent caquètent
+chancelle chancèle
+volette volète
+amoncellent amoncèlent
+grommelle grommèle
+feuillette feuillète
+dételle détèle
+caquette caquète
+renouvellera renouvèlera
+
+# --- Diaeresis on the pronounced u (aigüe, ambigüité) (9) ---
+aiguë aigüe
+ambiguïté ambigüité
+ambiguë ambigüe
+ambiguïtés ambigüités
+exiguë exigüe
+contiguë contigüe
+contiguës contigües
+désambiguïsation désambigüisation
+exiguïté exigüité
+
+# --- Compounds welded (weekend, portemonnaie, onomatopoeias, anti-, loanwords) (44) ---
+week-end weekend    # 361
+base-ball baseball    # 65
+week-ends weekends
+basket-ball basketball
+pull-over pullover
+volley-ball volleyball
+pop-corn popcorn
+ping-pong pingpong
+burn-out burnout
+tohu-bohu tohubohu
+hot-dog hotdog
+dare-dare daredare
+fast-food fastfood
+best-seller bestseller
+kung-fu kungfu
+cow-boy cowboy
+yo-yo yoyo
+musculo-squelettiques musculosquelettiques
+cow-boys cowboys
+cardio-vasculaire cardiovasculaire
+pêle-mêle pêlemêle
+bucco-dentaire buccodentaire
+anti-virus antivirus
+sacro-sainte sacrosainte
+anti-moustique antimoustique
+pick-up pickup
+hot-dogs hotdogs
+start-ups startups
+pull-overs pullovers
+anti-fumée antifumée
+best-sellers bestsellers
+strip-teaseur stripteaseur
+boui-boui bouiboui
+dalaï-lama dalaïlama
+sex-appeal sexappeal
+baby-sitting babysitting
+strip-teaseuse stripteaseuse
+krav-maga kravmaga
+start-up startup
+gastro-entérologue gastroentérologue
+fifty-fifty fiftyfifty
+strip-tease striptease
+trench-coat trenchcoat
+médico-social médicosocial
+
+# --- Loanwords: French accents and endings (pizzéria, révolver, leadeur, scooteur) (42) ---
+pizzeria pizzéria
+quechua quéchua
+leader leadeur
+scooter scooteur
+ego égo
+revolver révolver
+baby-sitter babysitteur
+diesel diésel
+tequila téquila
+challenger chalengeur
+supporters supporteurs
+designer designeur
+kebab kébab
+loser loseur
+veto véto
+scanners scanneurs
+bulldozer bulldozeur
+kebabs kébabs
+extremis extrémis
+outsider outsideur
+designers designeurs
+sombrero sombréro
+leaders leadeurs
+spoilers spoileurs
+hackers hackeurs
+operandi opérandi
+crackers crackeurs
+media média
+refréner réfréner
+receleur recéleur
+biodiesel biodiésel
+posteriori postériori
+guérilleros guérilléros
+recelait recélait
+vilenie vilénie
+allegro allégro
+québecois québécois
+premium prémium
+artefacts artéfacts
+gamer gameur
+assené asséné
+behaviorisme béhaviorisme
+
+# --- Other items from the 1990 lists (ognon, nénufar, charriot, assoir, gaité, imbécilité, sandwichs) (36) ---
+asseoir assoir    # 346
+oignon ognon    # 65
+cacahuètes cacahouètes
+allô allo
+gaiement gaiment
+sandwiches sandwichs
+yiddish yidiche
+canoë canoé
+serpillière serpillère
+bifteck biftèque
+chariot charriot
+papeterie papèterie
+shampooing shampoing
+interpellé interpelé
+gaieté gaité
+cacahuète cacahouète
+boursouflé boursoufflé
+nénuphar nénufar
+téléphérique téléférique
+imbécillité imbécilité
+chariots charriots
+cachotteries cachoteries
+trimballer trimbaler
+dentellière dentelière
+imbécillités imbécilités
+cachottière cachotière
+ballotté balloté
+ballottage ballotage
+marcotte marcote
+corollaire corolaire
+boulotté bouloté
+grelottais grelotais
+trimballe trimbale
+sketches sketchs
+persifler persiffler
+challenge chalenge
+
+# --- Compounds welded where both spellings are valid traditionally but only the welded
+# one is 1990 (portemonnaie, piquenique, passetemps); found as hyphenated corpus forms
+# whose welded form 'réforme 1990' accepts and 'classique' rejects. 'en-soi' left out (a phrase). ---
+passe-temps passetemps    # 152
+porte-monnaie portemonnaie    # 78
+pique-nique piquenique    # 77
+bien-être bienêtre    # 60
+bien-aimée bienaimée
+bien-aimé bienaimé
+chauve-souris chauvesouris
+entre-temps entretemps
+cache-cache cachecache
+micro-ondes microondes
+en-cas encas
+pare-brise parebrise
+arrache-pied arrachepied
+pique-niquer piqueniquer
+tire-bouchon tirebouchon
+tee-shirt teeshirt
+contre-courant contrecourant
+mille-pattes millepattes
+basse-cour bassecour
+pare-chocs parechocs
+néo-zélandaise néozélandaise
+train-train traintrain
+tic-tac tictac
+super-héros superhéros
+passe-passe passepasse
+sage-femme sagefemme
+post-traumatique posttraumatique
+auto-école autoécole
+auto-stop autostop
+croche-pied crochepied
+passe-partout passepartout
+pique-niqué piqueniqué
+va-nu-pieds vanupieds
+haut-parleurs hautparleurs
+haut-parleur hautparleur
+tee-shirts teeshirts
+faire-part fairepart
+gastro-entérite gastroentérite
+contre-productif contreproductif
+pique-niques piqueniques
+volte-face volteface
+tire-larigot tirelarigot
+chausse-pied chaussepied
+mal-être malêtre
+rond-point rondpoint
+télé-réalité téléréalité
+baby-foot babyfoot
+cloche-pied clochepied
+pique-niquions piqueniquions
+sauf-conduit saufconduit
+croche-patte crochepatte
+mal-aimé malaimé
+bien-fondé bienfondé
+croque-monsieur croquemonsieur
+ex-æquo exæquo
+pisse-froid pissefroid
+pique-niquerons piqueniquerons
+porte-clés porteclés
+main-forte mainforte
+micro-onde microonde
+high-tech hightech
+globe-trotteur globetrotteur
+va-tout vatout
+néo-zélandais néozélandais
+contre-révolutionnaires contrerévolutionnaires
+entre-tuer entretuer
+auto-stoppeurs autostoppeurs
+terre-pleins terrepleins
+terre-plein terreplein
+gobe-mouches gobemouches
+snack-bar snackbar
+branle-bas branlebas
+contre-terrorisme contreterrorisme
+contre-mesures contremesures
+
+# --- Not 1990: oe written for the ligature œ ---
+coeur cœur
+soeur sœur
+moeurs mœurs
+rancoeur rancœur
+manoeuvrer manœuvrer
+écoeurant écœurant
+oeil œil
+oeuf œuf
+oeufs œufs
+oeuvre œuvre
+voeu vœu
+voeux vœux
+noeud nœud
+boeuf bœuf

@@ -1,0 +1,77 @@
+# French learning order: the forms whose position differs from frequency order.
+# Applied by `python -m tools.frequency french`; do not hand-edit words.json.
+#
+# Format: one form per line, in learning order, starting at position 1.
+# `@N` makes the next form go to position N. Every position not listed here is
+# filled by the remaining forms in frequency order. The validator limits each
+# form to max_reorder (50) positions from its frequency rank. French has no
+# reorder_exempt forms (owner, 2026-12-06): oui, non, merci, bonjour follow
+# frequency like every other form.
+#
+# Elided forms count as their full form (c'est = ce + est, n'est = ne + est,
+# j'ai = je + ai), so "C'est moi." needs only ce, est, moi.
+# Frequency ranks in comments are from the 2026-12-05 build.
+
+# --- first sentences: C'est moi. Il est avec moi. Je ne suis pas avec lui. ---
+il         # 8
+est        # 5
+elle       # 20
+ce         # 11
+je         # 2
+suis       # 33
+avec       # 38
+moi        # 49
+lui        # 50
+ne         # 6
+pas        # 9
+
+# --- articles, other subjects: C'est un/une ... Tu es avec toi. Ils sont ... ---
+un         # 15
+une        # 18
+le         # 4
+la         # 3
+les        # 14
+et         # 25
+tu         # 16
+es         # 66 (earliest allowed: 16)
+vous       # 13
+nous       # 19
+ils        # 31
+elles      # 54
+sont       # 34
+toi        # 74 (earliest allowed: 24)
+êtes       # 71 (earliest allowed: 21)
+
+# --- questions, avoir, possessives: Qui est ici ? J'ai mon ... Où est ta ... ---
+qui        # 29
+a          # 12
+ici        # 79 (earliest allowed: 29)
+ai         # 21
+as         # 51
+ça         # 42
+mon        # 48
+ma         # 57
+ton        # 84 (earliest allowed: 34)
+où         # 69
+pourquoi   # 67
+comment    # 82 (earliest allowed: 32)
+très       # 60
+bien       # 59
+mais       # 65
+
+# --- pushed-back function words, then first nouns: C'est la maison de ... ---
+de         # 1
+que        # 7
+à          # 10
+maison     # 95 (earliest allowed: 45)
+chose      # 91
+en         # 17
+monde      # 97
+temps      # 68
+
+# --- nous sommes, là, as early as allowed (frequency order fills the gaps) ---
+@61
+sommes     # 111 (earliest allowed: 61)
+@65
+là         # 115 (earliest allowed: 65)
+# from here on, frequency order (the forms pushed back above come first)

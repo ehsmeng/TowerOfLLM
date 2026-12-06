@@ -1,0 +1,18 @@
+# Per-language config. Read by tools/schema.py (LanguageConfig).
+code = "fr"
+name = "French"
+native_name = "Français"
+word_count = 5000                    # ranked forms kept in words.json; the course covers the first 1,000
+max_reorder = 50                     # learning order may differ from frequency rank by at most this
+reorder_exempt = []                  # none for French (owner, 2026-12-06): every form moves at most max_reorder
+source = "Tatoeba French sentences (CC BY 2.0 FR); word counts only, course sentences are newly written"
+source_url = "https://tatoeba.org"
+
+# One PDF per book: python -m tools.pdf <lang> --repo <course repo> --book <id>  ->  <repo>/<file>.pdf
+[[books]]
+id = "1-1000"
+title = "The First 1000 French Words"
+subtitle = "in learning order, with example sentences and grammar"
+file = "first 1000 french words"
+first = 1
+last = 1000
