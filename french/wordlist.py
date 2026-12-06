@@ -262,6 +262,19 @@ def normalize_text(text: str) -> str:
     return t.strip()
 
 
+# Book typography (tools.pdf): the data keeps a plain space before ? ! : ; and
+# inside « » (normalize_text above); in print these must not break. Owner,
+# 2026-12-06: narrow no-break space before ? ! ; and a no-break space before :
+# and inside « ».
+_NARROW, _NBSP = "\u202f", "\u00a0"
+_SPACE_NARROW = re.compile(r" (?=[?!;])")
+
+
+def typeset_text(text: str) -> str:
+    text = _SPACE_NARROW.sub(_NARROW, text)
+    return text.replace(" :", _NBSP + ":").replace("« ", "«" + _NBSP).replace(" »", _NBSP + "»")
+
+
 PLACES = "Paris, Londres, Rome, Berlin, Tokyo, Moscou"
 
 # `person` forms that are surnames or famous people, not a sentence's cast.

@@ -14,6 +14,8 @@ book at its default path is committed there (pushed with ``--push``); pilots
     python -m tools.pdf german --repo ../TowerOfLLM-German --book 1-1000      # a named book
     python -m tools.pdf german --repo ../TowerOfLLM-German --to 100           # pilot: cut the range at 100
     python -m tools.pdf german --repo ../TowerOfLLM-German --to 100 --out x.pdf
+    python -m tools.pdf french --repo ../TowerOfLLM-French                    # "first 1000 french words.pdf"
+    python -m tools.pdf french --repo ../TowerOfLLM-French --out /tmp/fr.pdf  # full book, not committed
 
 What is printed:
 - every sentence and grammar example with its translation, plus its `review`
@@ -25,6 +27,17 @@ What is printed:
 - under an `ahead` sentence, the forms it borrows from later in the course,
   with their learning numbers (computed by ``tools.checker.Vocabulary.later``);
 - `notes` text is otherwise never printed.
+
+Typography is done in the book model, not in the data:
+- straight quotes and apostrophes become typographic ones in every display
+  string, word forms included (``j'ai`` -> ``j’ai``);
+- a language may define ``typeset_text(text)`` in its ``wordlist.py`` for its own
+  spacing rules. French makes the space before ``? ! ;`` a narrow no-break
+  space and the one before ``:`` and inside ``« »`` a no-break space, so a
+  line never starts with ``?``. It runs on sentences, examples, grammar titles
+  and explanations (which quote target-language text), never on translations;
+- the word index sorts with diacritics and ligatures folded (é -> e,
+  œ -> oe, ß -> ss).
 
 Problems that make the book wrong (missing entries, a concept introduced
 outside the range it is referenced from) fail loud; softer inconsistencies are
@@ -81,7 +94,10 @@ def review_flags(notes: str | None) -> list[str]:
 
 
 SMART_KEYS = {"text", "en", "review", "explanation", "title", "subtitle", "gloss",
-              "translation", "morph", "label"}
+              "translation", "morph", "label", "form", "base"}
+# Strings that hold (or quote) target-language text: the language's own
+# `typeset_text` hook runs on these. Translations (`en`, `gloss`, ...) are not.
+TARGET_KEYS = {"text", "explanation", "title"}
 OPEN_CTX = r"(^|[\s(\[{\u2014\u2013/-])"
 
 
@@ -92,20 +108,31 @@ def smart_quotes(s: str) -> str:
     return s
 
 
-def typeset_strings(obj, key: str | None = None):
-    """Apply smart_quotes to the display strings of the book model (not ids or paths)."""
+def typeset_strings(obj, key: str | None = None, hook=None):
+    """Typeset the display strings of the book model (not ids or paths): smart_quotes on
+    all of them, and the language's `typeset_text` hook on target-language ones."""
     if isinstance(obj, dict):
-        return {k: typeset_strings(v, k) for k, v in obj.items()}
+        if key == "participles":                      # {"past": "été"}: every value is a form
+            return {k: typeset_strings(v, "form", hook) for k, v in obj.items()}
+        return {k: typeset_strings(v, k, hook) for k, v in obj.items()}
     if isinstance(obj, list):
-        return [typeset_strings(v, key) for v in obj]
+        return [typeset_strings(v, key, hook) for v in obj]
     if isinstance(obj, str) and key in SMART_KEYS:
+        if hook and key in TARGET_KEYS:
+            obj = hook(obj)
         return smart_quotes(obj)
     return obj
 
 
+LIGATURES = {"ß": "ss", "œ": "oe", "Œ": "Oe", "æ": "ae", "Æ": "Ae"}
+
+
 def sort_key(form: str) -> tuple[str, str]:
-    """Alphabetical index key: punctuation dropped, diacritics folded (ä→a, ß→ss), then exact form."""
-    folded = unicodedata.normalize("NFD", form.replace("ß", "ss"))
+    """Alphabetical index key: punctuation dropped, diacritics and ligatures folded
+    (ä→a, ß→ss, œ→oe, æ→ae), then exact form."""
+    for lig, plain in LIGATURES.items():
+        form = form.replace(lig, plain)
+    folded = unicodedata.normalize("NFD", form)
     folded = "".join(c for c in folded if not unicodedata.combining(c))
     letters = "".join(c for c in folded if c.isalnum() or c == " ").strip()
     return (letters.casefold(), form)
@@ -291,7 +318,7 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
     for w_ in m.warnings:
         print(f"warning: {w_}", file=sys.stderr)
 
-    return typeset_strings({
+    return typeset_strings(hook=getattr(lang, "typeset_text", None), obj={
         "language": {"code": cfg.code, "name": cfg.name, "native_name": cfg.native_name,
                      "source": cfg.source, "source_url": cfg.source_url},
         "book": {"id": book.id, "title": book.title, "subtitle": book.subtitle,

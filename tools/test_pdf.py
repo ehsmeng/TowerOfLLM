@@ -6,12 +6,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.pdf import (BookError, build_model, compile_pdf, pick_book, review_flags, smart_quotes,
-                       sort_key)
+from tools.frequency import load_language_module
+from tools.pdf import (TEMPLATE, BookError, build_model, compile_pdf, pick_book, review_flags,
+                       smart_quotes, sort_key, typeset_strings)
 from tools.schema import load_config
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"
+NARROW, NBSP = "\u202f", "\u00a0"
 
 
 class Helpers(unittest.TestCase):
@@ -31,11 +33,80 @@ class Helpers(unittest.TestCase):
         self.assertEqual(sorted(forms, key=sort_key),
                          ["alle", "ärger", "'It's me'", "Sie", "sie", "über", "uns"])
 
+    def test_sort_key_folds_ligatures(self):
+        forms = ["zéro", "œufs", "sœur", "cz", "octobre", "œil", "szé", "cœur", "ça", "où", "Æsop", "ah"]
+        self.assertEqual(sorted(forms, key=sort_key),
+                         ["Æsop", "ah", "ça", "cœur", "cz", "octobre", "œil", "œufs", "où",
+                          "sœur", "szé", "zéro"])
+        self.assertEqual(sorted(["Strasse", "Straße", "Strand"], key=sort_key),
+                         ["Strand", "Strasse", "Straße"])
+
+    def test_forms_get_typographic_apostrophes(self):
+        m = typeset_strings({"form": "j'étais allé(e)", "base": "aujourd'hui", "order": 3,
+                             "participles": {"present": "s'asseyant"}, "id": "it's.an.id",
+                             "forms": [{"form": "qu'il soit", "person": "il/elle/on"}]})
+        self.assertEqual(m["form"], "j’étais allé(e)")
+        self.assertEqual(m["base"], "aujourd’hui")
+        self.assertEqual(m["participles"], {"present": "s’asseyant"})
+        self.assertEqual(m["forms"][0]["form"], "qu’il soit")
+        self.assertEqual(m["id"], "it's.an.id")           # ids are never typeset
+
     def test_pick_book(self):
         cfg = load_config(EXAMPLE)
         self.assertEqual(pick_book(cfg, None).id, "1-1000")
         with self.assertRaises(BookError):
             pick_book(cfg, "nope")
+
+
+class FrenchSpacing(unittest.TestCase):
+    """The language hook `typeset_text` (french/wordlist.py) and where the model applies it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.hook = staticmethod(load_language_module(REPO / "french").typeset_text)
+
+    def test_narrow_space_before_question_exclamation_semicolon(self):
+        self.assertEqual(self.hook("Tu es là ?"), f"Tu es là{NARROW}?")
+        self.assertEqual(self.hook("Non ! Viens ; vite !"), f"Non{NARROW}! Viens{NARROW}; vite{NARROW}!")
+        self.assertEqual(self.hook("Quoi ?!"), f"Quoi{NARROW}?!")
+
+    def test_no_break_space_before_colon_and_inside_guillemets(self):
+        self.assertEqual(self.hook("Il dit : « Merci ! »"),
+                         f"Il dit{NBSP}: «{NBSP}Merci{NARROW}!{NBSP}»")
+
+    def test_other_spaces_untouched(self):
+        for s in ("Où est-il, Paul.", "C'est ici.", "No space: here; or here!"):
+            self.assertEqual(self.hook(s), s)
+
+    def test_only_target_language_strings(self):
+        m = typeset_strings({"text": "C'est toi ?", "en": "Is it you ?", "gloss": "what ?",
+                             "title": "..., non ? : 'right?'", "explanation": "As in: Tu viens ? (Coming?)",
+                             "review": ["odd ?"]}, hook=self.hook)
+        self.assertEqual(m["text"], f"C’est toi{NARROW}?")
+        self.assertEqual(m["title"], f"..., non{NARROW}?{NBSP}: ‘right?’")
+        self.assertEqual(m["explanation"], f"As in: Tu viens{NARROW}? (Coming?)")
+        self.assertEqual((m["en"], m["gloss"], m["review"]), ("Is it you ?", "what ?", ["odd ?"]))
+
+    def test_no_hook_no_change(self):
+        self.assertEqual(typeset_strings({"text": "Wer ist das ?"})["text"], "Wer ist das ?")
+        self.assertFalse(hasattr(load_language_module(REPO / "german"), "typeset_text"))
+
+
+class Template(unittest.TestCase):
+    """book.typ is language-neutral: its samples and wording come from the book model."""
+
+    def setUp(self):
+        self.src = "\n".join(line for line in TEMPLATE.read_text(encoding="utf-8").splitlines()
+                             if not line.lstrip().startswith("//"))
+
+    def test_no_language_specific_text(self):
+        for word in ("German", "French", "Beispiel", "Deutsch"):
+            self.assertNotIn(word, self.src)
+
+    def test_legend_samples_come_from_the_model(self):
+        self.assertIn("ahead-note(first-ahead)", self.src)             # a real borrowed word
+        self.assertIn("freer than the #D.language.name here", self.src)
+        self.assertIn("#if has-reviews [", self.src)                    # no ochre paragraph without notes
 
 
 class Model(unittest.TestCase):

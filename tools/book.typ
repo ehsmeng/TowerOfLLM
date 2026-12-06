@@ -51,6 +51,21 @@
   number-type: "lining", upper(body))
 #let ornament = box(line(length: 14mm, stroke: 0.6pt + accent))
 
+// What this book actually contains, so the front matter only describes that.
+#let has-reviews = D.stats.reviews > 0 or D.entries.any(e =>
+  e.review.len() > 0 or e.meanings.any(m => m.review.len() > 0) or
+  e.grammar.any(c => c.review.len() > 0 or c.examples.any(x => x.review.len() > 0)))
+#let first-ahead = {   // the first borrowed-words note in the book: the legend's sample
+  let found = none
+  for e in D.entries {
+    for m in e.meanings {
+      for s in m.sentences { if found == none and s.ahead.len() > 0 { found = s.ahead } }
+    }
+    if found != none { break }
+  }
+  found
+}
+
 // ---------------------------------------------------------------- pieces
 #let note-label = "NOTE"
 #let review-note(t, fill: review-c) = block(
@@ -76,7 +91,7 @@
              nums.map(n => "§" + str(n)).join(" ")))
 }
 
-// German | English rows, with reviewer remarks spanning both columns.
+// Target language | English rows, with reviewer remarks spanning both columns.
 #let pairs(items, size: 10.5pt, row-gap: 0.5em) = {
   let cells = ()
   for s in items {
@@ -207,8 +222,9 @@
   written by a language model#if D.models.len() > 0 [ (#D.models.join(", "))] and
   checked by program: every sentence uses only words taught up to its page,
   plus names, except for a few marked sentences that borrow words from later
-  pages. An automatic reviewer then read everything; its remarks are
-  printed where they apply, marked #text(font: sans, size: 7pt, weight: "semibold", tracking: 0.09em, fill: review-c, note-label).
+  pages. An automatic reviewer then read everything#if has-reviews [; its remarks are
+  printed where they apply, marked #text(font: sans, size: 7pt, weight: "semibold", tracking: 0.09em, fill: review-c, note-label).] else [, and the points it raised
+  were resolved before printing.]
 
   Set in EB Garamond and Source Sans 3 (SIL Open Font License). Typeset with Typst.
 
@@ -239,15 +255,17 @@
   Some meanings can't be shown yet with the words you know: an article, say,
   before you have met any nouns. Those meanings still get a sentence, which
   borrows a word or two from later pages. A grey note under it lists the
-  borrowed words with their numbers:
+  borrowed words with their numbers#if first-ahead == none [.] else [:]
 
-  #block(above: 0.7em, below: 1.2em, ahead-note(((form: "Beispiel", order: 1234),)))
+  #if first-ahead != none { block(above: 0.7em, below: 1.2em, ahead-note(first-ahead)) }
 
-  Ochre notes come from an automatic reviewer. They point out a sentence or
-  translation that may be unusual or imprecise; read the sentence with that in
-  mind:
+  #if has-reviews [
+    Ochre notes come from an automatic reviewer. They point out a sentence or
+    translation that may be unusual or imprecise; read the sentence with that in
+    mind:
 
-  #block(above: 0.7em, below: 1.2em, review-note[The English is freer than the German here.])
+    #block(above: 0.7em, below: 1.2em, review-note[The English is freer than the #D.language.name here.])
+  ]
 
   #v(1fr)
   #align(center, ornament)
@@ -330,6 +348,15 @@
   text(number-type: "lining", size: 8.5pt, fill: muted, right)
 })
 
+// Index headings: an accented or ligature initial files under its base letter,
+// matching the sort order from tools/pdf.py (sort_key).
+#let initial-fold = (
+  "À": "A", "Á": "A", "Â": "A", "Ã": "A", "Ä": "A", "Å": "A", "Æ": "A", "Ç": "C",
+  "È": "E", "É": "E", "Ê": "E", "Ë": "E", "Ì": "I", "Í": "I", "Î": "I", "Ï": "I",
+  "Ñ": "N", "Ò": "O", "Ó": "O", "Ô": "O", "Õ": "O", "Ö": "O", "Ø": "O", "Œ": "O",
+  "Ù": "U", "Ú": "U", "Û": "U", "Ü": "U", "Ý": "Y", "Ÿ": "Y",
+)
+
 #pagebreak(to: "odd", weak: true)
 #heading(level: 1, bookmarked: true)[Index of words]
 #align(center, text(size: 18pt, weight: "medium")[Index of words])
@@ -342,7 +369,7 @@
     let initial = none
     for x in D.index {
       let first = upper(x.form.clusters().first())
-      let first = if first in ("Ä",) { "A" } else if first == "Ö" { "O" } else if first == "Ü" { "U" } else { first }
+      let first = initial-fold.at(first, default: first)
       if first != initial {
         initial = first
         block(above: 0.9em, below: 0.4em, sticky: true, label-caps(first, size: 7.5pt))
