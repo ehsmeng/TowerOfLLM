@@ -1,6 +1,6 @@
 ---
 title: Generate French verbs.json for the verb appendix
-status: draft
+status: active
 owner: ehsmeng
 agent: claude
 contexts:
