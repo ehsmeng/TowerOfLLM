@@ -1,6 +1,6 @@
 ---
 title: Render the French book PDF
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - course/book-pdf
