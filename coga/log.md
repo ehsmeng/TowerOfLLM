@@ -296,3 +296,4 @@
 2026-12-06 18:58 v1 [clear-the-reviewer-flags-in-french-notes] [human:ehsmeng] task done — Finalize work was done in the review session: checks re-run, both repos pushed.
 2026-12-06 19:01 v1 [render-the-french-book-pdf] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-06 19:01 v1 [render-the-french-book-pdf] [human:ehsmeng] started (active → in_progress) via coga launch
+2026-12-06 19:01 v1 [render-the-french-book-pdf] [human:ehsmeng] launched (operator=claude, agent=claude)
