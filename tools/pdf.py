@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from tools.checker import Vocabulary, _names
+from tools.checker import Vocabulary
 from tools.frequency import load_language_module
 from tools.repo import add_repo_args, check_push, commit, push, require_repo
 from tools.schema import (Book, Entry, Grammar, GrammarConcept, LanguageConfig, LanguagePaths,
@@ -153,7 +153,7 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
     words = load_json(WordList, paths.words)
     grammar = load_json(Grammar, paths.grammar)
     lang = load_language_module(root) if paths.wordlist.exists() else None
-    vocab = Vocabulary(words, _names(lang))
+    vocab = Vocabulary.for_language(words, lang)
     m = Model()
 
     first = book.first

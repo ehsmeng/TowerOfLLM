@@ -28,6 +28,15 @@ here is the same thing that was counted there):
   is not a form.)
 - Spelling is modernized by the language hook ``modernize`` before matching
   (``daß`` -> ``dass``), the same normalization the frequency count used.
+  A language with ``STRICT_SPELLING = True`` (French: 1990 rectified
+  spelling) instead flags a token whose spelling ``modernize`` would change
+  (``dîner`` -> write ``diner``); a change of case alone is never flagged.
+- Shared placeholders: a token in the language's ``SHARED`` map (French
+  ``l'`` -> ``le``/``la``) is known from the earliest order of its targets, and
+  ``later`` reports that target form.
+- Extra rules: an optional language hook ``check_text(text)`` returns
+  ``(token, reason)`` pairs for problems the token rules can't see (French:
+  a missing elision such as ``je ai``).
 - Case: a token must match a form exactly. In an *ambiguous* position (sentence
   start, or after ``. ! ? : ;``, a quote or a dash) a capitalized token also
   matches its lowercased form, since the capital there only marks position.
@@ -70,6 +79,7 @@ class Token:
     text: str
     ambiguous: bool       # capital carries no information here
     elided: bool = False  # whole raw token; split_clitics dropped part of it
+    spelled: str = ""     # the part as written, before modernize ("" = same as text)
 
 
 @dataclass
@@ -96,23 +106,45 @@ def tokenize(text: str, lang: ModuleType | None = None) -> Iterator[Token]:
         if len(parts) < len(APOSTROPHE_RE.split(raw)):
             yield Token(raw, ambiguous, elided=True)
         for k, part in enumerate(parts):
-            yield Token(modernize(part) if modernize else part, ambiguous and k == 0)
+            new = modernize(part) if modernize else part
+            yield Token(new, ambiguous and k == 0, spelled=part if new != part else "")
 
 
 class Vocabulary:
     """Word forms with their learning order, plus always-allowed names."""
 
-    def __init__(self, words: WordList, names: set[str]):
+    def __init__(self, words: WordList, names: set[str],
+                 shared: dict[str, tuple[str, ...]] | None = None):
         self.order = {w.form: w.order for w in words.words}
         self.names = names
+        # Shared placeholder (French "l'") -> its earliest target form in the list.
+        self.alias: dict[str, str] = {}
+        for ph, targets in (shared or {}).items():
+            known = [t for t in targets if t in self.order]
+            if known:
+                self.alias[ph] = min(known, key=self.order.__getitem__)
+
+    @classmethod
+    def for_language(cls, words: WordList, lang: ModuleType | None) -> "Vocabulary":
+        """The vocabulary with the language module's names and SHARED placeholders."""
+        return cls(words, _names(lang), getattr(lang, "SHARED", None) if lang else None)
+
+    def _order(self, text: str) -> int | None:
+        if text in self.order:
+            return self.order[text]
+        return self.order.get(self.alias[text]) if text in self.alias else None
+
+    def form_of(self, text: str) -> str:
+        """The word-list form a known token stands for (a placeholder's target)."""
+        return self.alias.get(text, text)
 
     def first_order(self, tok: Token) -> int | None:
         """Earliest order at which `tok` becomes usable; 0 for names; None if never."""
         if tok.text in self.names:
             return 0
-        cands = [self.order.get(tok.text)]
+        cands = [self._order(tok.text)]
         if tok.ambiguous and tok.text[:1].isupper():
-            cands.append(self.order.get(tok.text[:1].lower() + tok.text[1:]))
+            cands.append(self._order(tok.text[:1].lower() + tok.text[1:]))
         cands = [c for c in cands if c is not None]
         return min(cands) if cands else None
 
@@ -120,11 +152,18 @@ class Vocabulary:
               ahead: bool = False) -> list[Violation]:
         out = [Violation(where, text, d, "digits not allowed (write the number as a known word)")
                for d in DIGITS_RE.findall(text)]
+        strict = bool(getattr(lang, "STRICT_SPELLING", False))
+        extra = getattr(lang, "check_text", None)
+        if extra:
+            out += [Violation(where, text, t, r) for t, r in extra(text)]
         n_later = 0
         for tok in tokenize(text, lang):
             if tok.elided:
                 out.append(Violation(where, text, tok.text, "drops an apostrophe part (write it out)"))
                 continue
+            if strict and tok.spelled and tok.spelled.lower() != tok.text.lower():
+                out.append(Violation(where, text, tok.spelled,
+                                     f"old spelling (write {tok.text!r})"))
             first = self.first_order(tok)
             if first is None:
                 out.append(Violation(where, text, tok.text, "not in word list"))
@@ -145,7 +184,8 @@ class Vocabulary:
             first = self.first_order(tok)
             if first is None or first <= upto:
                 continue
-            form = tok.text if self.order.get(tok.text) == first else tok.text[:1].lower() + tok.text[1:]
+            form = tok.text if self._order(tok.text) == first else tok.text[:1].lower() + tok.text[1:]
+            form = self.form_of(form)
             if form not in seen:
                 seen.add(form)
                 out.append((form, first))
@@ -168,7 +208,7 @@ def check_language(root: Path, lo: int = 1, hi: int | None = None,
 
     paths = LanguagePaths(root, repo)
     lang = load_language_module(root) if paths.wordlist.exists() else None
-    vocab = Vocabulary(load_json(WordList, paths.words), _names(lang))
+    vocab = Vocabulary.for_language(load_json(WordList, paths.words), lang)
     in_range = lambda n: n >= lo and (hi is None or n <= hi)
 
     out: list[str] = []

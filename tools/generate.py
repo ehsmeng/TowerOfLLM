@@ -73,7 +73,7 @@ from typing import Literal, Optional
 import anthropic
 from pydantic import BaseModel
 
-from tools.checker import Vocabulary, _names, check_language, tokenize
+from tools.checker import Vocabulary, check_language, tokenize
 from tools.frequency import load_language_module
 from tools.repo import add_repo_args, check_push, commit, require_repo
 from tools.repo import push as push_repo
@@ -96,20 +96,68 @@ PRICES = {
     "claude-sonnet-5-5": (2.00, 10.00, 0.10),
 }
 
-# Places suggested for example sentences. People are not a fixed cast: each
-# batch gets NAMES_PER_BATCH person names drawn at random from every `person`
-# in <lang>/wordlist.py NAMES (seeded by language + batch start, so a re-run of
-# the same batch sees the same names). The checker accepts every person/place.
-SUGGESTED_PLACES = {
-    "de": "Berlin, Wien, München, Paris, London, Rom",
-}
+# People are not a fixed cast: each batch gets NAMES_PER_BATCH person names
+# drawn at random from every `person` in <lang>/wordlist.py NAMES (seeded by
+# language + batch start, so a re-run of the same batch sees the same names),
+# minus the language module's NOT_CAST (surnames, famous people: still accepted
+# by the checker, just never suggested). Places suggested for sentences come
+# from the module's PLACES string. The checker accepts every person/place.
 NAMES_PER_BATCH = 6
-# `person` forms that are surnames or famous people, not first names for a
-# sentence's cast. Still accepted by the checker; just never suggested.
-NOT_CAST = {
-    "de": {"Einstein", "Hansen", "Holmes", "Jackson", "Jesus", "Kolumbus", "Müller",
-           "Schmidt", "Shakespeare", "Smith", "Tanaka"},
+
+# Language-specific prompt text. A language module may define PROMPT, a dict
+# overriding any of these keys (opt-in hook); missing keys use these neutral
+# defaults. german/wordlist.py and french/wordlist.py define their own.
+PROMPT_DEFAULTS = {
+    # SYSTEM: after "exactly as spelled."
+    "forms_rule": 'Every inflected form counts as its own form: one form of a word '
+                  'being known does not make its other forms known.',
+    # SYSTEM: after "must match a capitalized form exactly" (include the final period)
+    "case_example": ".",
+    # SYSTEM: one bullet line (with "- ") on apostrophes / clitics
+    "clitic_rule": "- No apostrophe shortenings: write words out.",
+    "homograph_example": "one spelling that is both an article and a pronoun",
+    "empty_meaning_example": "an article before any noun is known",
+    "spelling": "current standard spelling",
+    "concept_id_examples": '"verb.be.present", "article.definite", "word_order.questions", '
+                           '"negation.basic"',
+    # SYSTEM and AHEAD_SYSTEM: language-only rules, as "\n<HEADING>:\n- ...\n" or ""
+    "extra_rules": "",
+    # REVIEW_SYSTEM: house style the reviewer must not flag, as "\n...\n" or ""
+    "review_rules": "",
+    # AHEAD_SYSTEM
+    "ahead_case": "capitalized words",
+    "ahead_clitic_rule": "- No digits; no apostrophe shortenings.",
 }
+
+
+@dataclass
+class Prompts:
+    system: str
+    review: str
+    ahead: str
+    places: str
+    people: list[str]       # person names suggested for sentences (before the per-batch draw)
+
+
+def prompts_for(cfg, lang, words: WordList) -> Prompts:
+    """Render the three system prompts for a language from its module hooks
+    (PROMPT, PLACES, NOT_CAST, NAMES)."""
+    slots = {**PROMPT_DEFAULTS, **getattr(lang, "PROMPT", {})}
+    unknown = set(slots) - set(PROMPT_DEFAULTS)
+    if unknown:
+        raise ValueError(f"{cfg.name} PROMPT: unknown keys {sorted(unknown)}")
+    places = getattr(lang, "PLACES", "")
+    not_cast = getattr(lang, "NOT_CAST", set())
+    people = [f for f, cat in getattr(lang, "NAMES", {}).items()
+              if cat == "person" and f not in not_cast]
+    system = SYSTEM.format(name=cfg.name, places=places, per_meaning=MAX_SENTENCES_PER_MEANING,
+                           max_ex=MAX_GRAMMAR_EXAMPLES, **slots)
+    review = REVIEW_SYSTEM.format(name=cfg.name, review_rules=slots["review_rules"])
+    ahead = AHEAD_SYSTEM.format(name=cfg.name, max_ahead=MAX_AHEAD_PER_MEANING, places=places,
+                                vocab=vocab_block(words, len(words.words)),
+                                **{k: slots[k] for k in ("ahead_case", "ahead_clitic_rule",
+                                                         "spelling", "extra_rules")})
+    return Prompts(system, review, ahead, places, people)
 
 POS = Literal["ADJ", "ADP", "ADV", "AUX", "CCONJ", "DET", "INTJ", "NOUN", "NUM",
               "PART", "PRON", "PROPN", "SCONJ", "VERB", "X"]
@@ -206,19 +254,16 @@ order). Each word form gets one entry with meanings and example sentences.
 THE KNOWN-WORDS RULE (enforced by code, no exceptions):
 - A sentence in entry N may use ONLY the forms allowed for entry N: the \
 KNOWN FORMS in the request plus the forms listed on entry N's line, exactly \
-as spelled. Every inflected form, contraction \
-(im, zum, am) and separable particle counts as its own form: "bin" being \
-known does not make "sind" known.
+as spelled. {forms_rule}
 - Case matters. At the very start of a sentence (or after . ! ? : ; a quote or \
 a dash) a capital letter is fine for a lowercase form. Mid-sentence, a \
-capitalized token must match a capitalized form exactly: "sie" (she/they) and \
-"Sie" (formal you) are different forms with different orders.
+capitalized token must match a capitalized form exactly{case_example}
 - No digits (8, 2026): write numbers as words, and only number words \
 that are known forms. If the number word isn't known yet, don't use a number.
 - Proper names of people and places always pass. When a sentence needs a \
 person, use one of the names listed for the batch (vary them); places: \
 {places}.
-- No apostrophe shortenings (geht's, hab'): write words out.
+{clitic_rule}
 - A grammar concept's examples may use only the forms allowed in the entry \
 at its first_entry.
 
@@ -229,11 +274,11 @@ useful to the editor; never shown to learners).
 - Meaning fields: gloss (short English, e.g. "the (fem. sg. / plural)"), base \
 (lemma for this meaning), pos (Universal Dependencies UPOS tag), morph \
 (free-text morphology, e.g. "present, 1st person singular"; omit if none), \
-sentences[]. Homographs go in one entry as separate meanings (e.g. "die" = \
-article and relative pronoun; "sein" = "to be" and "his"). Always list \
+sentences[]. Homographs go in one entry as separate meanings (e.g. \
+{homograph_example}). Always list \
 the form's main meanings (the ones a learner must know), even when the \
 known vocabulary can't illustrate them yet: give such a meaning an empty \
-sentences list (e.g. "der" as the article before any noun is known). Skip \
+sentences list (e.g. {empty_meaning_example}). Skip \
 rare or advanced meanings. Don't write notes saying a meaning has no \
 sentences: a later pass fills empty meanings, and such notes go stale.
 - Sentences: up to {per_meaning} per meaning, for every meaning; there is no \
@@ -242,15 +287,15 @@ doesn't allow more natural, distinct sentences: quality over count. Early \
 entries will have very few, and entry 1 may have zero. Never pad with \
 near-duplicates or unnatural word salad.
 - Every sentence must use the entry's form (in the meaning it is listed \
-under) and must be natural, correct modern standard {name} (reformed \
-spelling) that a native speaker could actually say. Short is fine. Punctuate \
+under) and must be natural, correct modern standard {name} ({spelling}) \
+that a native speaker could actually say. Short is fine. Punctuate \
 fully. The English translation ("en") should be natural English that keeps \
 the meaning; add notes on a sentence only for a real ambiguity.
 - Compact output: omit optional fields that would be empty or null \
 (grammar_notes, notes, morph, related).
 - Vary the sentences: different subjects, statements, questions, negation, \
 short dialogue lines. Reuse earlier words so learners keep seeing them.
-
+{extra_rules}
 GRAMMAR NOTES:
 - When a sentence is the FIRST in the whole course (in learning order) to \
 show a grammar concept a learner needs explained (a verb form pattern, word \
@@ -261,8 +306,7 @@ once in the course, in exactly one sentence; its first_entry is that \
 sentence's entry order.
 - Never re-introduce a concept that already exists (list given below). \
 Sentences that merely use an existing concept list nothing.
-- Concept fields: id (dotted lowercase, e.g. "verb.sein.praesens", \
-"article.definite.fem", "word_order.v2", "negation.nicht"), title (short \
+- Concept fields: id (dotted lowercase, e.g. {concept_id_examples}), title (short \
 heading), explanation (2-4 plain English sentences for a beginner, with a \
 tiny inline example), first_entry, related (ids of existing or new concepts \
 worth cross-referencing, else omit), examples (target {max_ex}; fewer if the \
@@ -281,7 +325,7 @@ speakers. You review generated content and report problems; you do not \
 rewrite it. The vocabulary restriction (only forms already taught) is \
 deliberate and checked by code; do not flag sentences for being simple or \
 for not using other words.
-
+{review_rules}
 Flag, with a one-sentence explanation and a suggested fix where obvious:
 - grammar or spelling errors (modern standard {name});
 - sentences no native speaker would say, or that only work in an odd context;
@@ -320,17 +364,17 @@ one shows a clearly different use. Rules (checked by code):
 - Use the entry's form exactly, in the given meaning.
 - Every token must be a form in the VOCABULARY below, exactly as spelled. \
 Case matters as usual: a capital at the start of a sentence is fine for a \
-lowercase form; mid-sentence, nouns and Sie must match the listed form.
+lowercase form; mid-sentence, {ahead_case} must match the listed form.
 - Prefer forms with order <= the entry's order. Borrow as FEW later forms as \
 possible (ideally one or two), and prefer low orders (frequent, simple \
 words) when you do.
 - Person and place names always pass: use the person names given in the \
 request; places: {places}.
-- No digits; no apostrophe shortenings (geht's, hab').
-- Short, natural, correct modern standard {name} (reformed spelling) that a \
+{ahead_clitic_rule}
+- Short, natural, correct modern standard {name} ({spelling}) that a \
 native speaker would say; punctuate fully. "en" is a natural English \
 translation that keeps the meaning.
-
+{extra_rules}
 Return one item per requested meaning: order, meaning (the given index), \
 sentences[{{text, en}}].
 
@@ -413,6 +457,23 @@ class Problems:
 
     def __bool__(self) -> bool:
         return bool(self.messages or self.fatal)
+
+
+def normalize(out, lang):
+    """Apply the language's optional ``normalize_text`` hook (French: spacing
+    before ? ! : ; and inside guillemets, straight apostrophes) to every
+    sentence and example text in a model answer, in place. Returns `out`."""
+    fix = getattr(lang, "normalize_text", None)
+    if fix is None:
+        return out
+    if isinstance(out, GenBatch):
+        texts = [s for e in out.entries for m in e.meanings for s in m.sentences]
+        texts += [ex for c in out.new_concepts for ex in c.examples]
+    else:
+        texts = [s for it in out.items for s in it.sentences]
+    for t in texts:
+        t.text = fix(t.text)
+    return out
 
 
 def uses_form(text: str, form: str, lang) -> bool:
@@ -690,7 +751,7 @@ def fill_ahead(gen: "Generator", system: str, entries: list[Entry], vocab: Vocab
     prompt = ahead_prompt(targets)
     if people:
         prompt += "\n\nPERSON NAMES TO USE: " + ", ".join(people)
-    out = gen.call(system, prompt, GenAhead, f"{label} ahead attempt 1")
+    out = normalize(gen.call(system, prompt, GenAhead, f"{label} ahead attempt 1"), lang)
     msgs, bad = check_ahead(out, targets, vocab, lang, max_order)
     for attempt in range(2, retries + 2):
         if not msgs:
@@ -700,6 +761,7 @@ def fill_ahead(gen: "Generator", system: str, entries: list[Entry], vocab: Vocab
                        + "\n- ".join(msgs) + "\n\nReturn the complete answer again with every "
                        "problem fixed.\n\nPREVIOUS ANSWER:\n" + out.model_dump_json(),
                        GenAhead, f"{label} ahead attempt {attempt}")
+        normalize(out, lang)
         msgs, bad = check_ahead(out, targets, vocab, lang, max_order)
     stamp = (f"{PROVENANCE_PREFIX}{', '.join(sorted(gen.served)) or gen.model} "
              f"(tools/generate.py ahead pass, {dt.date.today().isoformat()})")
@@ -709,10 +771,6 @@ def fill_ahead(gen: "Generator", system: str, entries: list[Entry], vocab: Vocab
     gen.log(label=f"{label} ahead", filled=filled, dropped=dropped)
     print(f"    ahead: filled {len(filled)} of {len(targets)} empty meaning(s)", file=sys.stderr)
     return filled, dropped
-
-
-def ahead_system(cfg, words: WordList, places: str) -> str:
-    return AHEAD_SYSTEM.format(name=cfg.name, max_ahead=MAX_AHEAD_PER_MEANING, places=places, vocab=vocab_block(words, len(words.words)))
 
 
 # ---------------------------------------------------------------------------
@@ -872,18 +930,18 @@ def generate_entries(gen: Generator, system: str, words: WordList, vocab: Vocabu
     """Generate the entries at `targets`, then retry per entry: each retry asks
     only for the entries that failed (and the concepts they introduce),
     showing the passing ones as context, and merges the answer back."""
-    batch = gen.call(system, batch_prompt(words, targets, prior, context, people),
-                     GenBatch, f"{label} attempt 1")
+    batch = normalize(gen.call(system, batch_prompt(words, targets, prior, context, people),
+                               GenBatch, f"{label} attempt 1"), lang)
     problems = check_batch(batch, targets, words, vocab, prior, lang, code)
     for attempt in range(2, retries + 2):
         if not problems:
             break
         if problems.wrong_entries:       # nothing usable to keep: redo the lot
             print(f"    wrong entries returned, retrying all", file=sys.stderr)
-            batch = gen.call(system, batch_prompt(words, targets, prior, context, people)
-                             + "\n\n" + retry_prompt(batch.entries, batch.new_concepts,
-                                                      problems.messages),
-                             GenBatch, f"{label} attempt {attempt}")
+            batch = normalize(gen.call(system, batch_prompt(words, targets, prior, context, people)
+                                       + "\n\n" + retry_prompt(batch.entries, batch.new_concepts,
+                                                                problems.messages),
+                                       GenBatch, f"{label} attempt {attempt}"), lang)
         else:
             kept_e, kept_c, bad_e, bad_c = split_batch(batch, problems)
             redo = sorted(e.order for e in bad_e)
@@ -893,6 +951,7 @@ def generate_entries(gen: Generator, system: str, words: WordList, vocab: Vocabu
             sub = gen.call(system, batch_prompt(words, redo, [*prior, *kept_c], ctx, people)
                            + "\n\n" + retry_prompt(bad_e, bad_c, problems.messages),
                            GenBatch, f"{label} attempt {attempt} ({len(redo)} entries)")
+            normalize(sub, lang)
             batch = merge_retry(batch, kept_c, sub, set(redo))
         problems = check_batch(batch, targets, words, vocab, prior, lang, code)
     return batch, problems
@@ -950,15 +1009,9 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
     paths = LanguagePaths(root, repo)
     words = load_json(WordList, paths.words)
     lang = load_language_module(root)
-    vocab = Vocabulary(words, _names(lang))
-    places = SUGGESTED_PLACES.get(cfg.code, "")
-    people = [f for f, cat in getattr(lang, "NAMES", {}).items()
-              if cat == "person" and f not in NOT_CAST.get(cfg.code, set())]
-    system = SYSTEM.format(name=cfg.name, places=places,
-                           per_meaning=MAX_SENTENCES_PER_MEANING,
-                           max_ex=MAX_GRAMMAR_EXAMPLES)
-    review_system = REVIEW_SYSTEM.format(name=cfg.name)
-    a_system = ahead_system(cfg, words, places)
+    vocab = Vocabulary.for_language(words, lang)
+    pr = prompts_for(cfg, lang, words)
+    system, review_system, a_system, people = pr.system, pr.review, pr.ahead, pr.people
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     gen = Generator(model, effort, REPO / "cache" / "generate" / f"{root.name}-{stamp}-{model}.jsonl")
     print(f"{root}: entries {lo}..{hi}, model {model}, effort {effort}, log {gen.log_path}",
@@ -1070,12 +1123,9 @@ def run_fill_ahead(root: Path, lo: int, hi: int, batch_size: int, model: str, ef
     paths = LanguagePaths(root, repo)
     words = load_json(WordList, paths.words)
     lang = load_language_module(root)
-    vocab = Vocabulary(words, _names(lang))
-    places = SUGGESTED_PLACES.get(cfg.code, "")
-    people = [f for f, cat in getattr(lang, "NAMES", {}).items()
-              if cat == "person" and f not in NOT_CAST.get(cfg.code, set())]
-    a_system = ahead_system(cfg, words, places)
-    review_system = REVIEW_SYSTEM.format(name=cfg.name)
+    vocab = Vocabulary.for_language(words, lang)
+    pr = prompts_for(cfg, lang, words)
+    system, review_system, a_system, people = pr.system, pr.review, pr.ahead, pr.people
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     gen = Generator(model, effort, REPO / "cache" / "generate" / f"{root.name}-{stamp}-{model}-ahead.jsonl")
     have = existing_entries(paths)

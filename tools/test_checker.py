@@ -171,5 +171,82 @@ class Ahead(unittest.TestCase):
         self.assertEqual(self.V.later("Hier ist die Frau.", 5, None), [])
 
 
+
+class French(unittest.TestCase):
+    """The real french/wordlist.py hooks: elision, shared l', 1990 spelling."""
+    L = load_language_module(REPO / "french")
+
+    def v(self, *forms, names=frozenset()):
+        words = [WordListItem(order=i, form=f, frequency_rank=i, count=1) for i, f in enumerate(forms, 1)]
+        return Vocabulary.for_language(WordList(1, "fr", "test", words), self.L)
+
+    def test_elision_counts_as_full_form(self):
+        v = self.v("je", "ai", "ce", "est", "que", "il", "moi")
+        self.assertEqual(bad(v, "J'ai. C'est moi. Qu'il est moi !", 7, self.L), [])
+        self.assertEqual(bad(v, "J’ai.", 2, self.L), [])                     # curly apostrophe
+
+    def test_l_apostrophe_known_from_le_or_la(self):
+        v = self.v("elle", "a", "la", "le", "vue")
+        self.assertEqual(bad(v, "Elle l'a vue.", 2, self.L), ["l'", "vue"])  # la is order 3
+        self.assertEqual(bad(v, "Elle l'a vue.", 5, self.L), [])
+        self.assertEqual(v.later("Elle l'a vue.", 2, self.L), [("la", 3), ("vue", 5)])
+
+    def test_l_apostrophe_without_targets_is_unknown(self):
+        self.assertEqual(bad(self.v("elle", "a"), "Elle l'a.", 2, self.L), ["l'"])
+
+    def test_old_spelling_is_a_violation(self):
+        v = self.v("il", "a", "diné", "est", "sûr", "sure")
+        self.assertEqual(bad(v, "Il a dîné.", 6, self.L), ["dîné"])
+        self.assertEqual(bad(v, "Il a diné. Il est sûr, il est sure.", 6, self.L), [])
+
+    def test_case_fold_is_not_a_spelling_problem(self):
+        v = self.v("monsieur", "est", "là")
+        self.assertEqual(bad(v, "Monsieur est là.", 3, self.L), [])
+
+    def test_missing_elision(self):
+        v = self.v("je", "ai", "si", "il", "est", "là", "donne", "le", "à", "Marie", "ce", "toi", "onze")
+        self.assertEqual(bad(v, "Je ai.", 13, self.L), ["Je ai"])
+        self.assertEqual(bad(v, "Si il est là.", 13, self.L), ["Si il"])
+        self.assertEqual(bad(v, "Donne-le à Marie. Est-ce à toi ? Il est le onze.", 13, self.L), [])
+        v = self.v("le", "homme", "héros", "je", "hais", "habite")
+        self.assertEqual(bad(v, "Le homme.", 6, self.L), ["Le homme"])             # mute h
+        self.assertEqual(bad(v, "Le héros. Je hais. J'habite.", 6, self.L), [])   # h aspiré
+        self.assertEqual(bad(v, "Je habite.", 6, self.L), ["Je habite"])
+
+    def test_l_on_and_inversion_and_numbers(self):
+        v = self.v("si", "on", "a", "il", "vingt", "et", "un")
+        self.assertEqual(bad(v, "Si l'on a.", 7, self.L), ["l'on"])        # write "on"
+        self.assertEqual(bad(v, "A-t-il vingt-et-un ?", 7, self.L), [])
+
+    def test_check_language_french(self):
+        """check_language on a French course dir: l' and elision through the real hooks."""
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        shutil.copytree(REPO / "french", tmp / "french", ignore=shutil.ignore_patterns("__pycache__"))
+        words = ["il", "est", "elle", "ce", "je", "le", "la", "homme", "a"]
+        (tmp / "json" / "entries").mkdir(parents=True)
+        (tmp / "json" / "words.json").write_text(json.dumps({
+            "schema_version": 1, "language": "fr", "source": "test",
+            "words": [{"order": i, "form": f, "frequency_rank": i, "count": 1}
+                      for i, f in enumerate(words, 1)]}), encoding="utf-8")
+        toml = (REPO / "french" / "language.toml").read_text(encoding="utf-8")
+        toml = toml.split("[[books]]")[0].replace("word_count = 5000", "word_count = 9")
+        (tmp / "french" / "language.toml").write_text(toml, encoding="utf-8")
+
+        def entry(n, form, text, ahead=False):
+            s = {"text": text, "en": "x", **({"ahead": True} if ahead else {})}
+            (tmp / "json" / "entries" / f"{n:05d} {form}.json").write_text(json.dumps({
+                "schema_version": 1, "language": "fr", "order": n, "form": form, "base": form,
+                "translation": "x", "meanings": [{"gloss": "x", "base": form, "pos": "X",
+                                                  "sentences": [s]}]}), encoding="utf-8")
+        entry(8, "homme", "L'homme est là ? Il est homme.", ahead=True)   # là is not a form here
+        probs = check_language(tmp / "french", 8, 8, tmp)
+        self.assertTrue(any("'là' not in word list" in p for p in probs), probs)
+        entry(8, "homme", "C'est l'homme.")
+        self.assertEqual(check_language(tmp / "french", 8, 8, tmp), [])
+        entry(8, "homme", "Ce est le homme.")
+        self.assertEqual(len(check_language(tmp / "french", 8, 8, tmp)), 2)  # ce est, le homme
+
+
 if __name__ == "__main__":
     unittest.main()
