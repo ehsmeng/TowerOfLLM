@@ -5,7 +5,6 @@ owner: ehsmeng
 contexts:
   - course/book-pdf
   - french/content-generation
-  - german/content-generation
 workflow:
   name: build/agent-then-review
   steps:
@@ -23,32 +22,32 @@ step: 1 (build)
 
 ## Description
 
-Render "The First 1000 French Words" (`first 1000 french words.pdf`, book `1-1000` in `french/language.toml`) into TowerOfLLM-French with `tools/pdf.py` + `tools/book.typ`, the way the German book was made: same layout and owner decisions (`course/book-pdf`), with the French typography and the leftover reviewer notes fixed first.
+Render "The First 1000 French Words" (`first 1000 french words.pdf`, book `1-1000` in `french/language.toml`) into TowerOfLLM-French with `tools/pdf.py` + `tools/book.typ`, the way the German book was made: same layout and owner decisions (`course/book-pdf`), with the French typography fixed.
 
 The data is complete: entries 1–1,000, `grammar.json` (617 concepts) and `verbs.json` (20 verbs). A trial render on 2026-12-06 already works without code changes (`python -m tools.pdf french --repo ../TowerOfLLM-French --out <scratch>.pdf`: 1,196 pages, 12.5 MB, 8 s, 0 warnings), so this ticket is about what that render gets wrong, not about porting the tool.
 
 ### Steps under `build/agent-then-review`
-- **build**: clear the reviewer notes in the data, fix the template and `pdf.py` points below, render the full book to a scratch path (not committed), and put sample pages in front of the owner: the title page and legend, an early entry (1–20, many `ahead` notes), a grammar-heavy entry, an entry with `« »`, two verb-appendix pages (être, aller) and one page of each index. On the blackboard: what changed, page count/size/time, any notes kept, and the points for the owner to judge.
+- **build**: fix the template and `pdf.py` points below, render the full book to a scratch path (not committed), and put sample pages in front of the owner: the title page and legend, an early entry (1–20, many `ahead` notes), a grammar-heavy entry, an entry with `« »`, two verb-appendix pages (être, aller) and one page of each index. On the blackboard: what changed, page count/size/time, and the points for the owner to judge.
 - **review**: the owner reads the scratch PDF and approves it or writes feedback.
 - **finalize**: apply the feedback, re-run tests and validation, render the book at its default path (this commits it in TowerOfLLM-French), push both repos.
 
 ### Deliverables
-- **No NOTE boxes in the book.** The French data still has 65 reviewer flags stored as `REVIEW <severity>: …` in `notes`: 50 grammar concepts, 14 meanings, 1 entry (e.g. `question.inversion.complex` at 37, `article.definite` at 45, `verb.avoir.present` at 28). `tools.repair flags` only handled `review` on sentences and examples, so these were never looked at, and `pdf.py` prints each one as an ochre NOTE. Apply the owner's repair policy (`german/content-generation` § Review and repair policy): fix the explanation or gloss, or reject a wrong flag; either way remove the flag from `notes`. A fix must not use forms that aren't known at the concept's `first_entry` in its examples, and must keep ids, `related` and `grammar_notes` intact. Prefer extending `tools/repair.py` (e.g. a `notes` subcommand, language-neutral) over a one-off script; German has 0 such flags and must stay unchanged. Commit the data fix in the course repo before rendering. List on the blackboard every flag with its decision, and any kept as a last resort.
+- **No NOTE boxes in the book.** The 65 reviewer flags in the French `notes` are cleared by `clear-the-reviewer-flags-in-french-notes`, which must be done first. Verify that the data has 0 `REVIEW` parts left (or only the ones that ticket lists as kept) and that the render shows no NOTE box; if not, stop and say so rather than fixing data here.
 - **French spacing.** The data has a plain space before `? ! : ;` and inside `« »` (`normalize_text`). In the PDF these must be non-breaking so a line never starts with `?` or ends with `«`: narrow no-break space (U+202F) before `? ! ;` and no-break space (U+00A0) before `:` and inside `« »`, unless the owner prefers narrow throughout. Do it in the book model for target-language strings only (English text is untouched), driven by the language (hook or `language.toml`), not hard-coded for French. German output must not change.
 - **Apostrophes in the verb form column.** Forms print a straight `'` (`j'étais allé(e)`) next to examples with `’`, because `form` isn't typeset by `smart_quotes`. Make them consistent; check the participles line and index entries too.
 - **Index order.** `sort_key` folds diacritics but not ligatures, so `œil`, `œufs` sort after `z` and `cœur`, `sœur` after `cz…`/`sz…`. Fold `œ → oe`, `æ → ae` (keep `ß → ss`).
 - **Legend and template text.** `book.typ`'s "How to read this book" page has German samples in every language's book: the ahead-note sample word `Beispiel` and "The English is freer than the German here." Take them from the data or the language config. The paragraph about ochre reviewer notes should not be printed when the book has none (`stats.reviews` and notes-level flags both 0). Check the rest of the front and back matter (title page, colophon, appendix intro, running heads) for German-only wording and that the colophon names the French source.
 - **Verb appendix layout.** Check all 20 verbs at full size: the longest forms fit the 31 mm form column without wrapping (`que vous soyez`, `étaient allé(e)s`, `auraient voulu`), a tense table never splits across pages, pouvoir (no imperative) and the `il/elle/on`, `ils/elles` rows read well. "you (informal, one person)" wraps to two lines in the 25 mm person column: widen the column or accept it, and say which.
 - **Hyphenation.** Confirm French text is set with `lang: "fr"` (Typst's French patterns) and that elided words and hyphenated inversions (`a-t-il`, `est-ce`) break sensibly or not at all.
-- **Tests and docs.** Tests in `tools/test_pdf.py` for the spacing rule, the form apostrophe, the ligature sort and the legend samples; `python -m unittest discover tools` stays green. Add French examples to the `tools/pdf.py` docstring, the French measurements and decisions to `course/book-pdf`, and note the notes-flag pass in `french/content-generation` (its "no review comments left" line was true for sentences only).
+- **Tests and docs.** Tests in `tools/test_pdf.py` for the spacing rule, the form apostrophe, the ligature sort and the legend samples; `python -m unittest discover tools` stays green. Add French examples to the `tools/pdf.py` docstring, the French measurements and decisions to `course/book-pdf`.
 - **German unchanged.** Rebuild the German book model before and after the code changes and diff `cache/pdf/de-1-1000.json`: identical except `built`. Don't re-render or commit the German PDF.
 - **Checks before the final render**: `python -m tools.schema validate french --repo ../TowerOfLLM-French` and `python -m tools.checker french --repo ../TowerOfLLM-French` report 0; the render prints 0 warnings.
 
 ### Out of scope
-- French audio (next ticket, after the owner has proofread the PDF); forms beyond 1,000; layout changes that would also change the German book (raise them on the blackboard); re-rendering the German PDF.
+- Changes to the course data (reviewer flags are `clear-the-reviewer-flags-in-french-notes`); French audio (next ticket, after the owner has proofread the PDF); forms beyond 1,000; layout changes that would also change the German book (raise them on the blackboard); re-rendering the German PDF.
 
 ### Notes for the launch
-- Clearing the 65 flags needs LLM calls (Opus 5.5 / high, expected a few dollars; ask before going past $10): add the ticket secret `TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY` before activating. Never read `ANTHROPIC_API_KEY`.
+- No LLM calls and no secret are needed.
 - `pdf.py` commits a full book at its default path, so during build always pass `--out` (or `--to`); only finalize renders to the default path.
 
 ## Context
