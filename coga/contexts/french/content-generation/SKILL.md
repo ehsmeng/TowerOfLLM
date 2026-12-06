@@ -89,7 +89,27 @@ with `tools/repair.py` on 1–1,000: grain $1.19, flags $2.34 (162 flags:
 134 fixed, 25 rejected, 2 dropped, 1 resolved by hand), audit $2.55 (118
 entries, 102 additions, 15 missing core meanings). The full course cost
 about $64. Result: 10,587 sentences (99 ahead), 617 concepts, no review
-comments left.
+comments left on sentences or grammar examples.
+
+The reviewer's flags on whole concepts, meanings and entries sit in `notes`
+(`REVIEW <severity>: …`) and `flags` never saw them: 65 were left (50
+concepts, 14 meanings, 1 entry). `python -m tools.repair notes french --repo
+../TowerOfLLM-French --from 1 --to 1000` cleared them (2026-12-06): 61 fixed,
+4 rejected, 0 kept, $0.55 (10 calls, one per 100 entries), plus $0.25 for a
+trial on a scratch copy. No REVIEW part is left in French `notes`; the only
+NOTE boxes the PDF prints are the "uses a word from later" lines of ahead
+sentences.
+
+## Rules from the notes pass (owner, 2026-12-06)
+
+- A grammar explanation may name forms taught after the concept's
+  `first_entry` (`verb.avoir.present` at 28 mentions `j'ai`, entry 30). Only
+  examples obey the known-words rule; a flag that only objects to this is
+  rejected.
+- The notes pass may change a meaning's gloss, pos, morph and base and an
+  entry's translation and base, besides a concept's title, explanation and
+  examples. Lemmas (`base`) follow the 1990 spelling like everything else
+  (connaitre, assoir).
 
 ## Editorial decisions from the 1–1,000 run (owner, 2026-12-06)
 
