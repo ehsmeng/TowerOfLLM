@@ -290,3 +290,4 @@
 2026-12-06 18:33 v1 [clear-the-reviewer-flags-in-french-notes] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-06 18:33 v1 [clear-the-reviewer-flags-in-french-notes] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-06 18:33 v1 [clear-the-reviewer-flags-in-french-notes] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-06 18:45 v1 [clear-the-reviewer-flags-in-french-notes] [agent:claude] advanced to step 2 (review) → ehsmeng — French notes pass: 65 flags → 61 fixed, 4 rejected, 0 kept ($0.80). Decision list on the blackboard; French commits are local, not pushed.
