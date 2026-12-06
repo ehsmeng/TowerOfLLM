@@ -14,7 +14,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 2 (review)
+step: 3 (finalize)
 contexts:
 - german/word-list
 agent: claude
@@ -134,9 +134,13 @@ ordinary ticket.
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
+## Dev
+branch: french-word-list
+Local only, not pushed: commit 4a71381 holds all hub changes (french/, tools/frequency.py, tools/test_frequency.py). Finalize merges it or opens a PR.
+
 ## Build (2026-12-05) — what exists
 
-- Hub (uncommitted on main): `french/language.toml`, `french/wordlist.py`,
+- Hub (on branch french-word-list, see Dev): `french/language.toml`, `french/wordlist.py`,
   `french/names.txt`, `french/spelling.txt` (new: the 1990 map as data),
   `tools/test_frequency.py` (new), `tools/frequency.py` (two opt-in hooks).
 - Course repo `../TowerOfLLM-French` (cloned; was empty): one local commit
@@ -214,3 +218,29 @@ written-sentence corpus; no errors found.
 5. Kept: `tamazight` #1819 (language name, Tatoeba bias), `clef` #3370 next
    to `clé` #736 (both valid, not a 1990 change), `saoul`, `IA`, `CD`.
 6. `ci` as its own form (#667) from `fois-ci`/`jours-ci`.
+
+## Review (owner, 2026-12-06)
+1. Use the same License/Readme at in TowerOfLLM-German but change
+what's needs to be changed.
+2. The order should not be in a separate file. It is in the "order"
+field of words.json.
+The opening order should try to be according to frequency. "our",
+"merci", and "bonjour" are too far down. In the german version we
+allowed shuffle up to 50 positions to maximize the number of sentences
+we could create on each step, and at the end of the file we don't care
+to create 50 extra word because the corpus is by then big enough.
+3. ok
+4. ok
+5. I do not want "IA" and "CD" in the list of words.
+
+### Review clarifications (owner in chat, 2026-12-06; recorded by agent)
+- No reorder exceptions for French: `reorder_exempt = []` in
+  `french/language.toml` (overrides the ticket's `["oui", "non"]` and the
+  "ja/nein exempt in every language" rule, for French). Every form moves at
+  most 50 positions from its frequency rank.
+- Point 6 (`ci` as its own form): no comment from owner; treated as ok.
+- Order mechanism: use `french/order.txt`, as German does (the tool writes it
+  into the `order` field of words.json).
+- Design an opening order for early sentences (like German's first 56 pins),
+  every move within ±50 of frequency rank. No special treatment for `oui`,
+  `merci` or `bonjour`: they move only if the opening design wants them.
