@@ -306,6 +306,10 @@ class LanguagePaths:
     @property
     def names(self) -> Path: return self.root / "names.txt"
     @property
+    def homophones(self) -> Path: return self.root / "homophones.txt"   # optional, tools/audio.py
+    @property
+    def spelling(self) -> Path: return self.root / "spelling.txt"       # optional
+    @property
     def wordlist(self) -> Path: return self.root / "wordlist.py"
     @property
     def json_dir(self) -> Path: return self.out / "json"

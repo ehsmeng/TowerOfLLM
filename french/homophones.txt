@@ -1,0 +1,432 @@
+# French words that sound alike, one group per line. Read by tools/audio.py
+# (load_homophones): on the bare headword line Whisper cannot tell them apart
+# ("il" / "ils"), so a heard member of the headword's group counts as the headword.
+# Sentence lines are still matched exactly.
+# Built 2026-12-06 from the kaikki.org French extract (first IPA per word, Paris
+# pronunciation): the 1,000 book-1 headwords grouped with every form of words.json
+# that has the same IPA, with e/ɛ, ø/œ/ə and a/ɑ merged; then edited by hand
+# (wrong IPA matches dropped; the second block added for headwords without IPA).
+il ils ile île
+est et es ai ait aie eh aies aient hé hais
+elle elles ailes
+ce se ceux
+je jeu jeux
+suis suit
+moi mois
+un uns hein
+la là
+les lait laid
+tu tue
+sont son
+toi toit
+a as à ah
+ça sa
+mon mont
+où ou août aout
+très trait
+bien biens
+mais mes mets met mai
+de deux
+que queue
+maison maisons
+chose choses
+en ans an
+des dès
+dans dents dent
+du dû
+plus plu plut
+au aux eau haut oh ô eaux
+si ci
+sommes somme
+on ont
+tout toux
+faire fer
+était été étais étaient
+sur sûr sure sûre sures
+fait fais faits
+cette cet sept
+par part pars
+être êtres
+avez avait avais avaient
+dit dis
+veux veut vœux
+ses sais ces sait
+votre vôtre
+peux peut peu
+cela ceux-là
+quand quant camp
+aime aimes aiment
+peut pu put pue
+va vas
+leur leurs
+personne personnes
+sans sens cent sang cents
+aller allez allé allée allés allait allées allais allaient
+quelque quelques
+besoin besoins
+vie vit vis vies
+même mêmes
+notre nôtre
+faut faux
+ta tas
+voir voire
+parler parlé parlez parlait parlais parlaient
+fois foi foie
+bon bons
+vu vue vues
+enfants enfant
+homme hommes
+travail travaille travailles travaillent
+train trains
+dois doit doigts doigt
+voiture voitures
+jour jours
+quel quelle quels quelles
+livre livres
+tes thé tais
+père perd paire perds
+mal mâle
+toute toutes
+femme femmes
+vers verre vert verres verts
+non nom
+soit sois soient soi soie
+porte portes
+eu eut eût eus
+pris prix prie prit
+bonne bonnes
+langue langues
+vos vaut
+école écoles
+air ère airs
+seul seule seuls seules
+parle parles parlent
+mère mer maire mers mères
+heures heure
+manger mangé mangez mangeait mangeais
+passé passer passée
+pouvez pouvait pouvais
+fille filles
+grand grands
+petit petits
+soir soirs
+aider aidé aidez
+aimerais aimerait
+mort morts
+problème problèmes
+ville villes
+arrive arrivent arrives
+amis ami amie amies
+fut fus fût
+aide aides aident
+nouveau nouveaux
+puis puits
+voulez voulais voulait voulaient vouler
+sera seras
+acheter acheté
+belle belles bel
+trouvé trouver trouvait trouvez
+crois croit croient
+ceci ceux-ci
+eux œufs
+grande grandes
+donné donner donnez données donnée donnait
+difficile difficiles
+tête têtes
+trouve trouvent trouves
+devrais devrait devraient devrez
+histoire histoires
+terre taire terres
+rester resté restez restait
+cœur cœurs
+année années
+question questions
+frère frères
+nouvelle nouvelles nouvel
+reste restes restent
+perdu perdue perdus perdues
+point points poing
+idée idées
+dernière dernières
+jeune jeunes
+demande demandes demandent
+mis mit
+demandé demander demandez demandais demandait
+tôt taux
+main mains
+dont don
+faites fête faite fêtes
+écrit écris écrits
+entendu entendue
+arrivé arriver arrivée arrivés arrivées arrivait arrivez
+passe passes
+viens vient
+mot mots maux
+chat chats
+aurais aurait aurai aurez auraient
+jouer joué jouait jouez jouet jouaient
+famille familles
+donne donnent donnes
+beau beaux
+petite petites
+vrai vraie
+place places
+mange mangent manges
+dieu dieux
+lit lis
+compte content comptes conte contes
+chemin chemins
+ni nid
+premier premiers
+coup coups cou cout
+partie parti partis parties
+lettre lettres
+droit droits
+fort forts
+travailler travaillé
+mettre maitre mètres
+phrase phrases
+venu venue
+savais savez savait
+vois voix voit voie voient voies
+prends prend
+cours court cour courent courts
+appelle appel appellent appelles
+fin faim fins
+font fond fonds
+première premières
+guerre guère guerres
+serait serai serais serez seraient
+car quart
+oublié oublier oubliez oubliée
+garçon garçons
+malade malades
+près prêt
+film films
+laissé laisser laissez laissait
+voudrais voudrait
+voyage voyages
+bois boit
+facile faciles
+possible possibles
+propre propres
+pain peint
+feu feux
+meilleur meilleure meilleurs meilleures
+bu but
+cause causes
+fenêtre fenêtres
+devez devait devais
+dernier derniers
+village villages
+chance chances
+commencé commencer commencez commençait
+lieu lieux
+fini finit finis finie
+comprends comprend
+habitude habitudes
+fleurs fleur
+regarder regardé
+endroit endroits
+joue jouent
+arbre arbres
+adore adorent
+diner diné
+ordinateur ordinateurs
+vin vingt vint vain
+faisait faisais faisaient
+arrêter arrêté arrêtez arrêtée arrêtait arrêtés
+affaire affaires
+déteste détestent
+façon façons
+marché marcher
+minutes minute
+changer changé
+situation situations
+commence commencent commences
+rouge rouges
+état états
+avion avions
+habite habitent habites
+chercher cherché cherchez cherchait cherchais
+chaud chauds
+pied pieds
+déjeuner déjeuné
+assis assit
+devenu devenue devenus devenues
+pensez penser pensé pensée pensais pensait pensaient
+cherche cherchent cherches
+vêtements vêtement
+fatigué fatiguée fatigués
+mauvaise mauvaises
+certains certain
+occupé occupée occuper occupés occupées
+rencontré rencontrer
+attends attend
+présent présents
+lumière lumières
+tour tours
+dur dure
+noir noire noirs noires
+utiliser utilisé utilisez
+aimé aimez aimait aimer aimais aimée aimaient
+chanson chansons
+préfère préfèrent
+heureuse heureuses
+entreprise entreprises
+discuter discuté
+vent vend vends
+paix paie
+produit produits
+libre libres
+essaie essai
+examen examens
+plan plans
+riche riches
+marche marches marchent
+appelé appelez appelée appelait appelés
+intention intentions
+cadeau cadeaux
+sac sacs
+gâteau gâteaux
+aura auras
+prenez prenait
+agit agi agis
+salle sale sales
+magasin magasins
+mari marie
+ferais ferai ferait ferez
+cher chère chers chair chères
+fumer fumée fumé
+allemand allemands
+face fasse fasses
+simple simples
+gagner gagné
+vieille vieil vieilles
+chanter chanté
+rend rends rang
+existe existent
+nombre nombres
+entrer entrée entré entrés entrez
+bébé bébés
+content contents
+capable capables
+clé clés clef
+ouvert ouverts
+fou fous
+intéressant intéressants
+carte cartes
+montagne montagnes
+blanc blancs
+celle sel celles
+roi rois
+décision décisions
+écouter écouté écoutez écoutait
+garde gardes
+secret secrets
+fera feras
+poisson poissons
+telle tel
+rentrer rentrée
+espoir espoirs
+né nez née nés
+devoirs devoir
+mur murs
+soin soins
+règles règle
+force forces
+coucher couché
+société sociétés
+triste tristes
+bout boue
+cassé cassée casser
+mesure mesures
+loi lois
+longue longues
+porter portée
+écoute écoutes
+expliquer expliqué
+bord bords
+groupe groupes
+conduit conduis
+envoyé envoyer envoyez
+article articles
+élèves élève
+certaines certaine
+terminé terminer
+volé voler volée
+or hors
+oiseau oiseaux
+tiens tien
+vivent vive
+type types
+tué tuer
+disent dise dises
+recherche recherches
+fier fiers
+fier fière
+système systèmes
+attendu attendue
+dirait dirai dirais
+papier papiers
+pomme pommes
+disait disais disaient
+solution solutions
+étrange étranges
+fruits fruit
+blessé blesser
+connaissance connaissances
+bas bat
+intérieur intérieure
+opinion opinions
+forêt forêts
+calme calmes
+poids pois
+fermé fermer fermée fermés fermez fermées
+pierre pierres
+caché cacher cachés cachée
+valeur valeurs
+prête prêtes
+connu connue connus
+
+# Added by hand
+autre autres
+chien chiens
+semble sembles semblent
+tant temps tend tends taon
+quatre quatres
+pourrais pourrait pourraient pourrez
+pourriez pourrier
+pense penses pensent panse
+connais connait connaît
+essayé essayer essayez essayait essayais
+décidé décider décidez décidée
+tombé tomber tombée tombez tombait
+puisse puisses puissent
+étudiants étudiant
+chaussures chaussure
+souviens souvient
+erreur erreurs
+souhaite souhaites souhaitent
+étudie étudies étudient
+apprécie apprécies apprécient
+voulu voulus voulue
+sorti sortie sortis sortit sorties
+coute coutes coutent coûte coûtes coûtent
+utilise utilises utilisent
+rappelle rappelles rappellent rappel
+dollars dollar
+ressemble ressembles ressemblent
+quitté quitter quittez quittée
+pleine pleines plaine
+plait plaît plaie
+anglais anglaise
+merci mercis
+surpris surprit
+sous sou saoul soul
+y i hi
+le leu
+te teu
+me meut
+ne nœud
+là-bas la-bas

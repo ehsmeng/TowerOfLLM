@@ -13,11 +13,13 @@ Usage (run with the pinned venv, see tools/audio-requirements.txt):
     .venv/bin/python tools/audio.py check-push german --repo DIR
 
 The positional argument is the language's input directory in this hub
-(``german/``: language.toml for the code, names.txt). `--repo` is a checkout
+(``german/``: language.toml for the code, names.txt, and optionally
+homophones.txt and spelling.txt, see load_homophones / load_spelling). `--repo` is a checkout
 of the language's output repo (``TowerOfLLM-German``) whose json/entries are
 read and whose audio/ is written (a dedicated git worktree for long runs, so
 checkpoint commits never touch a working checkout). The target-language voice
-is tools/ref_<code>.wav. Logs go to DIR/../<name>-logs/ unless
+is tools/ref_<code>.wav; the carrier phrase, levels and pauses are per language
+(CARRIER, TARGET_DBFS, PAUSE). Logs go to DIR/../<name>-logs/ unless
 --log-dir is given: run.log, progress.jsonl (one line per word), review.jsonl
 (fallback lines), failed.jsonl (unexpected errors only).
 """
@@ -44,8 +46,8 @@ from tools.schema import LanguagePaths, load_config  # noqa: E402  (stdlib only)
 
 
 def voice_ref(code: str) -> Path:
-    """Prompt-only voice reference for the target language, e.g. ref_de.wav
-    (6 s Piper de_DE-thorsten-high clip)."""
+    """Prompt-only voice reference for the target language: ref_de.wav (6 s Piper
+    de_DE-thorsten-high clip), ref_fr.wav (6 s Piper fr_FR-siwis-medium clip)."""
     return HERE / f"ref_{code}.wav"
 
 # Exact word match (case/punctuation ignored, name spellings tolerated): at 0.85 one extra
@@ -61,10 +63,17 @@ HEADWORD_ATTEMPTS = ATTEMPTS + [(0.6, 0.5, 0.4), (0.5, 0.4, 0.3), (0.4, 0.3, 0.3
 # The lower German voice sounds quieter at equal RMS (owner, by ear), hence target > en.
 # "head" = the headword: a single short word sounds quieter than a sentence at equal RMS
 # (measured -16 dBFS in pilot v2, still heard as quiet), so it gets another +3 dB.
-TARGET_DBFS = {"head": -14.0, "target": -17.0, "en": -20.0}
+# Per course language, so another voice can be set by ear without touching German.
+TARGET_DBFS = {
+    "de": {"head": -14.0, "target": -17.0, "en": -20.0},
+    "fr": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
+}
 PAD, TAIL = 0.08, 0.25            # seconds kept before / after Whisper's word span
 END_RUN = 0.6                      # most the cut may run past TAIL while the line still sounds (incl. 0.2 s after)
-PAUSE = {"head": 1.5, "target": 0.5, "en": 0.9}  # silence after each line
+PAUSE = {  # silence after each line, per course language
+    "de": {"head": 1.5, "target": 0.5, "en": 0.9},
+    "fr": {"head": 1.5, "target": 0.5, "en": 0.9},
+}
 FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k"]
 BATCH = 10                        # new mp3s per checkpoint commit + push
 MAX_CONSECUTIVE_ERRORS = 5        # unexpected exceptions in a row before giving up
@@ -87,8 +96,13 @@ def order_of(entry: Path) -> int:
 
 
 def kind(lang: str, headword: bool = False) -> str:
-    """Key into TARGET_DBFS / PAUSE for a line."""
+    """Key into TARGET_DBFS[code] / PAUSE[code] for a line."""
     return "head" if headword else ("en" if lang == "en" else "target")
+
+
+def recipe(table: dict, code: str) -> dict:
+    """TARGET_DBFS or PAUSE for a course language; one without its own values gets German's."""
+    return table.get(code, table["de"])
 
 
 def audio_path(entry: Path, audio_dir: Path) -> Path:
@@ -116,16 +130,18 @@ def lines(entry: dict, code: str = "de") -> list[tuple[str, str]]:
     return out
 
 
-CARRIER = "Das Wort: "  # headword said at the end of a short phrase, then cut to the last word
+# Headword said at the end of a short phrase, then cut to the last word; per language.
+CARRIER = {"de": "Das Wort: ", "fr": "Le mot : "}
 
 
-def headword_spellings(form: str) -> list[str]:
+def headword_spellings(form: str, code: str = "de") -> list[str]:
     """Texts to try for the headword line, cycled across attempts. A bare short word is
     often hallucinated by Chatterbox ("Tschüss") or misheard by Whisper ("er" -> "ja"), so
     the carrier phrase comes first: the whole phrase must be heard, then only its last word
     is kept. The doubled form is cut to its first take by the repeat handling."""
     cap = form[:1].upper() + form[1:]
-    return [f"{CARRIER}{form}.", f"{form}, {form}.", f"{cap}."]
+    carrier = [f"{CARRIER[code]}{form}."] if code in CARRIER else []
+    return carrier + [f"{form}, {form}.", f"{cap}."]
 
 
 def failure_counts(path: Path) -> dict[str, int]:
@@ -150,7 +166,7 @@ def duration_ok(text: str, dur: float, total: float) -> bool:
 
 def pause_cut(samples, sr: int, lo: float, hi: float, frame: float = 0.02,
               hop: float = 0.01, drop_db: float = 35.0, lead: float = 0.04) -> float:
-    """Cut point (s) between the carrier's "Wort" and the headword. Whisper's word start
+    """Cut point (s) between the carrier's last word ("Wort", "mot") and the headword. Whisper's word start
     is far too early (it once marked "er" at 0.56 s against a real onset at 0.88 s), so a
     fixed offset lands inside "Wort". Instead: the longest run of frames `drop_db` below
     the window's peak is the pause (the "t" closure before the burst is shorter); cut
@@ -223,7 +239,11 @@ def pending(entries_dir: Path, audio_dir: Path, lo: int = 1, hi: int = 10**9) ->
 
 
 def norm(s: str) -> list[str]:
-    return re.sub(r"[^\wäöüß ]+", "", s.lower()).split()
+    """Lowercase word tokens; punctuation, apostrophes and hyphens vanish ("l'école" ->
+    "lécole", "peut-être" -> "peutêtre"). Ligatures are spelled out, since Whisper writes
+    "coeur" as often as "cœur"."""
+    s = s.lower().replace("œ", "oe").replace("æ", "ae")
+    return re.sub(r"[^\wäöüß ]+", "", s).split()
 
 
 _UNITS = {
@@ -241,8 +261,44 @@ _BIG = {"de": {100: "hundert", 1000: "tausend"}, "en": {100: "hundred", 1000: "t
 _ONE = {"de": ["eins", "ein", "eine", "einen", "einem", "einer", "eines"], "en": ["one"]}
 
 
+_FR_UNITS = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze",
+             "douze", "treize", "quatorze", "quinze", "seize", "dixsept", "dixhuit", "dixneuf"]
+_FR_TENS = {2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante"}
+
+
+def _fr_number(n: int) -> str:
+    """French spelling of 1..999,999 with no spaces or hyphens ("vingtetun", "quatrevingts"),
+    i.e. as joined() of the norm() tokens reads, in either spelling of the hyphens."""
+    if n < 20:
+        return _FR_UNITS[n]
+    if n < 100:
+        tens, unit = divmod(n, 10)
+        if tens in (7, 9):  # soixante-dix, soixante-et-onze, quatre-vingt-dix, quatre-vingt-onze
+            base, unit = ("soixante" if tens == 7 else "quatrevingt"), unit + 10
+            return base + ("et" if tens == 7 and unit == 11 else "") + _FR_UNITS[unit]
+        if tens == 8:  # quatre-vingts, quatre-vingt-un
+            return "quatrevingt" + (_FR_UNITS[unit] if unit else "s")
+        return _FR_TENS[tens] + ("et" if unit == 1 else "") + (_FR_UNITS[unit] if unit else "")
+    if n < 1000:
+        h, rest = divmod(n, 100)
+        head = ("" if h == 1 else _FR_UNITS[h]) + "cent"
+        return head + (_fr_number(rest) if rest else ("s" if h > 1 else ""))
+    k, rest = divmod(n, 1000)
+    head = "" if k == 1 else _fr_number(k)
+    if head.endswith("s") and head[-5:] in ("cents", "ingts"):
+        head = head[:-1]  # quatre-vingt mille, deux-cent mille
+    return head + "mille" + (_fr_number(rest) if rest else "")
+
+
 def number_words(n: int, lang: str) -> list[str]:
-    """Spellings of n (0-99, 100, 1000) as norm() tokens produce them; [] if not covered."""
+    """Spellings of n as norm() tokens produce them; [] if not covered. German and English:
+    0-99, 100, 1000. French: 0-999,999, written together ("vingtetun": match_ratio ignores
+    spacing), with the feminine "une" as a second spelling of a final "un"."""
+    if lang == "fr":
+        if not 0 <= n < 10**6:
+            return []
+        w = _fr_number(n) if n else "zéro"
+        return [w, w + "e"] if w.endswith("un") else [w]
     if lang not in _UNITS:
         return []
     if n == 1:
@@ -263,10 +319,29 @@ def spell_numbers(heard: list[str], lang: str, target: list[str]) -> list[str]:
     token back into the spelling the target uses, else the first spelling; a wrong number
     ("2" for "drei") still mismatches. Uncovered numbers stay digits."""
     out = []
-    for h in heard:
-        forms = number_words(int(h), lang) if h.isdigit() else []
-        out.append(next((f for f in forms if f in target), forms[0]) if forms else h)
+    for i, h in enumerate(heard):
+        forms = number_words(int(h), lang) if h.isdigit() and h.isascii() else []
+        if forms and i < len(target) and target[i] in forms:
+            out.append(target[i])  # same place in the line: "un homme et une femme"
+        else:
+            out.append(next((f for f in forms if f in target), forms[0]) if forms else h)
     return out
+
+
+def spell_symbols(s: str, lang: str) -> str:
+    """Whisper's symbols and abbreviations back into words, before norm() drops them:
+    "$4" -> "4 dollars"; in French also "4 $", "10 €", "3h" / "15h30" and "30 000"."""
+    def unit(n: str, word: str) -> str:
+        return f"{n} {word}" if int(n) == 1 else f"{n} {word}s"
+    s = re.sub(r"\$(\d+)", lambda m: unit(m[1], "dollar"), s)
+    if lang == "fr":
+        s = re.sub(r"(?<=\d)[ \u00a0\u202f.](?=\d{3}(?!\d))", "", s)  # 30 000, 30.000
+        s = re.sub(r"(\d+) ?\$", lambda m: unit(m[1], "dollar"), s)
+        s = re.sub(r"(\d+) ?€", lambda m: unit(m[1], "euro"), s)
+        s = re.sub(r"\b(\d{1,2}) ?h ?(\d{2})?\b", lambda m: unit(m[1], "heure") + (f" {int(m[2])}" if m[2] and int(m[2]) else ""), s)
+        s = re.sub(r"\b1 ?er\b", "premier", s)
+        s = re.sub(r"\b1 ?(?:re|ère)\b", "première", s)
+    return s
 
 
 NAME_RATIO = 0.6  # character similarity at which a heard word counts as a target name
@@ -282,6 +357,44 @@ def load_names(path: Path) -> set[str]:
         if line:
             out.add(line[0].lower())
     return out
+
+
+def load_homophones(path: Path) -> dict[str, set[str]]:
+    """<lang>/homophones.txt in the hub: one group of same-sounding words per line (#
+    comments). Returns norm() token -> every word it shares a group with. Whisper cannot
+    tell these apart on a bare headword ("il" / "ils"), so there a heard homophone counts
+    as the headword; sentence lines stay exact. No file: no homophones."""
+    out: dict[str, set[str]] = {}
+    if path.exists():
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            group = {"".join(norm(w)) for w in raw.split("#", 1)[0].split()}
+            for w in group:
+                out.setdefault(w, set()).update(group - {w})
+    return out
+
+
+def load_spelling(path: Path) -> dict[str, str]:
+    """<lang>/spelling.txt in the hub ('<other spelling> <course spelling>' lines, #
+    comments), as norm() tokens. The French course uses the 1990 rectified spelling
+    ("connait", "diner") and Whisper writes the traditional one ("connaît", "dîner"),
+    so heard words are respelled before the comparison. No file: nothing is respelled."""
+    out: dict[str, str] = {}
+    if path.exists():
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            pair = raw.split("#", 1)[0].split()
+            if len(pair) == 2:
+                out["".join(norm(pair[0]))] = "".join(norm(pair[1]))
+    return out
+
+
+def headword_tail(headword: list[str], word_tokens: list[list[str]]) -> int:
+    """How many trailing Whisper words make up the headword: usually 1, more if Whisper
+    split it ("après midi" for "après-midi"); 0 if the take does not end in the headword.
+    `word_tokens` is each Whisper word as tokens, homophones already mapped."""
+    for n in range(1, min(3, len(word_tokens)) + 1):
+        if joined([t for toks in word_tokens[-n:] for t in toks]) == joined(headword):
+            return n
+    return 0
 
 
 SPELLING = {"alright": "allright", "okay": "ok"}
@@ -489,12 +602,16 @@ class Engine:
     log: Log
     names: set[str] = frozenset()
     code: str = "de"                # target language: Chatterbox language_id, Whisper language
+    homophones: dict = None         # load_homophones(): accepted on the headword line only
+    respell: dict = None            # load_spelling(): heard spelling -> course spelling
     asr_backend: str = "faster"  # "faster" (faster-whisper, CPU int8) or "torch" (openai-whisper, on --device)
 
     def __post_init__(self):
         import torch
         from chatterbox.mtl_tts import ChatterboxMultilingualTTS
         self.torch = torch
+        self.homophones = self.homophones or {}
+        self.respell = self.respell or {}
         torch.set_num_threads(os.cpu_count() or 8)
         t = time.time()
         self.tts = ChatterboxMultilingualTTS.from_pretrained(device=self.device)
@@ -516,7 +633,7 @@ class Engine:
         self.log(f"models loaded in {time.time() - t:.0f}s on {self.device}, asr {self.asr_backend}")
 
     def tidy(self, wav, cut: tuple[float, float], level: str):
-        """Cut to `cut` (seconds), fade, normalise to TARGET_DBFS[level] RMS."""
+        """Cut to `cut` (seconds), fade, normalise to the language's TARGET_DBFS[level] RMS."""
         torch = self.torch
         a = max(0, int(cut[0] * self.sr))
         b = min(wav.shape[-1], int(cut[1] * self.sr))
@@ -527,7 +644,7 @@ class Engine:
             wav[..., :fade] *= ramp
             wav[..., -fade:] *= ramp.flip(0)
         rms = wav.pow(2).mean().sqrt().clamp_min(1e-6)
-        wav = wav * (10 ** (TARGET_DBFS[level] / 20) / rms)
+        wav = wav * (10 ** (recipe(TARGET_DBFS, self.code)[level] / 20) / rms)
         peak = wav.abs().max()
         return wav / peak * 0.95 if peak > 0.95 else wav
 
@@ -540,9 +657,11 @@ class Engine:
         segs, _ = self.asr.transcribe(str(path), language=lang, beam_size=5, word_timestamps=True)
         return [(w.word, w.start, w.end) for s in segs for w in (s.words or [])]
 
-    def check(self, wav, text: str, lang: str, keep_last: str | None = None):
+    def check(self, wav, text: str, lang: str, keep_last: str | None = None,
+              headword: str | None = None):
         """Whisper-verify `text`. With keep_last (the carrier case), the whole phrase must
-        match, and span/duration refer to its last word only, which must be `keep_last`."""
+        match, and span/duration refer to its last word only, which must be `keep_last`.
+        `headword` is set on the headword line: there a heard homophone counts as it."""
         import torchaudio
         tmp = self.tmp_dir / "_check.wav"
         lead = self.torch.zeros(wav.shape[0], int(WHISPER_LEAD * self.sr))
@@ -553,9 +672,13 @@ class Engine:
         span = (words[0].start, words[-1].end) if words else (0.0, 0.0)
         target = norm(text)
 
+        head = "".join(norm(headword)) if headword else None
+        alts = self.homophones.get(head, ()) if head else ()
+
         def hn(s: str) -> list[str]:  # heard text as tokens, digits spelled out ("$4" -> four dollars)
-            s = re.sub(r"\$(\d+)", lambda m: m[1] + (" dollar" if m[1] == "1" else " dollars"), s)
-            return spell_numbers(norm(s), lang, target)
+            toks = [self.respell.get(t, t) if lang == self.code else t for t in norm(spell_symbols(s, lang))]
+            toks = [head if t in alts else t for t in toks]
+            return spell_numbers(toks, lang, target)
         total = total_len = wav.shape[-1] / self.sr
         # Short lines often come out repeated, whole or in part ("I'm here. I'm here.",
         # "have it. Have it."): keep the first copy only, cut before the repeat starts.
@@ -587,13 +710,16 @@ class Engine:
         elif k:
             heard += f" [cut before repeat {extra!r}]"
         raw = [t for w in words[:k] for t in hn(w.word)] if junk else [t for w in words for t in hn(w.word)]
+        first = last  # first Whisper word of the headword (it may be split: "après midi")
         if keep_last is not None:
+            n = headword_tail(norm(keep_last), [hn(w.word) for w in words[:last + 1]])
+            first = last - max(n, 1) + 1
             if words:  # cut to the last word even on a mismatch, for the fallback take
-                span = (words[last].start, words[last].end)
-            if not words or hn(words[last].word) != norm(keep_last):
+                span = (words[first].start, words[last].end)
+            if not n:
                 ratio = 0.0
             else:
-                heard += f" [keep {words[last].word.strip()!r}]"
+                heard += f" [keep {''.join(w.word for w in words[first:last + 1]).strip()!r}]"
         dur = span[1] - span[0]
         ok_dur = duration_ok(keep_last or text, dur, total)
         cut = (span[0] - PAD, end_cut if end_cut is not None else span[1] + TAIL)
@@ -601,9 +727,9 @@ class Engine:
         # repeat or junk tail, and at most END_RUN past the usual cut.
         limit = min(cut[1] + END_RUN, words[k].start if k else total_len)
         cut = (cut[0], speech_end(wav[0].cpu().tolist(), self.sr, cut[1], limit))
-        if keep_last is not None and words and last > 0:
+        if keep_last is not None and words and first > 0:
             # Cut in the quietest spot between the carrier's last word and the headword.
-            lo = max(words[last - 1].start, words[last - 1].end - 0.1)
+            lo = max(words[first - 1].start, words[first - 1].end - 0.1)
             cut = (pause_cut(wav[0].cpu().tolist(), self.sr, lo, span[1]), cut[1])
         return ratio, heard, dur, ok_dur, cut, raw
 
@@ -611,7 +737,7 @@ class Engine:
         """Generate `text` until Whisper confirms it. Returns (wav, tries, review), where
         review is None, or describes the fallback take used when no try passed."""
         attempts = HEADWORD_ATTEMPTS if headword else ATTEMPTS
-        spellings = headword_spellings(text) if headword else [text]
+        spellings = headword_spellings(text, lang) if headword else [text]
         takes = []
         for i, (temp, cfg, exa) in enumerate(attempts, 1):
             self.torch.manual_seed(seed_base + i)
@@ -623,9 +749,10 @@ class Engine:
                                         cfg_weight=cfg, exaggeration=exa)
             finally:
                 drop_leaked_hooks(self.attn)
-            carrier = spoken.startswith(CARRIER)
+            carrier = headword and lang in CARRIER and spoken.startswith(CARRIER[lang])
             ratio, heard, dur, ok_dur, cut, raw = self.check(
-                wav, spoken if carrier else text, lang, keep_last=text if carrier else None)
+                wav, spoken if carrier else text, lang, keep_last=text if carrier else None,
+                headword=text if headword else None)
             good = ratio >= MIN_RATIO and ok_dur
             self.log(f"  [{lang}] try {i} {spoken!r} t={temp} cfg={cfg} ex={exa}: {ratio:.2f} {dur:.1f}s "
                      f"{'OK' if good else 'RETRY'} heard {heard!r} cut {cut[0]:.2f}-{cut[1]:.2f}"
@@ -679,7 +806,7 @@ class Engine:
                 review["takes_dir"] = str(self.save_takes(entry.stem, lang, review.pop("takes")))
                 review["line_no"] = k
                 reviews.append(review)
-            clips += [wav, torch.zeros(1, int(self.sr * PAUSE[kind(lang, k == 0)]))]
+            clips += [wav, torch.zeros(1, int(self.sr * recipe(PAUSE, self.code)[kind(lang, k == 0)]))]
         wav_path = self.tmp_dir / "_word.wav"
         torchaudio.save(str(wav_path), torch.cat(clips, dim=-1), self.sr)
         part = partial_path(final)
@@ -715,7 +842,10 @@ def run(args) -> int:
     ensure_chatterbox_patched()
     earlier = failure_counts(args.log_dir / "failed.jsonl")
     eng = Engine(args.device, args.log_dir / "tmp", log, load_names(paths.names),
-                 code=cfg.code, asr_backend=args.asr)
+                 code=cfg.code, asr_backend=args.asr,
+                 homophones=load_homophones(paths.homophones), respell=load_spelling(paths.spelling))
+    log(f"language {cfg.code}: {len(eng.names)} names, {len(eng.homophones)} homophone forms, "
+        f"{len(eng.respell)} respellings")
     batch: list[Path] = []
     unpushed = False
     errors = done = flagged = 0

@@ -47,6 +47,8 @@ german/
   language.toml                code, names, word_count, max_reorder, reorder_exempt, source, [[books]]
   wordlist.py                  German hooks for tools/frequency.py (spelling, clitics, exclusions)
   names.txt                    proper names excluded from the word list
+  homophones.txt               optional (French): same-sounding words, accepted for a headword by tools/audio.py
+  spelling.txt                 optional (French): other spelling -> course spelling (wordlist.py, tools/audio.py)
   order.txt                    learning-order reorders applied by tools/frequency.py
 french/ …                      same shape
 ```

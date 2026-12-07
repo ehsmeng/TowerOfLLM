@@ -9,7 +9,9 @@ from pathlib import Path
 
 from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks, PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
-                         order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score)
+                         order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score,
+                         PAUSE, TARGET_DBFS, headword_tail, load_homophones, load_spelling, number_words, recipe,
+                         spell_symbols)
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
@@ -371,3 +373,92 @@ class JunkAfterSpellingVariant(unittest.TestCase):
 
     def test_repeat_cut_still_rejects_junk(self):
         self.assertIsNone(first_copy_words(norm("I can't walk any more."), self.toks("I can't walk anymore. Then...")))
+
+
+class French(unittest.TestCase):
+    """French cases: carrier phrase, numbers, ligatures, homophone and spelling tables."""
+    HUB = REPO / "french"
+
+    def heard(self, text, target, lang="fr"):
+        return spell_numbers(norm(spell_symbols(text, lang)), lang, norm(target))
+
+    def test_carrier_is_per_language(self):
+        self.assertEqual(headword_spellings("il", "fr"), ["Le mot : il.", "il, il.", "Il."])
+        self.assertEqual(headword_spellings("er", "de"), headword_spellings("er"))
+        self.assertEqual(headword_spellings("ik", "nl"), ["ik, ik.", "Ik."])  # no carrier known
+
+    def test_levels_and_pauses_are_per_language(self):
+        for table in (TARGET_DBFS, PAUSE):
+            self.assertEqual(set(recipe(table, "fr")), {"head", "target", "en"})
+            self.assertIs(recipe(table, "xx"), table["de"])
+        self.assertEqual(TARGET_DBFS["de"], {"head": -14.0, "target": -17.0, "en": -20.0})
+        self.assertEqual(PAUSE["de"], {"head": 1.5, "target": 0.5, "en": 0.9})
+
+    def test_number_words(self):
+        want = {0: "zéro", 2: "deux", 17: "dixsept", 20: "vingt", 21: "vingtetun", 22: "vingtdeux",
+                70: "soixantedix", 71: "soixanteetonze", 77: "soixantedixsept", 80: "quatrevingts",
+                81: "quatrevingtun", 90: "quatrevingtdix", 91: "quatrevingtonze", 99: "quatrevingtdixneuf",
+                100: "cent", 120: "centvingt", 200: "deuxcents", 201: "deuxcentun", 1000: "mille",
+                2000: "deuxmille", 30000: "trentemille", 80000: "quatrevingtmille", 200000: "deuxcentmille"}
+        for n, w in want.items():
+            self.assertEqual(number_words(n, "fr")[0], w, n)
+        self.assertEqual(number_words(1, "fr"), ["un", "une"])
+        self.assertEqual(number_words(21, "fr"), ["vingtetun", "vingtetune"])
+        self.assertEqual(number_words(10**6, "fr"), [])
+
+    def test_digits_match_french_number_words(self):
+        for text, heard in [("Ma fille a vingt-et-un ans.", "Ma fille a 21 ans."),
+                            ("Il a trente-mille livres.", "Il a 30 000 livres."),
+                            ("Il a trente-mille livres.", "Il a 30.000 livres."),
+                            ("J'ai un rendez-vous à trois heures.", "J'ai un rendez-vous à 3h."),
+                            ("Il est une heure.", "Il est 1h."),
+                            ("Ça coute dix dollars.", "Ça coute 10 $."),
+                            ("Ça coute dix dollars.", "Ça coute $10."),
+                            ("Un homme et une femme.", "1 homme et 1 femme."),
+                            ("C'est le premier jour.", "C'est le 1er jour.")]:
+            self.assertEqual(match_ratio(norm(text), self.heard(heard, text)), 1.0, heard)
+        self.assertLess(match_ratio(norm("Il a deux chats."), self.heard("Il a 3 chats.", "Il a deux chats.")), 1.0)
+        self.assertEqual(self.heard("3 hommes", "trois hommes"), ["trois", "hommes"])
+
+    def test_english_and_german_symbols_unchanged(self):
+        self.assertEqual(spell_symbols("It costs $4 and $1.", "en"), "It costs 4 dollars and 1 dollar.")
+        self.assertEqual(spell_symbols("um 3h, 30 000", "de"), "um 3h, 30 000")
+
+    def test_ligatures_elisions_and_hyphens(self):
+        self.assertEqual(norm("Mon cœur, ma sœur."), norm("Mon coeur, ma soeur."))
+        self.assertEqual(norm("Aujourd'hui, quelqu’un."), ["aujourdhui", "quelquun"])
+        for text, heard in [("Il vit aux États-Unis.", "Il vit aux États Unis."),
+                            ("C'est peut-être vrai.", "C'est peut être vrai."),
+                            ("Elle va à l'école.", "Elle va à l' école.")]:
+            self.assertEqual(match_ratio(norm(text), norm(heard)), 1.0, heard)
+
+    def test_homophone_table(self):
+        h = load_homophones(self.HUB / "homophones.txt")
+        for word, other in [("il", "ils"), ("ils", "il"), ("elle", "elles"), ("est", "et"), ("es", "est"),
+                            ("ce", "se"), ("a", "à"), ("ou", "où"), ("la", "là"), ("cœur", "cœurs")]:
+            self.assertIn("".join(norm(other)), h["".join(norm(word))], (word, other))
+        self.assertNotIn("le", h["il"])
+        self.assertNotIn("il", h["il"])
+        self.assertEqual(load_homophones(self.HUB / "missing.txt"), {})
+        entries = REPO.parent / "TowerOfLLM-French" / "json" / "entries"
+        if entries.is_dir():  # every group must hold a headword, else the line is dead
+            heads = {"".join(norm(p.stem.split(" ", 1)[1])) for p in entries.glob("*.json")}
+            for raw in (self.HUB / "homophones.txt").read_text(encoding="utf-8").splitlines():
+                group = {"".join(norm(w)) for w in raw.split("#", 1)[0].split()}
+                self.assertTrue(not group or group & heads, raw)
+
+    def test_spelling_table(self):
+        sp = load_spelling(self.HUB / "spelling.txt")
+        self.assertEqual((sp["connaît"], sp["dîner"], sp["plaît"]), ("connait", "diner", "plait"))
+        self.assertEqual(load_spelling(self.HUB / "missing.txt"), {})
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "s.txt"
+            f.write_text("# c\nArrière-Goût arrière-gout  # 3\nbad line here\n", encoding="utf-8")
+            self.assertEqual(load_spelling(f), {"arrièregoût": "arrièregout"})
+
+    def test_headword_tail(self):
+        self.assertEqual(headword_tail(["il"], [["le"], ["mot"], ["il"]]), 1)
+        self.assertEqual(headword_tail(["aprèsmidi"], [["le"], ["mot"], ["après"], ["midi"]]), 2)
+        self.assertEqual(headword_tail(["quelquun"], [["le"], ["mot"], ["quelqu"], ["un"]]), 2)
+        self.assertEqual(headword_tail(["il"], [["le"], ["mot"], ["elle"]]), 0)
+        self.assertEqual(headword_tail(["il"], []), 0)
