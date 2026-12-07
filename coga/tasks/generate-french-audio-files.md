@@ -384,3 +384,114 @@ Not done / open:
 - `coga/contexts/course/audio/SKILL.md` corrections are for finalize.
 - `cache/piper-venv`, `cache/piper-voices`, `cache/ref-candidates-fr` can be
   deleted once the voice is final.
+
+### Entry edits during review (owner, 2026-12-07)
+
+- `00010 ne` gained "Je ne sais pas." and `00022 ils` gained "Ils ne sont pas
+  ici." (both ahead sentences; course repo commit 3d1cd2b). Owner: no PDF or
+  mp3 regeneration for now. So `00010 ne.mp3` and `00022 ils.mp3` from the
+  trial and `first 1000 french words.pdf` are stale: in finalize, delete and
+  regenerate those two mp3s (or all trial mp3s if the recipe changes) and
+  rebuild the PDF.
+- Hub code for French audio is committed (567686d).
+
+## Review round 1: owner feedback (2026-12-07) and diagnosis
+
+Owner feedback on trial 1–25:
+
+- English lines: do not speak what is in parentheses ("(plural)", "(formal)",
+  "(feminine)"); fine in print, confusing by ear.
+- Headword is not the word: `00003 elle` (noise), `00005 je` ("bojeu"),
+  `00009 lui` (puff of white noise), `00018 tu` (loud puff of pink noise),
+  `00020 vous` (starts right, chopped off early), `00023 elles` ("space
+  sound").
+- Noise between lines: `00007` just before "Is it with her?"; `00023` before
+  "Are you with them?" (music effect / fart sound).
+- Not yet answered by the owner: voice, loudness, pauses, and the
+  sentence-line homophone decision (point 5 above).
+
+Diagnosis from run.log (no audio re-analysis yet):
+
+- Bad headwords: all passed Whisper on try 1, so nothing retried; the cut is
+  wrong, not the take. Good headwords were cut at 0.59–0.74 s; the bad ones at
+  1.14–1.22 s (`elle`, `lui`, `tu`, `vous`, `elles`), i.e. after the word, so
+  the clip is trailing noise, then amplified to -14 dBFS. In four of those
+  Whisper wrote the headword with guillemets or a hyphen ("« elle »",
+  "-tu ?"), which shifts the word list `pause_cut` works from. `je` was cut at
+  0.44 s, inside "mot": no pause was found after the vowel-final "mot", the
+  risk noted for the French carrier.
+- Parentheses: 220 English lines contain them (166 "(formal)"); no French
+  line does.
+- `00007`: the French line "C'est avec elle ?" passed with a 1.5 s span
+  (similar lines 0.9 s) and the end cut ran on to its cap: a non-speech tail
+  inside an accepted take.
+- `00023`: the noise is the tail of fallback French takes ("Es-tu avec
+  elles ?", "Tu es avec elles ?", cut at 2.1–2.3 s), chosen only because
+  every take failed on the `elles`/`elle` homophone.
+
+Proposed for finalize (not started; owner to confirm):
+
+1. Speak English without parenthesised parts (print keeps them); the Whisper
+   check uses the same stripped text.
+2. Headword cut: ignore punctuation-only Whisper words; reject a carrier take
+   when no pause is found before the headword, or when the cut clip is far
+   quieter than the take (noise), so it retries instead of shipping.
+3. Try a carrier ending in a stop, "Écoute : <mot>.", as "Wort" does, and
+   compare with "Le mot :" on the 25 headwords before choosing.
+4. Reject a take whose end cut runs to the cap (sound still going after
+   Whisper's last word).
+5. Accept homophones on sentence lines (position-matched), pending the owner.
+6. Then delete and regenerate all 25 trial mp3s for a second listen.
+
+## Review round 1 applied; trial 2 (2026-12-07)
+
+Owner decisions (2026-12-07): the six proposed fixes approved, including
+homophones on sentence lines. French voice and level are good. French should
+be about 10 % slower for beginners if quality does not suffer, but only for
+words 1–1,000, not for a later book.
+
+Done in this (review-step) session, at the owner's direction; hub changes
+uncommitted (`tools/audio.py`, `tools/test_audio.py`), tests pass (216):
+
+- `LEGACY = {"de"}`: German keeps the old recipe (parentheses spoken, none of
+  the new take checks). Everything below applies to other languages.
+- `spoken_text`: parenthesised remarks are not spoken (both languages' lines).
+- Headword cut: punctuation-only Whisper words dropped; the cut is the first
+  pause of at least 0.06 s after the start of the carrier's last word that
+  sound follows (`pause_cut(inner=True)`); a carrier take fails if there is no
+  such pause, if the cut clip's peak is more than 20 dB under the take's, or
+  if Whisper hears the cut clip alone as nothing or as more than two words.
+- A take still sounding at the END_RUN cap fails the duration check.
+- `same_sounding`: on a sentence line a heard homophone in the target word's
+  place passes (hyphens and apostrophes split words; names tolerated).
+- `TEMPO = {"fr": (1000, 0.9)}`: French lines (headword and sentences) of
+  entries 1–1,000 are slowed to 0.9 with ffmpeg `atempo` (pitch kept).
+- Carrier stays "Le mot : ". Compared on 31 short headwords x 2 tries:
+  "Le mot :" 53/62 passed, "Écoute :" 48/62, "Répète :" 35/62 (verbs get read
+  as commands: "Écoute-moi").
+
+Trial 2 (1–25, all 25 regenerated; trial 1 mp3s removed in course commit
+94f58ba, new ones pushed, HEAD 11c7d68; includes the new sentences of `ne`
+and `ils`). Trial 1 logs: `~/TowerOfLLM-French-audio-logs-trial1/`.
+
+- 25 words, 273 lines, 413 attempts, 2,208 s: 88 s per word, 1.51 attempts
+  per line, 5.3 s per attempt. Estimate for 1–1,000 (about 22,200 lines):
+  roughly 50 h for one job.
+- Fallback: 2 lines (trial 1: 10): `00004 ce` headword (same as before, "Ce"
+  cut at 0.28 s) and `00007 avec` English "She's with Yidir.".
+- 10 French lines passed through the homophone rule; `00023 elles` now has
+  no fallback.
+- New guards fired on the headwords that were wrong: `je` and `tu` (no
+  pause; passed on try 3 as bare "Je." / "Tu."), `vous` (cut clip heard as a
+  Whisper hallucination; passed as "vous, vous."). `elle`, `lui`, `elles`
+  now cut at 0.66–0.68 s like the good ones.
+- Normal-speed copies from trial 1 for comparing the tempo:
+  `~/TowerOfLLM-French-audio-logs/compare-trial1/` (`pas`, `vous`, `sont`).
+
+For the owner to judge in trial 2: the headwords of 3, 5, 9, 18, 20, 23;
+`00004 ce` (still a fallback); the 0.9 tempo (quality, and whether 10 % is
+enough); `00007` and `00023` for leftover noises; no parentheses spoken.
+
+Next (finalize): commit the hub changes; if approved, start the full run
+1–1,000; fix `coga/contexts/course/audio/SKILL.md`; rebuild the French PDF
+for the new `ne` / `ils` sentences.
