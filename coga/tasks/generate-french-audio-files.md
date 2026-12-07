@@ -495,3 +495,35 @@ enough); `00007` and `00023` for leftover noises; no parentheses spoken.
 Next (finalize): commit the hub changes; if approved, start the full run
 1–1,000; fix `coga/contexts/course/audio/SKILL.md`; rebuild the French PDF
 for the new `ne` / `ils` sentences.
+
+## Full run started (2026-12-07 08:05)
+
+Owner (2026-12-07): all 25 trial 2 mp3s sound great; run the rest as two
+parallel jobs, as for German. Recipe is hub commit 33c76a5. Do not edit
+`tools/audio.py` while these run.
+
+| job | range | worktree | log dir | python PID |
+|---|---|---|---|---|
+| 1 | 26–502 | `~/TowerOfLLM-French-audio` | `~/TowerOfLLM-French-audio-logs/` | 1086436 |
+| 2 | 503–1000 | `~/TowerOfLLM-French-audio2` | `~/TowerOfLLM-French-audio2-logs/` | 1086772 |
+
+The split is by line count (about 10,950 lines each). Both push to
+`TowerOfLLM-French` main every 10 mp3s.
+
+- Alive: `pgrep -af "tools/audio.py run"`
+- Status (from `~/TowerOfLLM`):
+  `.venv/bin/python tools/audio.py status french --repo ~/TowerOfLLM-French-audio --range 1-502`
+  `.venv/bin/python tools/audio.py status french --repo ~/TowerOfLLM-French-audio2 --range 503-1000 --log-dir ~/TowerOfLLM-French-audio2-logs`
+- Logs: `run.log` (and `run.out`) in each log dir; `REVIEW.md` per log dir,
+  to be merged for the owner at the end.
+- Restart a job (it skips finished mp3s), from `~/TowerOfLLM`:
+  `LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8 setsid nohup
+  .venv/bin/python tools/audio.py run ~/TowerOfLLM/french --repo <worktree>
+  --range <range> --push --device cuda --asr torch >> <log dir>/run.out 2>&1
+  < /dev/null &`
+
+Left before `coga mark done`: `status` shows 1,000 mp3s (pull the course repo
+or count in both worktrees); `check-push` clean in both worktrees; merged
+`REVIEW.md` handed to the owner; `coga/contexts/course/audio/SKILL.md`
+corrected; French PDF rebuilt for the new `ne` / `ils` sentences; throwaway
+`cache/piper-*` and `cache/ref-candidates-fr` removed if the owner agrees.
