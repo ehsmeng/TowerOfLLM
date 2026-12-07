@@ -1,7 +1,7 @@
 """Generate one mp3 per word entry with Chatterbox Multilingual, verified by Whisper.
 
 Each mp3 holds the word, then each target-language sentence followed by its English
-translation. Every line is checked with Whisper `small` and retried with calmer
+translation (text in parentheses is not spoken, see spoken_text). Every line is checked with Whisper `small` and retried with calmer
 settings until it matches. If no try matches, the take with the fewest errors is
 used (see take_score) and the line is logged to review.jsonl for the owner to
 listen to, with all its takes in rejected/<word>/. Existing mp3s are skipped.
@@ -75,6 +75,16 @@ PAUSE = {  # silence after each line, per course language
     "fr": {"head": 1.5, "target": 0.5, "en": 0.9},
 }
 FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k"]
+# German was generated before the French review round (2026-12-07). Languages listed here
+# keep that recipe so a rerun reproduces it: parentheses are spoken, and the later take
+# checks are off (punctuation-only Whisper words, pause before the headword, headword clip
+# loudness and a second hearing of the cut headword, a line still sounding at the end cut).
+LEGACY = {"de"}
+# Target-language lines slowed for beginners (owner, 2026-12-07): (last entry order, tempo).
+# Entries after that order play at normal speed.
+TEMPO = {"fr": (1000, 0.9)}
+CARRIER_MIN_PAUSE = 0.06          # s of quiet that counts as the pause between carrier and headword
+HEAD_MAX_DROP_DB = 20.0           # a cut headword quieter than the take's peak by more is noise, not the word
 BATCH = 10                        # new mp3s per checkpoint commit + push
 MAX_CONSECUTIVE_ERRORS = 5        # unexpected exceptions in a row before giving up
 
@@ -121,12 +131,28 @@ def is_done(final: Path) -> bool:
     return final.is_file() and final.stat().st_size > 0
 
 
+def spoken_text(text: str) -> str:
+    """The line as it is spoken: parenthesised remarks ("Are you (plural) with him?",
+    "... (formal)") help in print but confuse by ear, so they are left out. A line that
+    is nothing but a remark stays as it is."""
+    out = re.sub(r"\s*\([^()]*\)", "", text)
+    out = re.sub(r"\s{2,}", " ", out).strip()
+    return out if norm(out) else text
+
+
+def tempo(code: str, order: int) -> float:
+    """Playback tempo of the target-language lines of entry `order` (1.0 = as generated)."""
+    last, factor = TEMPO.get(code, (0, 1.0))
+    return factor if order <= last else 1.0
+
+
 def lines(entry: dict, code: str = "de") -> list[tuple[str, str]]:
     """(lang, text) in playback order: word, then each target sentence + its EN."""
+    say = (lambda t: t) if code in LEGACY else spoken_text
     out = [(code, entry["form"])]
     for meaning in entry["meanings"]:
         for s in meaning["sentences"]:
-            out += [(code, s["text"]), ("en", s["en"])]
+            out += [(code, say(s["text"])), ("en", say(s["en"]))]
     return out
 
 
@@ -165,17 +191,23 @@ def duration_ok(text: str, dur: float, total: float) -> bool:
 
 
 def pause_cut(samples, sr: int, lo: float, hi: float, frame: float = 0.02,
-              hop: float = 0.01, drop_db: float = 35.0, lead: float = 0.04) -> float:
+              hop: float = 0.01, drop_db: float = 35.0, lead: float = 0.04,
+              inner: bool = False, min_run: float = 0.0) -> float | None:
     """Cut point (s) between the carrier's last word ("Wort", "mot") and the headword. Whisper's word start
     is far too early (it once marked "er" at 0.56 s against a real onset at 0.88 s), so a
     fixed offset lands inside "Wort". Instead: the longest run of frames `drop_db` below
     the window's peak is the pause (the "t" closure before the burst is shorter); cut
-    `lead` before the run ends, i.e. just before the headword's onset."""
+    `lead` before the run ends, i.e. just before the headword's onset.
+    With `inner`, the first pause of at least `min_run` s that sound follows inside the
+    window is taken instead: Whisper often ends the headword late, and then the longest quiet run
+    is the silence after it (French trial: "elle", "tu" cut to trailing noise), and a
+    carrier ending in a vowel ("mot") may run into the headword with no pause at all
+    ("je" cut inside "mot"). Returns None if there is no such pause."""
     import math
     n, h = max(1, int(frame * sr)), max(1, int(hop * sr))
     a, b = max(0, int(lo * sr)), min(len(samples), int(hi * sr))
     if b - a < n:
-        return lo
+        return None if inner else lo
     energy = [(i, 10 * math.log10(sum(x * x for x in samples[i:i + n]) / n + 1e-12))
               for i in range(a, b - n + 1, h)]
     quiet = max(db for _, db in energy) - drop_db
@@ -183,13 +215,25 @@ def pause_cut(samples, sr: int, lo: float, hi: float, frame: float = 0.02,
     for i, db in energy:
         if db <= quiet:
             run = (run[0] if run else i, i + n)
-            if best is None or run[1] - run[0] > best[1] - best[0]:
+            if not inner and (best is None or run[1] - run[0] > best[1] - best[0]):
                 best = run
         else:
+            if inner and run and run[1] - run[0] >= min_run * sr:
+                best = run  # the first real pause: later ones are inside or after the headword
+                break
             run = None
     if best is None:
-        return lo
+        return None if inner else lo
     return max(best[0], best[1] - int(lead * sr)) / sr
+
+
+def peak_db(samples, sr: int, lo: float, hi: float, frame: float = 0.02) -> float:
+    """Loudest `frame` (dB) between lo and hi seconds; -120 for an empty span."""
+    import math
+    n = max(1, int(frame * sr))
+    a, b = max(0, int(lo * sr)), min(len(samples), int(hi * sr))
+    return max((10 * math.log10(sum(x * x for x in samples[i:i + n]) / n + 1e-12)
+                for i in range(a, max(a, b - n) + 1, n) if i + n <= len(samples)), default=-120.0)
 
 
 def speech_end(samples, sr: int, start: float, limit: float, frame: float = 0.01,
@@ -385,6 +429,30 @@ def load_spelling(path: Path) -> dict[str, str]:
             if len(pair) == 2:
                 out["".join(norm(pair[0]))] = "".join(norm(pair[1]))
     return out
+
+
+def sound_tokens(s: str) -> list[str]:
+    """Words of a line with hyphens and apostrophes as breaks ("Es-tu" -> es, tu)."""
+    return [t for part in re.split(r"[-'’‑\s]+", s) for t in norm(part)]
+
+
+def same_sounding(target: str, heard: str, homophones: dict, respell: dict = {},
+                  names: set[str] = frozenset()) -> bool:
+    """True if `heard` is the target line word for word, where a word may also be a
+    homophone of the target word in its place ("Je suis avec elle." for "... elles.",
+    "Est-tu" / "Et tu" for "Es-tu") or a near spelling of a name. Whisper picks among
+    same-sounding spellings by guessing, so such a take is the line as spoken (owner,
+    2026-12-07: sentence lines too, not only the headword)."""
+    t = sound_tokens(target)
+    h = [respell.get(x, x) for x in sound_tokens(heard)]
+    if not t or len(t) != len(h):
+        return False
+    for a, b in zip(t, h):
+        if a == b or b in homophones.get(a, ()):
+            continue
+        if not (a in names and difflib.SequenceMatcher(None, a, b).ratio() >= NAME_RATIO):
+            return False
+    return True
 
 
 def headword_tail(headword: list[str], word_tokens: list[list[str]]) -> int:
@@ -602,7 +670,7 @@ class Engine:
     log: Log
     names: set[str] = frozenset()
     code: str = "de"                # target language: Chatterbox language_id, Whisper language
-    homophones: dict = None         # load_homophones(): accepted on the headword line only
+    homophones: dict = None         # load_homophones(): a heard homophone counts as the word
     respell: dict = None            # load_spelling(): heard spelling -> course spelling
     asr_backend: str = "faster"  # "faster" (faster-whisper, CPU int8) or "torch" (openai-whisper, on --device)
 
@@ -669,6 +737,9 @@ class Engine:
         words = [Heard(w, max(0.0, a - WHISPER_LEAD), max(0.0, b - WHISPER_LEAD))
                  for w, a, b in self.transcribe(tmp, lang)]
         heard = "".join(w.word for w in words).strip()
+        strict = self.code not in LEGACY
+        if strict:  # a lone « or » is a "word" to Whisper, with timings that mislead the cuts
+            words = [w for w in words if norm(w.word)]
         span = (words[0].start, words[-1].end) if words else (0.0, 0.0)
         target = norm(text)
 
@@ -704,6 +775,10 @@ class Engine:
             p = pause_cut(wav[0].cpu().tolist(), self.sr, span[1] - 0.05, words[k].end)
             end_cut = min(max(p, span[1]), span[1] + TAIL)
         ratio = match_ratio(target, hn(heard), self.names)
+        if (ratio < 1.0 and not junk and head is None and lang == self.code and self.homophones
+                and same_sounding(text, heard, self.homophones, self.respell, self.names)):
+            ratio = 1.0
+            heard += " [homophones]"
         if junk:
             ratio = min(full_ratio, 0.99)  # never a pass: only the fallback uses this cut
             heard += f" [fallback cut before junk {extra!r}]"
@@ -726,11 +801,40 @@ class Engine:
         # Don't stop mid-sound: run on to where the line dies away, but never into a cut
         # repeat or junk tail, and at most END_RUN past the usual cut.
         limit = min(cut[1] + END_RUN, words[k].start if k else total_len)
-        cut = (cut[0], speech_end(wav[0].cpu().tolist(), self.sr, cut[1], limit))
+        samples = wav[0].cpu().tolist()
+        end = speech_end(samples, self.sr, cut[1], limit)
+        if strict and end > cut[1] and end >= cut[1] + END_RUN - 0.02:
+            # Sound goes on to the cap: a noise or junk tail Whisper folded into the last word.
+            ok_dur = False
+            heard += " [still sounding at the end cut]"
+        cut = (cut[0], end)
         if keep_last is not None and words and first > 0:
             # Cut in the quietest spot between the carrier's last word and the headword.
             lo = max(words[first - 1].start, words[first - 1].end - 0.1)
-            cut = (pause_cut(wav[0].cpu().tolist(), self.sr, lo, span[1]), cut[1])
+            if strict:  # Whisper's end of the carrier is unreliable: search from its last word's start
+                lo = words[first - 1].start
+            if not strict:
+                cut = (pause_cut(samples, self.sr, lo, span[1]), cut[1])
+            else:
+                p = pause_cut(samples, self.sr, lo, span[1], inner=True, min_run=CARRIER_MIN_PAUSE)
+                if p is None:
+                    ratio, p = 0.0, lo
+                    heard += " [no pause before the headword]"
+                cut = (p, cut[1])
+                if peak_db(samples, self.sr, *cut) < peak_db(samples, self.sr, 0, total_len) - HEAD_MAX_DROP_DB:
+                    ratio = 0.0
+                    heard += " [cut clip is not speech]"
+                elif ratio >= MIN_RATIO:
+                    # Hear the cut clip on its own. Whisper is poor at bare short words ("L" for
+                    # "elle", "Eh?" for "est"), so the word itself is not checked, but a clip
+                    # that is not one word gives nothing or an invented sentence ("Sous-titres
+                    # réalisés par la communauté d'Amara.org" for a cut after "vous").
+                    clip = wav[..., max(0, int(cut[0] * self.sr)):int(cut[1] * self.sr)].cpu()
+                    torchaudio.save(str(tmp), self.torch.cat([lead, clip], dim=-1), self.sr)
+                    alone = "".join(w for w, _, _ in self.transcribe(tmp, lang)).strip()
+                    if not 1 <= len(norm(alone)) <= 2:
+                        ratio = 0.0
+                        heard += f" [cut clip alone heard as {alone!r}]"
         return ratio, heard, dur, ok_dur, cut, raw
 
     def line(self, text: str, lang: str, headword: bool = False, seed_base: int = 1000):
@@ -769,6 +873,18 @@ class Engine:
                   "ratio": round(ratio, 2), "score": list(score), "takes": takes}
         return self.tidy(wav, cut, level), len(attempts), review
 
+    def stretch(self, wav, factor: float):
+        """Play `wav` at `factor` of its speed, pitch unchanged (ffmpeg atempo)."""
+        import torchaudio
+        src, dst = self.tmp_dir / "_tempo_in.wav", self.tmp_dir / "_tempo_out.wav"
+        torchaudio.save(str(src), wav, self.sr)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(src), "-filter:a",
+                        f"atempo={factor}", "-ar", str(self.sr), str(dst)], check=True)
+        out, _ = torchaudio.load(str(dst))
+        src.unlink(missing_ok=True)
+        dst.unlink(missing_ok=True)
+        return out
+
     def save_takes(self, word: str, lang: str, takes: list) -> Path:
         """Keep a fallback line's takes (uncut) for listening: model or Whisper?"""
         import torchaudio
@@ -798,6 +914,7 @@ class Engine:
         import torchaudio
         torch = self.torch
         clips, tries, reviews = [], [], []
+        slow = tempo(self.code, order_of(entry))
         for k, (lang, text) in enumerate(lines(json.loads(entry.read_text(encoding="utf-8")), self.code)):
             self.log(f" {text}")
             wav, n, review = self.line(text, lang, headword=k == 0, seed_base=seed_base)
@@ -806,6 +923,8 @@ class Engine:
                 review["takes_dir"] = str(self.save_takes(entry.stem, lang, review.pop("takes")))
                 review["line_no"] = k
                 reviews.append(review)
+            if lang == self.code and slow != 1.0:
+                wav = self.stretch(wav, slow)
             clips += [wav, torch.zeros(1, int(self.sr * recipe(PAUSE, self.code)[kind(lang, k == 0)]))]
         wav_path = self.tmp_dir / "_word.wav"
         torchaudio.save(str(wav_path), torch.cat(clips, dim=-1), self.sr)

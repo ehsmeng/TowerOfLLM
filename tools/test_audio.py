@@ -11,7 +11,7 @@ from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
                          order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score,
                          PAUSE, TARGET_DBFS, headword_tail, load_homophones, load_spelling, number_words, recipe,
-                         spell_symbols)
+                         spell_symbols, LEGACY, peak_db, same_sounding, sound_tokens, spoken_text, tempo)
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
@@ -462,3 +462,65 @@ class French(unittest.TestCase):
         self.assertEqual(headword_tail(["quelquun"], [["le"], ["mot"], ["quelqu"], ["un"]]), 2)
         self.assertEqual(headword_tail(["il"], [["le"], ["mot"], ["elle"]]), 0)
         self.assertEqual(headword_tail(["il"], []), 0)
+
+
+class ReviewRound(unittest.TestCase):
+    """Fixes from the French trial review (2026-12-07)."""
+
+    def test_parentheses_are_not_spoken(self):
+        for text, want in [("Are you (plural) with him?", "Are you with him?"),
+                           ("Is that you, Christine? (formal)", "Is that you, Christine?"),
+                           ("(formal) Is Sandra with you (all)?", "Is Sandra with you?"),
+                           ("Tu es avec lui ?", "Tu es avec lui ?"),
+                           ("(formal)", "(formal)")]:
+            self.assertEqual(spoken_text(text), want)
+        entry = {"form": "vous", "meanings": [{"sentences": [{"text": "Vous êtes ici ?", "en": "Are you (formal) here?"}]}]}
+        self.assertEqual(lines(entry, "fr")[2], ("en", "Are you here?"))
+        self.assertIn("de", LEGACY)
+        self.assertEqual(lines(entry, "de")[2], ("en", "Are you (formal) here?"))  # German recipe unchanged
+
+    def test_tempo_only_for_the_first_french_book(self):
+        self.assertEqual((tempo("fr", 1), tempo("fr", 1000), tempo("fr", 1001)), (0.9, 0.9, 1.0))
+        self.assertEqual(tempo("de", 1), 1.0)
+
+    def test_sentence_homophones(self):
+        h = load_homophones(REPO / "french" / "homophones.txt")
+        sp = load_spelling(REPO / "french" / "spelling.txt")
+        ok = [("Je suis avec elles.", "Je suis avec elle."), ("Es-tu avec lui ?", "Et tu avec lui ?"),
+              ("Es-tu avec nous ?", "est-tu avec nous ?"), ("Avec elles ? Pas moi !", "Avec elle, pas moi."),
+              ("Il connait la ville.", "Il connaît la ville."), ("C'est peut-être vrai.", "C'est peut être vrai.")]
+        for text, heard in ok:
+            self.assertTrue(same_sounding(text, heard, h, sp), heard)
+        self.assertTrue(same_sounding("Dan est avec elles.", "Don est avec elle.", h, sp, {"dan"}))
+        for text, heard in [("Je suis avec elles.", "Je suis avec lui."), ("Je suis avec elles.", "Je suis avec elle. Oui."),
+                            ("Dan est avec elles.", "Don est avec elle."), ("Il est ici.", "Elle est ici.")]:
+            self.assertFalse(same_sounding(text, heard, h, sp), heard)
+        self.assertFalse(same_sounding("Je suis ici.", "Je suis ici.", {}) is False)
+        self.assertEqual(sound_tokens("Es-tu là, aujourd'hui ?"), ["es", "tu", "là", "aujourd", "hui"])
+
+    def wave(self, parts, sr=1000):
+        out = []
+        for secs, amp in parts:
+            out += [amp if i % 2 else -amp for i in range(int(secs * sr))]
+        return out, sr
+
+    def test_inner_pause_ignores_trailing_silence(self):
+        # carrier 0.5 s, pause 0.15 s, headword 0.3 s, then 0.6 s of silence (longest quiet run)
+        w, sr = self.wave([(0.5, 0.5), (0.15, 0.0), (0.3, 0.5), (0.6, 0.0)])
+        self.assertGreater(pause_cut(w, sr, 0.4, 1.55), 0.9)  # old rule: lands after the word
+        cut = pause_cut(w, sr, 0.4, 1.55, inner=True, min_run=0.06)
+        self.assertTrue(0.55 <= cut <= 0.66, cut)
+        # a dip inside the headword comes later and is not taken, even if it is longer
+        w, sr = self.wave([(0.5, 0.5), (0.1, 0.0), (0.2, 0.5), (0.2, 0.0), (0.2, 0.5), (0.3, 0.0)])
+        cut = pause_cut(w, sr, 0.2, 1.5, inner=True, min_run=0.06)
+        self.assertTrue(0.5 <= cut <= 0.61, cut)
+
+    def test_inner_pause_needs_a_real_pause(self):
+        w, sr = self.wave([(0.5, 0.5), (0.02, 0.0), (0.3, 0.5), (0.6, 0.0)])
+        self.assertIsNone(pause_cut(w, sr, 0.4, 1.4, inner=True, min_run=0.06))
+        self.assertIsNone(pause_cut(w, sr, 0.4, 0.405, inner=True))
+
+    def test_peak_db_tells_noise_from_speech(self):
+        w, sr = self.wave([(0.5, 0.5), (0.5, 0.01)])
+        self.assertGreater(peak_db(w, sr, 0, 1.0) - peak_db(w, sr, 0.55, 1.0), 20)
+        self.assertEqual(peak_db(w, sr, 2.0, 3.0), -120.0)
