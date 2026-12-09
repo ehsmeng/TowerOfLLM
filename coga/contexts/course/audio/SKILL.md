@@ -11,8 +11,14 @@ It runs as `tools/audio.py run german --repo <TowerOfLLM-German checkout>`:
 entries are read from and mp3s written to the course repo (`audio/`), with
 checkpoint commits and pushes there (`--push`); names come from the hub's
 `german/names.txt`, the language code from `german/language.toml`, and the
-target voice from `tools/ref_<code>.wav`. Another language needs its own
-reference clip, and `number_words` only knows German and English.
+target voice from `tools/ref_<code>.wav`. Optional per-language inputs in the
+hub: `<lang>/homophones.txt` (a heard homophone counts on the bare headword)
+and `<lang>/spelling.txt` (heard spelling -> course spelling); English lines
+go through `tools/en_spelling.txt` (British/American pairs, café/cafe).
+Another language needs its own reference clip; `number_words` knows German,
+English and French. German keeps the original recipe (`LEGACY`); later
+languages get the stricter checks (parenthesised remarks not spoken,
+headword cut checks).
 Each mp3 holds the word, then each sentence in the target language followed
 by its English translation (owner choice: the fullest of the three options).
 
@@ -39,19 +45,38 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   `de_DE-thorsten-high`. That model was fine-tuned from the US "lessac" voice,
   whose licence may restrict commercial use. Fine as a prompt-only reference;
   recheck before using Piper itself to produce course audio.
+- French reference voice `tools/ref_fr.wav` (owner choice, 2026-12-06): Piper
+  `fr_FR-siwis-medium` (SIWIS data, CC BY 4.0, fine-tuned from the US
+  `hifi_tts_92` voice), same prompt-only use. French book 1 is slowed to 0.9x
+  (`TEMPO`, owner: beginners); later French books are not.
 
 ## Non-negotiables
 
 - Every line is transcribed by Whisper and retried until it matches; never
   ship an unchecked take. Trials produced hallucinated speech, doubled lines,
   invented English tails, padding-only takes caught only by the duration
-  check, and once profanity. A word with a line that never passes gets no mp3.
-- Throughput from the trials: ~37 s per line on 8 CPU cores, ~13 s on a
-  4 GB GPU; the course is ~22,000 lines, so a full run takes days and must be
-  detached and resumable. The owner chose CPU on a separate machine.
-- Measured in the German pilot (pilot v3, 2026-11-30, 8-core CPU, exact
-  Whisper match): 44 words (34 written, 10 failed) took 13.6 h, about 19 min
-  per word with failures included. Written words averaged 17.8 lines, 1.54
-  attempts per line and ~44 s per attempt. Failed words cost the most,
-  since they use up every retry. At that rate 1,000 words take roughly
-  two weeks, so plan the full run in weeks, not days.
+  check, and once profanity. A line that never passes ships its best take
+  (fallback), logged in `review.jsonl` / `REVIEW.md` with every take kept
+  under `rejected/<word>/`; the owner listens to that list.
+- Runs are detached, resumable and on the GPU (`--device cuda --asr torch`),
+  two jobs sharing one GPU, each in its own worktree of the course repo.
+  French 1–1,000 (2026-12-07/08): ~22,000 lines in about 1.6 days with two
+  jobs, ~280 s per word per job. Never edit `tools/audio.py` while a run uses it.
+
+## Lessons from the French run (2026-12-09)
+
+- Whisper cannot vouch for a bare short headword: every problem the owner
+  heard was a headword or a fallback take ("mot fut", "sais sais", "tôt" for
+  "plutôt", a trailing "aaammm"). Owner listening to `REVIEW.md` is part of
+  the job, not optional; budget a round of fixes after it.
+- Seeds are per line and attempt (`seed_base` 1000), so rerunning a word in a
+  fresh log dir reproduces every unchanged line exactly; only edited lines and
+  lines the newer checks reject come out different. A `failed.jsonl` record
+  for the word in the log dir moves it onto fresh seeds instead. Use this to
+  fix one line or one headword without re-recording what the owner approved.
+- Whisper spells differently from the course: homophones ("Le mot 7" = cet,
+  "U" = eu), 1990 rectified spelling, British English, café. Fix these in the
+  lookup files, not by loosening the match.
+- After editing entry text (a name, a word), regenerate only those words:
+  delete their mp3s in the audio worktree and `run` without `--push` (deleted
+  files block the push pre-check's rebase), then commit and push by hand.

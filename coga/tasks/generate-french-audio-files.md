@@ -527,3 +527,34 @@ or count in both worktrees); `check-push` clean in both worktrees; merged
 `REVIEW.md` handed to the owner; `coga/contexts/course/audio/SKILL.md`
 corrected; French PDF rebuilt for the new `ne` / `ils` sentences; throwaway
 `cache/piper-*` and `cache/ref-candidates-fr` removed if the owner agrees.
+
+## Full run done; review rounds 2–3 (2026-12-09)
+
+Full run ended 2026-12-08 23:53: 1,000 mp3s on `TowerOfLLM-French` main,
+about 1.6 days with two jobs. Then, all at the owner's request:
+
+- Entry edits, each with its mp3s regenerated: Tiziri → Norah (9 words),
+  Yuba → Nico (7), Fadil → Charlie (8; Charlie added to `french/names.txt`),
+  Kabyle → English (15 listed words; 322 became "Sa famille parle anglais."
+  since "anglaise" is order 2890). Kabyle remains in 19 unlisted entries and
+  in grammar.json examples: left as is, owner not asked.
+- Round 2 (owner ear): 50 se, 162 eu, 503 plutôt headwords wrong. Fixed;
+  "u" added to the eu homophones. Hub 9ab15fa adds two headword checks
+  (cut inside a 2+ syllable word; clip heard alone as the word plus more),
+  thresholds from replaying all 1,000 headwords with their original seeds;
+  partir, appelle, importe, gâteau regenerated with them.
+- Round 3 (owner went through the merged REVIEW.md): 96 sais, 153 cet,
+  222 fut, 350 premier (trailing noise), 371 vue, 441 feu, 617 étions. All
+  fallback takes. Hub 8fc6dfb: flagged cuts rank last, similarity before word
+  count, doubled try cut to one copy, digits before homophones ("7" = cet),
+  `tools/en_spelling.txt` (British/American, café/cafe). Owner: all good.
+- PDF rebuilt and pushed (course 6e2b7c2).
+- Merged review list: `~/TowerOfLLM-French-review/REVIEW.md`, with
+  `reviewed.txt` holding every word the owner has heard; it lists only
+  fallback lines from after round 3 (cet, premier, feu, étions, all heard).
+- Log dirs, all under `~/`: TowerOfLLM-French-{audio,audio2,rename,fix,
+  cutcheck,charlie,english,review3}-logs.
+- `coga/contexts/course/audio/SKILL.md` corrected and given the lessons.
+- Not done: `cache/piper-venv`, `cache/piper-voices`, `cache/ref-candidates-fr`
+  and `~/TowerOfLLM-French-{cutcheck,review3}-old` are still on disk; the
+  owner never confirmed deleting them.
