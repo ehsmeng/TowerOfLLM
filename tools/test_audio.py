@@ -11,7 +11,8 @@ from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
                          order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score,
                          PAUSE, TARGET_DBFS, headword_tail, load_homophones, load_spelling, number_words, recipe,
-                         spell_symbols, LEGACY, peak_db, same_sounding, sound_tokens, spoken_text, tempo)
+                         spell_symbols, LEGACY, peak_db, same_sounding, sound_tokens, spoken_text, tempo,
+                         syllables, cut_into_headword, headword_and_more)
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
@@ -524,3 +525,26 @@ class ReviewRound(unittest.TestCase):
         w, sr = self.wave([(0.5, 0.5), (0.5, 0.01)])
         self.assertGreater(peak_db(w, sr, 0, 1.0) - peak_db(w, sr, 0.55, 1.0), 20)
         self.assertEqual(peak_db(w, sr, 2.0, 3.0), -120.0)
+
+
+class HeadwordCut(unittest.TestCase):
+    """Second French review: "plutôt" cut to "tôt", "appelle" kept with a sound after it."""
+
+    def test_syllables(self):
+        self.assertEqual([syllables(w) for w in ["toute", "eau", "haut", "pays", "peux"]], [1] * 5)
+        self.assertEqual([syllables(w) for w in ["plutôt", "gâteau", "partir", "autour", "étaient"]], [2] * 5)
+        self.assertEqual(syllables("après-midi"), 4)
+
+    def test_cut_inside_a_longer_headword(self):
+        # Whisper spans and cuts measured on the first run's takes (seconds, cut = carrier pause)
+        self.assertAlmostEqual(cut_into_headword("plutôt", 0.83, (0.52, 0.90)), 0.82, places=2)
+        self.assertIsNotNone(cut_into_headword("gâteau", 0.96, (0.50, 1.22)))
+        self.assertIsNone(cut_into_headword("autour", 0.75, (0.50, 1.00)))   # 0.50: fine
+        self.assertIsNone(cut_into_headword("toute", 0.83, (0.52, 0.98)))    # one syllable: not judged
+
+    def test_headword_and_more(self):
+        self.assertTrue(headword_and_more(["appelle"], ["appelle", "ou"]))
+        self.assertTrue(headword_and_more(["importe"], ["importe", "importe"]))
+        self.assertFalse(headword_and_more(["était"], ["et", "tes"]))        # Whisper splitting a clean word
+        self.assertFalse(headword_and_more(["réalité"], ["en", "réalité"]))
+        self.assertFalse(headword_and_more(["après", "midi"], ["après", "midi"]))

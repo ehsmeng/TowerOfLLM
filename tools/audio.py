@@ -85,6 +85,12 @@ LEGACY = {"de"}
 TEMPO = {"fr": (1000, 0.9)}
 CARRIER_MIN_PAUSE = 0.06          # s of quiet that counts as the pause between carrier and headword
 HEAD_MAX_DROP_DB = 20.0           # a cut headword quieter than the take's peak by more is noise, not the word
+# Where the carrier cut may fall in Whisper's span of a headword of 2+ syllables (0 = its start,
+# 1 = its end). Whisper starts the span early, in the pause, so a good cut sits near the middle,
+# but a "t" closure inside the word also reads as a pause: "plutôt" cut at 0.82 kept only
+# "tôt". Over the 418 such French headwords of the first run, 9 in 10 were cut by 0.42; the
+# only ones past 0.53 were plutôt 0.82, gâteau 0.64 and partir 0.56 (next: autour 0.50, fine).
+HEAD_MAX_CUT_POS = 0.53
 BATCH = 10                        # new mp3s per checkpoint commit + push
 MAX_CONSECUTIVE_ERRORS = 5        # unexpected exceptions in a row before giving up
 
@@ -455,6 +461,28 @@ def same_sounding(target: str, heard: str, homophones: dict, respell: dict = {},
     return True
 
 
+def syllables(s: str) -> int:
+    """Rough written-syllable count: vowel groups, a final mute -e(s) dropped ("toute" 1,
+    "plutôt" 2, "gâteau" 2). Only used to tell one-syllable headwords from longer ones."""
+    n = 0
+    for w in norm(s):
+        w = re.sub(r"(?<=..)es?$", "", w)
+        n += max(1, len(re.findall(r"[aeiouyàâäéèêëîïôöûùüœæ]+", w)))
+    return n
+
+
+def cut_into_headword(headword: str, cut: float, span: tuple[float, float]) -> float | None:
+    """How far into Whisper's span of a 2+ syllable headword the carrier cut falls, when
+    that is past HEAD_MAX_CUT_POS (the cut is inside the word); else None."""
+    into = (cut - span[0]) / max(span[1] - span[0], 0.01)
+    return into if syllables(headword) >= 2 and into > HEAD_MAX_CUT_POS else None
+
+
+def headword_and_more(headword: list[str], alone: list[str]) -> bool:
+    """The cut clip, heard alone, is the headword followed by more words."""
+    return len(alone) > len(headword) and alone[:len(headword)] == headword
+
+
 def headword_tail(headword: list[str], word_tokens: list[list[str]]) -> int:
     """How many trailing Whisper words make up the headword: usually 1, more if Whisper
     split it ("après midi" for "après-midi"); 0 if the take does not end in the headword.
@@ -821,6 +849,10 @@ class Engine:
                     ratio, p = 0.0, lo
                     heard += " [no pause before the headword]"
                 cut = (p, cut[1])
+                into = cut_into_headword(keep_last, p, span)
+                if into is not None:
+                    ratio = 0.0
+                    heard += f" [cut {into:.0%} into the headword]"
                 if peak_db(samples, self.sr, *cut) < peak_db(samples, self.sr, 0, total_len) - HEAD_MAX_DROP_DB:
                     ratio = 0.0
                     heard += " [cut clip is not speech]"
@@ -835,6 +867,13 @@ class Engine:
                     if not 1 <= len(norm(alone)) <= 2:
                         ratio = 0.0
                         heard += f" [cut clip alone heard as {alone!r}]"
+                    elif headword_and_more(hn(keep_last), hn(alone)):
+                        # The word and then more: a repeat or a sound after it that the
+                        # end cut kept ("appelle ou", "importe importe").
+                        ratio = 0.0
+                        heard += f" [cut clip alone heard as {alone!r}: the headword and more]"
+                    else:
+                        heard += f" [alone {alone!r}]"  # logged: data for tuning these checks
         return ratio, heard, dur, ok_dur, cut, raw
 
     def line(self, text: str, lang: str, headword: bool = False, seed_base: int = 1000):
