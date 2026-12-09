@@ -2,6 +2,10 @@
 title: Support user-contributed example sentences
 status: draft
 owner: ehsmeng
+contexts:
+- german/content-generation
+- course/audio
+- course/book-pdf
 workflow:
   name: build/agent-then-review
   steps:
@@ -19,7 +23,31 @@ step: 1 (build)
 
 ## Description
 
-placeholder
+Readers will email suggested example sentences for course entries. The owner pastes each suggestion into `json/entries` on a long-lived `contributions` branch in the course repo, one commit per mail. Roughly once a month, a release merges that branch into `main`, re-records the mp3s of the changed entries, rebuilds the PDFs and pushes. This ticket builds the tooling for that loop. Do it for German first. French must work the same way (language-neutral code in `tools/`).
+
+### Owner decisions (2026-12-09)
+- **Placement:** a genuinely new sentence goes last in its meaning. A suggestion that only restates an existing sentence is not added.
+- **No 10-sentence limit for contributions.** The limit existed only to keep generation time down. Keep 10 as the generator's own cap and remove the check from `tools.schema validate`, rather than exempting contributed sentences.
+- **Credit:** a new optional per-sentence field `contributor` (name, only if the contributor wants credit). Contributors agree that their input is CC BY 4.0. The owner states this in the contributor instructions.
+- **THANKS.md** at the course repo root: contributor name and number of added sentences, sorted by count, descending. Generated from the `contributor` fields, never hand-edited. Not printed in the PDF.
+- **Known-words rule:** a contributed sentence with 1–2 forms beyond its entry gets `ahead: true`. With 3 or more, it is reported to the owner and not rewritten.
+- **Review pass on contributed sentences.** It reports problems and never rewrites the sentence, so a credited sentence stays the contributor's. It checks:
+  - the entry's form actually appears in the sentence (plain string check, no LLM; a sentence using another inflected form belongs to another entry),
+  - grammar and idiom (writes the usual printed `review` comment and `grammar_notes`, like generated sentences),
+  - which meaning the sentence uses, and moves it if it is filed under the wrong one (`sein` "his" vs "to be"),
+  - a sense the entry doesn't have yet: draft a new meaning (`gloss`, `base`, `pos`, optional `morph`), appended after the existing meanings, for owner approval. Never added silently.
+
+### Deliverables
+1. `tools/schema.py` + `docs/format.md`: the `contributor` field, the validator's 10-per-meaning check removed (the generator keeps its cap), tests.
+2. Checker: unknown-word count for contributed sentences and the ≤2 → `ahead` rule, with >2 reported.
+3. Review command for the sentences changed on `contributions` vs `main` (reuse `tools.repair` where it fits). Output: what it flagged, moved, or proposed as a new meaning, for the owner to accept.
+4. Release command: merge `contributions` into `main`, find changed entries with `git diff main...contributions -- json/entries`, re-record only those mp3s (audio.py currently skips existing files, so it needs a way to redo named entries), regenerate THANKS.md, rebuild the PDFs, run validate + checker, push with `--push`. Afterwards the branch is reset or recreated for the next round.
+5. Course repo README: a short "Suggest a sentence" section covering what to send (entry/word, sentence, English, optional name for credit) and the CC BY 4.0 grant. The owner may reword it.
+
+### Steps under `build/agent-then-review`
+- **build**: implement 1–5 with tests. Try a full round in scratch with 2–3 made-up suggestions, one per case (clean, 1–2 new words → ahead, new meaning), and show the owner the review output, THANKS.md and one re-recorded mp3.
+- **review**: the owner checks the flow and the outputs.
+- **finalize**: apply the feedback, update `german/content-generation` / `course/audio` contexts with the release procedure, push.
 
 ## Context
 
