@@ -1,6 +1,6 @@
 ---
 title: Support user-contributed example sentences
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - german/content-generation
