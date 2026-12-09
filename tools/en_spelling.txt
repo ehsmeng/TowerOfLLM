@@ -1,0 +1,93 @@
+# British -> American spelling of the same English word, one pair per line, # comments.
+# Read by tools/audio.py for English lines: Whisper has no British mode and writes
+# American spelling ("color" for "colour"), while the course English mixes both. The
+# sentence and what Whisper heard are both mapped to the American form before the
+# comparison, so either spelling in a sentence passes.
+# Only pairs that sound the same. Left out: separate words (story storey, check
+# cheque, tire tyre, practice practise, kerb curb, program programme, licence
+# license) and different pronunciations (mum mom, aluminium aluminum).
+# café/cafe is here too: Whisper writes "cafe".
+
+# -our / -or
+colour color
+colours colors
+coloured colored
+colourful colorful
+favour favor
+favours favors
+favourite favorite
+favourites favorites
+flavour flavor
+flavours flavors
+harbour harbor
+honour honor
+humour humor
+labour labor
+neighbour neighbor
+neighbours neighbors
+neighbourhood neighborhood
+behaviour behavior
+rumour rumor
+vapour vapor
+# -re / -er
+centre center
+centres centers
+theatre theater
+theatres theaters
+metre meter
+metres meters
+kilometre kilometer
+kilometres kilometers
+centimetre centimeter
+centimetres centimeters
+litre liter
+litres liters
+fibre fiber
+# -ise / -ize, -yse / -yze
+apologise apologize
+apologised apologized
+apologising apologizing
+realise realize
+realised realized
+realising realizing
+recognise recognize
+recognised recognized
+organise organize
+organised organized
+organising organizing
+organisation organization
+memorise memorize
+criticise criticize
+emphasise emphasize
+summarise summarize
+analyse analyze
+analysed analyzed
+paralysed paralyzed
+# doubled l
+travelled traveled
+travelling traveling
+traveller traveler
+travellers travelers
+cancelled canceled
+cancelling canceling
+labelled labeled
+modelling modeling
+quarrelled quarreled
+jewellery jewelry
+fulfil fulfill
+enrol enroll
+# other
+grey gray
+catalogue catalog
+dialogue dialog
+defence defense
+offence offense
+pyjamas pajamas
+cosy cozy
+mould mold
+plough plow
+sceptical skeptical
+moustache mustache
+doughnut donut
+café cafe
+cafés cafes

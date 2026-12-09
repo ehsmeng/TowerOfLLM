@@ -437,6 +437,12 @@ def load_spelling(path: Path) -> dict[str, str]:
     return out
 
 
+# British -> American spelling for English lines (tools/en_spelling.txt): Whisper writes
+# "color" for "colour" and "cafe" for "café", and the course English mixes both spellings,
+# so the line and what Whisper heard are both mapped to one form before comparing.
+EN_SPELLING = load_spelling(HERE / "en_spelling.txt")
+
+
 def sound_tokens(s: str) -> list[str]:
     """Words of a line with hyphens and apostrophes as breaks ("Es-tu" -> es, tu)."""
     return [t for part in re.split(r"[-'’‑\s]+", s) for t in norm(part)]
@@ -522,15 +528,26 @@ def match_ratio(target: list[str], heard: list[str], names: set[str] = frozenset
     return difflib.SequenceMatcher(None, target, fixed).ratio()
 
 
-def take_score(spoken: str, heard: list[str], ok_dur: bool) -> tuple:
+# Notes check() adds when it knows a headword cut is bad: the clip keeps part of "Le mot",
+# lost part of the word, or is not the word. Such a take is a last resort as a fallback
+# (the owner heard "mot fut", "mot feu", "mo cet" from "[no pause before the headword]" takes).
+BAD_CUT = ("[no pause before the headword]", "[cut clip is not speech]", "[cut clip alone heard as",
+           "into the headword]")
+
+
+def take_score(spoken: str, heard: list[str], ok_dur: bool, flagged: bool = False,
+               respell: dict = {}) -> tuple:
     """Rank takes when none passes the check (higher is better): plausible duration
-    first, then as many heard words as spoken (no junk, nothing dropped), then
-    character similarity, so a homophone ("Mann" for "man", "das" for "dass") or one
-    lost sound ("Ist" for "Bist") is a near miss rather than a total miss."""
-    target = norm(spoken)
+    first, then no known-bad cut (`flagged`), then character similarity, so a homophone
+    ("Mann" for "man", "das" for "dass") or one lost sound ("Ist" for "Bist") is a near
+    miss rather than a total miss, then as many heard words as spoken. Similarity comes
+    before the word count: a junk tail can even out a count ("Le premier train partout.
+    Hum..." has the 5 words of "... part tôt", the clean "partout" takes 4) but costs
+    similarity. `respell` maps the line's tokens as check() maps what was heard."""
+    target = [respell.get(t, t) for t in norm(spoken)]
     sim = difflib.SequenceMatcher(None, " ".join(target), " ".join(heard)).ratio()
     # plain Python types: ok_dur can be a numpy bool, and the score goes into review.jsonl
-    return (bool(ok_dur), len(heard) == len(target), round(float(sim), 4))
+    return (bool(ok_dur), not flagged, round(float(sim), 4), len(heard) == len(target))
 
 
 def line_prefix(target: list[str], flat: list[tuple[int, str]], same) -> int | None:
@@ -754,10 +771,11 @@ class Engine:
         return [(w.word, w.start, w.end) for s in segs for w in (s.words or [])]
 
     def check(self, wav, text: str, lang: str, keep_last: str | None = None,
-              headword: str | None = None):
+              headword: str | None = None, doubled: bool = False):
         """Whisper-verify `text`. With keep_last (the carrier case), the whole phrase must
         match, and span/duration refer to its last word only, which must be `keep_last`.
-        `headword` is set on the headword line: there a heard homophone counts as it."""
+        `headword` is set on the headword line: there a heard homophone counts as it.
+        `doubled`: the take is the doubled headword try ("sais, sais."), always cut to one copy."""
         import torchaudio
         tmp = self.tmp_dir / "_check.wav"
         lead = self.torch.zeros(wav.shape[0], int(WHISPER_LEAD * self.sr))
@@ -769,20 +787,27 @@ class Engine:
         if strict:  # a lone « or » is a "word" to Whisper, with timings that mislead the cuts
             words = [w for w in words if norm(w.word)]
         span = (words[0].start, words[-1].end) if words else (0.0, 0.0)
-        target = norm(text)
+        respell = self.respell if lang == self.code else EN_SPELLING if lang == "en" else {}
+        target = [EN_SPELLING.get(t, t) for t in norm(text)] if lang == "en" else norm(text)
 
         head = "".join(norm(headword)) if headword else None
         alts = self.homophones.get(head, ()) if head else ()
 
         def hn(s: str) -> list[str]:  # heard text as tokens, digits spelled out ("$4" -> four dollars)
-            toks = [self.respell.get(t, t) if lang == self.code else t for t in norm(spell_symbols(s, lang))]
-            toks = [head if t in alts else t for t in toks]
-            return spell_numbers(toks, lang, target)
+            toks = [respell.get(t, t) for t in norm(spell_symbols(s, lang))]
+            # digits first: "Le mot 7" is "sept", which sounds like the headword "cet"
+            toks = spell_numbers(toks, lang, target)
+            return [head if t in alts else t for t in toks]
         total = total_len = wav.shape[-1] / self.sr
         # Short lines often come out repeated, whole or in part ("I'm here. I'm here.",
         # "have it. Have it."): keep the first copy only, cut before the repeat starts.
         toks = [hn(w.word) for w in words]
         k = first_copy_words(target, toks)
+        if strict and doubled and not k and len(words) >= 2 * max(len(target), 1):
+            # The doubled try ("sais, sais.") heard as two words that aren't the headword
+            # ("Si si"): still two copies, so cut after the first. Otherwise a fallback
+            # take keeps both (the owner heard "sais sais", "étions étions").
+            k = max(len(target), 1)
         # A junk tail after the full line: the take still fails, but if it ends up as the
         # fallback, cut the junk off (it used to stay in the mp3: "Who's doing that? You come ba").
         junk = None if k or keep_last is not None else prefix_words(target, toks, self.names)
@@ -895,7 +920,8 @@ class Engine:
             carrier = headword and lang in CARRIER and spoken.startswith(CARRIER[lang])
             ratio, heard, dur, ok_dur, cut, raw = self.check(
                 wav, spoken if carrier else text, lang, keep_last=text if carrier else None,
-                headword=text if headword else None)
+                headword=text if headword else None,
+                doubled=headword and spoken == f"{text}, {text}.")
             good = ratio >= MIN_RATIO and ok_dur
             self.log(f"  [{lang}] try {i} {spoken!r} t={temp} cfg={cfg} ex={exa}: {ratio:.2f} {dur:.1f}s "
                      f"{'OK' if good else 'RETRY'} heard {heard!r} cut {cut[0]:.2f}-{cut[1]:.2f}"
@@ -903,7 +929,8 @@ class Engine:
             level = kind(lang, headword)
             if good:
                 return self.tidy(wav, cut, level), i, None
-            score = take_score(spoken, raw, ok_dur)
+            score = take_score(spoken, raw, ok_dur, flagged=any(f in heard for f in BAD_CUT),
+                               respell=EN_SPELLING if lang == "en" else {})
             takes.append((score, i, spoken, wav.cpu(), cut, heard, ratio))
         score, i, spoken, wav, cut, heard, ratio = max(takes, key=lambda t: (t[0], -t[1]))
         self.log(f"  [{lang}] FALLBACK no try passed; using try {i} {spoken!r} heard {heard!r} "

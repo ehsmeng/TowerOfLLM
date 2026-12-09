@@ -12,7 +12,7 @@ from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks
                          order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score,
                          PAUSE, TARGET_DBFS, headword_tail, load_homophones, load_spelling, number_words, recipe,
                          spell_symbols, LEGACY, peak_db, same_sounding, sound_tokens, spoken_text, tempo,
-                         syllables, cut_into_headword, headword_and_more)
+                         syllables, cut_into_headword, headword_and_more, load_spelling, EN_SPELLING)
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
@@ -219,7 +219,7 @@ class Fallback(unittest.TestCase):
             def __bool__(self):
                 return True
         score = take_score("Ich bin hier.", norm("Ich bin hir."), NumpyLikeBool())
-        self.assertEqual(json.loads(json.dumps(score)), [True, True, score[2]])
+        self.assertEqual(json.loads(json.dumps(score)), [True, True, score[2], True])
 
     def test_plausible_duration_first(self):
         self.assertEqual(self.best("Ich bin hier.", [("Ich bin hier.", False), ("Ich bin hir.", True)]), 1)
@@ -548,3 +548,44 @@ class HeadwordCut(unittest.TestCase):
         self.assertFalse(headword_and_more(["était"], ["et", "tes"]))        # Whisper splitting a clean word
         self.assertFalse(headword_and_more(["réalité"], ["en", "réalité"]))
         self.assertFalse(headword_and_more(["après", "midi"], ["après", "midi"]))
+
+
+class ThirdReview(unittest.TestCase):
+    """Third French review: fallback takes with junk tails or "mot" kept; British spelling."""
+
+    def best(self, spoken, takes, respell={}):
+        """takes: (heard text, flagged) -> index of the take take_score prefers."""
+        scores = [take_score(spoken, [respell.get(t, t) for t in norm(h)], True, flagged=f, respell=respell)
+                  for h, f in takes]
+        return scores.index(max(scores))
+
+    def test_junk_tail_does_not_win_on_word_count(self):
+        takes = [("Le premier train partout.", False), ("Le premier train partout. Hum...", False)]
+        self.assertEqual(self.best("Le premier train part tôt.", takes), 0)
+
+    def test_flagged_cut_is_a_last_resort(self):
+        takes = [("Le mot fut. [keep 'fut.'] [no pause before the headword]", True), ("Le mot fût", False)]
+        self.assertEqual(self.best("Le mot : fut.", takes), 1)
+
+    def test_british_spelling(self):
+        self.assertEqual(EN_SPELLING["colour"], "color")
+        self.assertEqual(EN_SPELLING["café"], "cafe")
+        self.assertNotIn("story", EN_SPELLING)   # storey is another word
+        self.assertNotIn("mum", EN_SPELLING)     # sounds different from mom
+        t = [EN_SPELLING.get(x, x) for x in norm("What colour is the café?")]
+        h = [EN_SPELLING.get(x, x) for x in norm("What color is the cafe?")]
+        self.assertEqual(match_ratio(t, h), 1.0)
+        h = [EN_SPELLING.get(x, x) for x in norm("What colour is the café?")]   # either spelling heard
+        self.assertEqual(match_ratio(t, h), 1.0)
+
+    def test_british_spelling_file_is_clean(self):
+        pairs = load_spelling(REPO / "tools" / "en_spelling.txt")
+        self.assertGreater(len(pairs), 50)
+        self.assertFalse(set(pairs) & set(pairs.values()))  # no chains: one hop maps to the US form
+
+    def test_digit_homophone_of_headword(self):
+        # Whisper writes "Le mot 7" for "Le mot : cet." ("sept" sounds like "cet")
+        homophones = load_homophones(REPO / "french" / "homophones.txt")
+        heard = spell_numbers(norm("Le mot 7"), "fr", norm("Le mot : cet."))
+        self.assertEqual([("cet" if t in homophones["cet"] else t) for t in heard], ["le", "mot", "cet"])
+        self.assertIn("cest", homophones["sais"])  # "Le mot c'est" for "sais"
