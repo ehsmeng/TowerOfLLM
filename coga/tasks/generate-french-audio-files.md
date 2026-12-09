@@ -17,7 +17,7 @@ workflow:
     skills: []
     assignee: agent
 agent: claude
-step: 2 (review)
+step: 3 (finalize)
 ---
 
 ## Description
