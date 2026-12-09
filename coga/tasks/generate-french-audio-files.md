@@ -1,6 +1,6 @@
 ---
 title: Generate French audio files
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - course/audio
@@ -17,7 +17,6 @@ workflow:
     skills: []
     assignee: agent
 agent: claude
-step: 3 (finalize)
 ---
 
 ## Description
