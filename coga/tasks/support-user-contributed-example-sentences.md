@@ -1,6 +1,6 @@
 ---
 title: Support user-contributed example sentences
-status: draft
+status: active
 owner: ehsmeng
 contexts:
 - german/content-generation
@@ -19,6 +19,7 @@ workflow:
     skills: []
     assignee: agent
 step: 1 (build)
+agent: claude
 ---
 
 ## Description
