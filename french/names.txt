@@ -14,6 +14,7 @@ Elsa person
 Erik person
 Nico person
 Norah person
+Charlie person
 Leanna person
 Tom person
 Marie person
