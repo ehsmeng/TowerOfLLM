@@ -31,10 +31,12 @@ Readers will email suggested example sentences for course entries. The owner pas
 - **Credit:** a new optional per-sentence field `contributor` (name, only if the contributor wants credit). Contributors agree that their input is CC BY 4.0. The owner states this in the contributor instructions.
 - **THANKS.md** at the course repo root: contributor name and number of added sentences, sorted by count, descending. Generated from the `contributor` fields, never hand-edited. Not printed in the PDF.
 - **Known-words rule:** a contributed sentence with 1–2 forms beyond its entry gets `ahead: true`. With 3 or more, it is reported to the owner and not rewritten.
+- **What contributors send:** required are the word/entry and the target-language sentence. Optional are an English rendering of what they mean and a name for credit. The stored and printed `en` is always ours, written in the course's translation style, never the contributor's English copied. Their English, when given, is a statement of intent for the review.
 - **Review pass on contributed sentences.** It reports problems and never rewrites the sentence, so a credited sentence stays the contributor's. It checks:
   - the entry's form actually appears in the sentence (plain string check, no LLM; a sentence using another inflected form belongs to another entry),
   - grammar and idiom (writes the usual printed `review` comment and `grammar_notes`, like generated sentences),
   - which meaning the sentence uses, and moves it if it is filed under the wrong one (`sein` "his" vs "to be"),
+  - when the contributor gave English: use it to choose the meaning, and flag a mismatch between what the sentence says and what they meant ("this says X, did you mean Y?") instead of guessing,
   - a sense the entry doesn't have yet: draft a new meaning (`gloss`, `base`, `pos`, optional `morph`), appended after the existing meanings, for owner approval. Never added silently.
 
 ### Deliverables
@@ -42,10 +44,10 @@ Readers will email suggested example sentences for course entries. The owner pas
 2. Checker: unknown-word count for contributed sentences and the ≤2 → `ahead` rule, with >2 reported.
 3. Review command for the sentences changed on `contributions` vs `main` (reuse `tools.repair` where it fits). Output: what it flagged, moved, or proposed as a new meaning, for the owner to accept.
 4. Release command: merge `contributions` into `main`, find changed entries with `git diff main...contributions -- json/entries`, re-record only those mp3s (audio.py currently skips existing files, so it needs a way to redo named entries), regenerate THANKS.md, rebuild the PDFs, run validate + checker, push with `--push`. Afterwards the branch is reset or recreated for the next round.
-5. Course repo README: a short "Suggest a sentence" section covering what to send (entry/word, sentence, English, optional name for credit) and the CC BY 4.0 grant. The owner may reword it.
+5. Course repo README: a short "Suggest a sentence" section covering what to send (required: entry/word and the target-language sentence; optional: what it means in English, and a name for credit) and the CC BY 4.0 grant. The owner may reword it.
 
 ### Steps under `build/agent-then-review`
-- **build**: implement 1–5 with tests. Try a full round in scratch with 2–3 made-up suggestions, one per case (clean, 1–2 new words → ahead, new meaning), and show the owner the review output, THANKS.md and one re-recorded mp3.
+- **build**: implement 1–5 with tests. Try a full round in scratch with 3–4 made-up suggestions, one per case (clean, 1–2 new words → ahead, new meaning, English that contradicts the sentence), and show the owner the review output, THANKS.md and one re-recorded mp3.
 - **review**: the owner checks the flow and the outputs.
 - **finalize**: apply the feedback, update `german/content-generation` / `course/audio` contexts with the release procedure, push.
 
