@@ -71,6 +71,19 @@ written to and committed at that repo's root (`--push` to publish); pilots
   the German book changes at its next render (1,142 → 1,140 pages); the
   committed German PDF still has the old layout.
 
+## Verifying a template change (2026-12-06)
+
+- "German unchanged" means: rebuild the German book model
+  `cache/pdf/de-1-1000.json` before and after the change and diff it
+  (identical except `built`). `python -m unittest discover tools` overwrites
+  that file with the 2-entry test fixture (`tools/test_pdf.py` calls
+  `compile_pdf`, which writes `cache/pdf/<code>-<book id>.json`), so rebuild
+  the German model after running the tests and before diffing.
+- French text is set with Typst `lang: "fr"`. Elisions and hyphenated
+  inversions (`a-t-il`, `est-ce`) were checked and do not break.
+- Owner-accepted (2026-12-06): an ahead note may cite a word outside the book
+  (French entry 1 cites `pleut (1181)`), as in German.
+
 ## Measured
 
 Full 1–1,000 book (2026-11-29): 1,142 pages, 11.8 MB, ~6 s, 0.8 GB peak RAM.
