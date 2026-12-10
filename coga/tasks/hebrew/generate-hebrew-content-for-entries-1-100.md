@@ -134,3 +134,25 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: hebrew-content
+
+## Plan (owner-approved 2026-12-10)
+
+- Checker: `bind_words` hook (called by `Vocabulary.for_language`) gives
+  hebrew/wordlist.py the word-list forms; `split_clitics` splits an unmarked
+  token lexicon-first (whole known form wins, else peel ו ה ב ל מ כ ש / כש …
+  and point the stem with `_stem`). Matching key: NFC, no cantillation/meteg,
+  qamats qatan = qamats.
+- Niqqud check: optional `review_texts` hook (generate, after the reviewer;
+  repair flags requires a fix to agree) runs the nakdan and writes
+  disagreements to `review`; `repair flags` resolves them. Review flags, not
+  violations, so a wrong nakdan can be overruled.
+- `translit` on Entry; in the generation schema only for languages that opt in
+  (German/French request unchanged). Style (owner): modern Israeli, kh for ח/כ,
+  ts for צ, ' only for a glottal stop between vowels, prefixes hyphenated
+  (ha-, be-), stress marked with an acute accent (aní, éfo, ha-yóm).
+- Verbs: split to a follow-up ticket (owner).
+- Course repo: commit locally, do not push until the owner has reviewed 1-100.
