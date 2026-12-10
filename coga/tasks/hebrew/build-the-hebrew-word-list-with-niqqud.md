@@ -1,6 +1,6 @@
 ---
 title: Build the Hebrew word list with niqqud
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - german/word-list
