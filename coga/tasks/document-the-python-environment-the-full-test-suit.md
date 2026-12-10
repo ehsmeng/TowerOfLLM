@@ -123,3 +123,16 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: docs-test-venv
+
+## Plan (agreed with owner 2026-12-10)
+
+Document, don't change envs. A fresh venv from requirements.txt alone runs
+all 275 tests OK; the audio .venv runs 207 (test_contrib/test_generate/
+test_repair fail: no anthropic). Decision: tests use their own gitignored
+`.venv-tools` built from requirements.txt; update coga/context.md Tests
+bullet, docs/format.md test_*.py line, .gitignore. Not making .venv a
+superset: its torch/httpx/pydantic pins are fragile. PR #16 already merged.
