@@ -382,3 +382,4 @@
 2026-12-10 16:05 v1 [hebrew/generate-hebrew-content-for-entries-1-100] [human:ehsmeng] launched (operator=claude, agent=claude)
 2026-12-10 16:27 v1 [hebrew/owner-review-and-push-hebrew-1-100-course-content] [human:ehsmeng] created (status=draft)
 2026-12-10 16:27 v1 [hebrew/write-the-hebrew-content-generation-context] [human:ehsmeng] created (status=draft)
+2026-12-10 16:28 v1 [hebrew/generate-hebrew-content-for-entries-1-100] [agent:claude] advanced to step 4 (review) → ehsmeng — PR #26 open; follow-up drafts: hebrew/owner-review-and-push-hebrew-1-100-course-content, hebrew/write-the-hebrew-content-generation-context
