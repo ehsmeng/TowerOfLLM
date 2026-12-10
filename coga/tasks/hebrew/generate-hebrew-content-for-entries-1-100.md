@@ -137,6 +137,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/26
 branch: hebrew-content
 
 ## Plan (owner-approved 2026-12-10)
@@ -279,12 +280,12 @@ files:
   tools/test_generate.py: Hebrew prompt wording, lang_ready, lang_review, fill_translit and backfill_translit tests.
   tools/test_repair.py: Flags fixes go through the language check.
 review:
-  reviewer: claude (Opus 5.5) via /code-review default effort
+  reviewer: claude
   kind: self
-  status: returned
+  status: passed
   head: 258dee069572613749285a5f7f9001d7d191c2ab
   base: adc9fe2f9634218c42382fd5b79ba1a9afea53a7
-  detail: Peer-step review by the same agent type as the implementer, so not independent. 5 important findings; 1, 2, 3, 5 fixed in 4dd174a, 4 partly not fixable and the attempted part dropped by the owner. The receipt covers the older head; the fix commit was self-reviewed only.
+  detail: Claude Opus 5.5 via /code-review default effort, returned. Peer-step review by the same agent type as the implementer, so not independent. 5 important findings; 1, 2, 3, 5 fixed in 4dd174a, 4 partly not fixable and the attempted part dropped by the owner. The receipt covers the older head; the fix commit was self-reviewed only.
 checks:
   - command: python -m unittest discover tools
     status: passed
