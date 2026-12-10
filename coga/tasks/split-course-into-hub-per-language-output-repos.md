@@ -189,3 +189,10 @@ sync); `audio`, `json` and the PDF tree hashes equal the hub's `HEAD:german/…`
 licence detected as cc-by-4.0, 7 topics set; hub working tree clean.
 
 Next: follow-up ticket `point-generator-scripts-at-per-language-output-rep` (repoint tools, then remove hub outputs).
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: course/repos — why one output repo per language, and the new-course-repo checklist
