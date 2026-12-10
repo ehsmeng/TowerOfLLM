@@ -25,7 +25,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -228,48 +228,78 @@ Open / next:
 - Context `hebrew/word-list` should record PEOPLE/CITIES + the guard
   (retro, Coga state; not on the branch).
 
+## Peer review (2026-12-10)
+
+- Form: `/code-review` (default effort) run as a Claude subagent (Claude Opus
+  5.5): the same model as the implementer, so this counts as self-review.
+  It **returned** and covered the rebased head f9f54b3 on base 325bc93.
+  4 findings, all checked against the code:
+  1. check_text flags words spelled like an old name (דָּן "judges", עַד תּוֹם).
+     Rejecting them is correct: names are dropped from the word list, so these
+     never were forms (before, they passed as names). Only the message misled:
+     fixed (now "name outside the cast, or a word not in the list").
+  2. The shared prompt says "names of people and places always pass", which is
+     no longer true for Hebrew. Fixed (owner OK): a Hebrew `extra_rules` line
+     saying only the batch names and listed places pass; the comment in
+     `generate.py` was updated. The German/French prompts are unchanged.
+  3. A wrongly pointed word (לָאָן) can split to prefix + old name (אן). Same
+     root as 1; the new message covers it.
+  4. Cast pointing (דָּנִי vs דַּנִי) is not enforced. Skipped (owner OK):
+     known limitation, because the pointing changes behind a prefix
+     (בִּירוּשָׁלַיִם, מִטְּבֶרְיָה). Current content is consistent (written by
+     a script).
+- Fix commit 9e8f86e (`peer-review: apply review findings`) was read by the
+  peer-review session itself (self), not re-run through `/code-review`.
+- After the fixes: 275 unit tests OK; the checker reports 0 problems for
+  hebrew, german and french. The branch is rebased on origin/main 325bc93 and
+  pushed.
+- No terminal or rendered surface in the diff.
+
 ## PR
 
 ```yaml
 title: Switch the Hebrew cast to Israeli names and cities
 author: claude
-author_evidence: Implement session ran Claude Opus 5.5 (claude-opus-5-5), attended by the owner.
-head: 20ea2d050dcf05d8bef3f966e6228e1401ad763c
-base: 07ef929542851e75061dd8b534a19b3cc3eab898
+author_evidence: Implement session ran Claude Opus 5.5 (claude-opus-5-5), attended by the owner; the peer-review fix commit was made by a Claude Opus 5.5 peer-review session.
+head: 9e8f86e0afb9d4f88e059580dbc320db284dc6ad
+base: 325bc935f5b8c3f7cd74108cde3f869615956aca
 depth: skim
-rationale: Hebrew-only data/config change plus a small checker guard; content was switched and verified in the course repo.
-implementation: Adds the Israeli cast (PEOPLE, CITIES) to names.txt and hebrew/wordlist.py, derives PLACES and NOT_CAST from it, and makes check_text flag any other person or place so old Tatoeba names cannot return. Prompt examples use the new cast.
-deviations: Old names stay in names.txt (owner decision) so they never enter words.json; the cast is enforced through NOT_CAST plus the check_text guard instead of a shared generate.py hook.
-limitations: Course content (TowerOfLLM-Hebrew 238fc67, a723f52) was switched by a one-off scratch script that is not committed. The 6 new nakdan flags were reviewed by hand, not through repair flags.
+rationale: A Hebrew-only data/config change plus a small checker guard. The review returned 4 findings: 3 fixed, 1 accepted as a limitation. All checks pass on the final head. The review was self-review (same model), so a skim of the description is advised.
+implementation: Adds the Israeli cast (PEOPLE, CITIES) to names.txt and hebrew/wordlist.py, and derives PLACES and NOT_CAST from it. check_text flags any other person or place, so old Tatoeba names cannot return. The Hebrew prompt says that only the cast passes. Prompt examples use the new cast.
+deviations: Old names stay in names.txt (owner decision) so they never enter words.json. The cast is enforced through NOT_CAST plus the check_text guard instead of a shared generate.py hook. The shared prompt's "names always pass" line is overridden by a Hebrew extra_rules line rather than edited, which keeps the German/French prompts unchanged.
+limitations: Course content (TowerOfLLM-Hebrew 238fc67, a723f52) was switched by a one-off scratch script that is not committed. The 6 new nakdan flags were reviewed by hand, not through repair flags. Cast-name pointing is not enforced (any pointing of יוסי passes). Words spelled like an old name (דן, תום) are rejected as not in the list.
 files:
   hebrew/names.txt: Add the six cast names and six cities; note that old names are out of course text.
-  hebrew/wordlist.py: PEOPLE/CITIES, derived PLACES/NOT_CAST, check_text cast guard, prompt and docstring examples.
+  hebrew/wordlist.py: PEOPLE/CITIES, derived PLACES/NOT_CAST, check_text cast guard and message, Hebrew prompt rule that only the cast passes, prompt and docstring examples.
+  tools/generate.py: Comment only; a language's check_text may narrow which names pass.
   tools/test_checker.py: Cast names behind prefixes pass; old names and places are flagged; cast entries are in names.txt.
   tools/test_generate.py: Hebrew prompt suggests exactly the six people and lists the new cities.
 review:
-  reviewer: claude
-  kind: none
-  status: not-run
-  detail: No code review yet; the workflow's later steps review the change.
+  reviewer: claude(self)
+  kind: code-review skill (default effort), Claude Opus 5.5 subagent
+  status: returned
+  head: f9f54b3
+  base: 325bc935f5b8c3f7cd74108cde3f869615956aca
+  detail: 4 findings. 3 fixed in 9e8f86e (prompt contradiction, guard message for homographs and mis-pointed words). Pointing enforcement was skipped as a limitation (owner OK). The fix commit was read in the same session, not re-reviewed by the tool.
 checks:
   - command: python -m unittest discover tools
     status: passed
-    head: 20ea2d050dcf05d8bef3f966e6228e1401ad763c
-    base: 07ef929542851e75061dd8b534a19b3cc3eab898
-    detail: Ran 275 tests, OK (after rebase onto origin/main).
+    head: 9e8f86e0afb9d4f88e059580dbc320db284dc6ad
+    base: 325bc935f5b8c3f7cd74108cde3f869615956aca
+    detail: Ran 275 tests, OK.
   - command: python -m tools.checker hebrew --repo ../TowerOfLLM-Hebrew
     status: passed
-    head: 20ea2d050dcf05d8bef3f966e6228e1401ad763c
-    base: 07ef929542851e75061dd8b534a19b3cc3eab898
-    detail: 0 problems in entries 1..end (course repo 238fc67).
+    head: 9e8f86e0afb9d4f88e059580dbc320db284dc6ad
+    base: 325bc935f5b8c3f7cd74108cde3f869615956aca
+    detail: 0 problems in entries 1..end (course repo 238fc67); german and french are also at 0 problems.
   - command: python -m tools.schema validate hebrew --repo ../TowerOfLLM-Hebrew
     status: passed
-    head: 20ea2d050dcf05d8bef3f966e6228e1401ad763c
-    base: 07ef929542851e75061dd8b534a19b3cc3eab898
-    detail: 0 errors (course repo 238fc67).
+    head: f9f54b3
+    base: 325bc935f5b8c3f7cd74108cde3f869615956aca
+    detail: 0 errors (course repo 238fc67); the later fix does not touch the schema.
   - command: python -m tools.frequency hebrew --repo ../TowerOfLLM-Hebrew
     status: passed
     head: 20ea2d050dcf05d8bef3f966e6228e1401ad763c
     base: 07ef929542851e75061dd8b534a19b3cc3eab898
-    detail: words.json rebuilt; all 5000 forms identical, only notes counts changed (course commit a723f52).
+    detail: words.json rebuilt; all 5000 forms identical, only the notes counts changed (course commit a723f52). The later commits do not touch names.txt.
 ```
