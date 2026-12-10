@@ -308,6 +308,7 @@ class Hebrew(unittest.TestCase):
         d = self.he.niqqud_diffs("הוּא בְּבַיִת.", "הוּא בַּ\ue001בַּיִת.")
         self.assertEqual(d, [("בְּבַיִת", "בַּבַּיִת")])
         self.assertEqual(self.he.niqqud_diffs("כָּל הַיּוֹם", "כׇּל הַ\ue001יּוֹם"), [])
+        self.assertEqual(self.he.niqqud_diffs("לְמַרִי", "לְ\ue001מֶרִי"), [])   # names skipped
 
 
 if __name__ == "__main__":

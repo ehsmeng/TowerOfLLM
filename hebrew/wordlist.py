@@ -433,12 +433,20 @@ def _words(text: str) -> list[str]:
     return [t.replace(SEG, "") for t in TOKEN_RE.findall(text)]
 
 
+def _is_name(word: str) -> bool:
+    """A cast name, possibly behind prefixes (לְמַייק)."""
+    parts = _split_known(word) if _FORMS else [word]
+    return _name(parts[-1]) is not None
+
+
 def niqqud_diffs(text: str, pointed: str) -> list[tuple[str, str]]:
-    """(word as written, nakdan's pointing) for each word where they differ."""
+    """(word as written, nakdan's pointing) for each word where they differ.
+    Names are skipped: foreign names have no standard pointing (the nakdan
+    writes מַיְיק, אָן for מַייק, אַן) and match every pointing anyway."""
     a, b = _words(unicodedata.normalize("NFC", text).translate(GERESH)), _words(pointed)
     if len(a) != len(b):
         return [(text, pointed.replace(SEG, ""))]
-    return [(x, y) for x, y in zip(a, b) if form_key(x) != form_key(y)]
+    return [(x, y) for x, y in zip(a, b) if form_key(x) != form_key(y) and not _is_name(x)]
 
 
 def review_texts(texts: list[str]) -> list[list[str]]:
