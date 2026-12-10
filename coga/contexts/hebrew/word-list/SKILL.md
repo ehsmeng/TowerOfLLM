@@ -57,14 +57,18 @@ headers. This topic keeps what those files do not say.
 
 ## Course cast (`hebrew/wordlist.py`)
 
-- `PEOPLE` and `CITIES` map each unpointed `names.txt` key to the pointed
-  spelling shown to the model: יוֹסִי, דָּנִי, עִידּוֹ (male), רוֹנִית, מָאיָה,
-  לִיאַת (female); יְרוּשָׁלַיִם, חֵיפָה, אֵילַת, נְתַנְיָה, טְבֶרְיָה, עַכּוֹ. All
-  twelve are also in `names.txt` (person / place), so none becomes a
-  word-list form; `test_checker` checks the categories.
+- `PEOPLE` and `CITIES` map each unpointed `names.txt` key to its pointed
+  spelling: יוֹסִי, דָּנִי, עִידּוֹ (male), רוֹנִית, מָאיָה, לִיאַת (female);
+  יְרוּשָׁלַיִם, חֵיפָה, אֵילַת, נְתַנְיָה, טְבֶרְיָה, עַכּוֹ. All twelve are also in
+  `names.txt` (person / place), so none becomes a word-list form;
+  `test_checker` checks the categories.
 - Derived: `PLACES` (the prompts' places) is the `CITIES` values joined with
-  commas; `NOT_CAST` is every `names.txt` person outside `PEOPLE`, so
-  `tools.generate` draws batch names from the cast only.
+  commas, so the model sees the cities pointed. `NOT_CAST` is every
+  `names.txt` person outside `PEOPLE`; `tools.generate` / `tools.repair` list
+  the remaining `names.txt` people as the batch's person names, i.e. the
+  unpointed keys (יוסי, דני, …). The pointed `PEOPLE` values reach the model
+  only through the `check_text` message below and the prompt's examples
+  (יוֹסִי, רוֹנִית).
 - `names.txt` keeps the old Tatoeba people and places (תום, מרי, דן,
   לונדון, …): they are frequent corpus tokens and stay listed so they never
   enter `words.json`, but they are not allowed in course text.
@@ -112,7 +116,8 @@ overlap 95–99, top 500 480–484, top 1,000 967–975, top 5,000 ~4,650.
 - Names are screened only to rank 5,000 (`names.txt` header). A name glued to
   an unsplit prefix (שמרי "that Mary") has to be listed as written.
 - Cast pointing is not enforced: names match unpointed (`_name`), and the
-  niqqud review skips names (`_is_name`), so a mispointed יוֹסִי passes. A
+  niqqud review skips names (`_is_name`), so a mispointed יוֹסִי passes; and
+  the batch person names are given unpointed, so the model points them itself. A
   fixed spelling could not simply be matched anyway, since a prefix changes
   the pointing (בִּירוּשָׁלַיִם, מִטְּבֶרְיָה).
 - `nakdan.seg_boundaries` lines up segmenter words with a free substring
