@@ -163,6 +163,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/27
 branch: hebrew-israeli-cast
 
 ## Plan (owner-confirmed 2026-12-10)
@@ -278,7 +279,7 @@ files:
 review:
   reviewer: claude
   kind: self
-  status: returned
+  status: passed
   head: f9f54b3
   base: 325bc935f5b8c3f7cd74108cde3f869615956aca
   detail: code-review skill (default effort) run by a Claude Opus 5.5 subagent. 4 findings. 3 fixed in 9e8f86e (prompt contradiction, guard message for homographs and mis-pointed words). Pointing enforcement was skipped as a limitation (owner OK). The fix commit was read in the same session, not re-reviewed by the tool.
