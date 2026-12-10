@@ -1,9 +1,9 @@
 ---
 title: Prefix vowel next-letter rule
-status: draft
+status: active
 owner: ehsmeng
 contexts:
-  - hebrew/word-list
+- hebrew/word-list
 workflow:
   name: code/with-review
   steps:
@@ -25,6 +25,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+agent: claude
 ---
 
 ## Description
