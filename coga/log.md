@@ -373,3 +373,4 @@
 2026-12-10 13:53 v1 [hebrew/generate-hebrew-content-for-entries-1-100] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-10 13:53 v1 [hebrew/generate-hebrew-content-for-entries-1-100] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-10 13:53 v1 [hebrew/generate-hebrew-content-for-entries-1-100] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-10 15:16 v1 [hebrew/hebrew-verb-appendix] [human:ehsmeng] created (status=draft)
