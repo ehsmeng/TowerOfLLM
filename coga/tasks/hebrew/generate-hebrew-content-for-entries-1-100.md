@@ -27,7 +27,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -212,53 +212,92 @@ Open items / follow-ups:
   כָּזֶה-type whole forms, cost about $1.1 per 10 words incl. repair).
 
 
+## Peer review (2026-12-10)
+
+- Form: Claude Code `/code-review` (default effort) on branch `hebrew-content`
+  vs main, head 258dee0, base adc9fe2. **Returned**: 5 findings, all
+  "important". The reviewer was Claude (Opus 5.5), the same agent type as the
+  implementer, so not independent of the implementation's model.
+- Findings and outcomes (each discussed with the owner in session):
+  1. Prefix split ignored the prefix vowel (בָּשָׂר -> בְּ + שָׂר). **Fixed, option
+     (a)** (owner): `PREFIX_VOWELS` limits each prefix letter to vowels it can
+     take. Limit: legitimate-but-wrong vowels still split (הָבַּיִת, בִּבַּיִת,
+     בָּשָׂר: qamats/hiriq are real prefix vowels). Closing that needs the
+     next-letter rule (dagesh/guttural after a hidden article), option (b),
+     not done.
+  2. check_translit counted rúakh as one syllable. **Fixed**: each vowel
+     letter counts, except an unaccented i-diphthong (beit, kdei). The first
+     try broke kdei/beit on the real 1-100; caught and fixed; all 100 existing
+     translits pass.
+  3. A missing nakdan crashed generate/repair after paid calls. **Fixed**:
+     optional `check_ready` hook, called via `tools.generate.lang_ready` in
+     generate (`run`, `run_fill_ahead`) and repair `main` before any API call.
+  4. Cast names skip both checks (דן / verb דָּן). **Not fixable by pointing**:
+     the name Dan is pointed דָּן too, and names.txt keeps name letters out of
+     words.json (0 of 55 cast names collide with any of the 5,000 forms).
+     Comparing the prefix before a name in the nakdan check was tried: 5 new
+     flags on 1-100, all nakdan errors (לָטוֹנִי, מְמָּארִי, לַסְמִי) -> **dropped
+     (owner)**. The new prefix-vowel rule covers impossible vowels before names.
+  5. A dropped translit was never retried. **Fixed**: `backfill_translit` fills
+     kept entries lacking translit (one small call, no regeneration) and
+     checkpoints.
+- Fix commit 4dd174a (rebased onto main 85c25c0) was self-reviewed by the
+  same session, not re-run through /code-review.
+- Checks on 4dd174a: 274 unittest OK; checker German, French full 0 problems;
+  Hebrew 1-100 0 problems, schema 0 errors. German/French prompts not touched
+  (new hooks are no-ops without check_ready/TRANSLIT). The nakdan check over
+  the existing 1,129 Hebrew texts gives 20 flags, the ones the repair pass
+  already rejected (רוֹצֶה/רוֹצָה etc.); review_texts only runs on new output.
+
 ## PR
 
 ```yaml
 title: Hebrew content hooks - pointed-text checker, nakdan niqqud review, headword translit
 author: claude
-author_evidence: Implement session ran as Claude Code (Opus 5.5); see implement handoff above.
-head: 258dee069572613749285a5f7f9001d7d191c2ab
-base: adc9fe2f9634218c42382fd5b79ba1a9afea53a7
+author_evidence: Implement and peer-review fix sessions ran as Claude Code (Opus 5.5).
+head: 4dd174a074ffcda1f94d35b9a28184366b55c963
+base: 85c25c0c70ec50aca8bcfaa4e12b60d58477dd6f
 depth: deep
-rationale: Changes shared tools (checker tokenization hook, generate and repair passes, Entry schema) used by every course; no independent review yet. German/French prompt identity and checker results were verified, but the new hook paths deserve a read.
-implementation: Hebrew hooks in hebrew/wordlist.py (lexicon-first prefix split via bind_words, niqqud matching key, normalize_text, check_text, review_texts nakdan comparison, PROMPT, TRANSLIT); optional bind_words call in Vocabulary.for_language; lang_review and fill_translit in tools.generate; repair re-checks its rewrites; optional Entry.translit.
-deviations: translit is filled by a separate small API call per batch instead of in the generation schema, so German/French request schemas stay identical. Cast names are skipped in the nakdan comparison (no standard pointing for foreign names). Verb appendix split to draft hebrew/hebrew-verb-appendix (owner).
-limitations: The lexicon split prefers a whole known form, so a token like כָּזֶה (its own form) is never read as כְּ + זֶה; segmenter-style ambiguity is not modelled. Hebrew bind_words keeps module-level state (one word list per process). The nakdan check needs cache/nakdan-venv unless every text is already in the nakdan cache.
+rationale: Changes shared tools (checker tokenization hook, generate and repair passes, Entry schema) used by every course; the review was by the same agent type, and its fixes were self-reviewed only.
+implementation: Hebrew hooks in hebrew/wordlist.py (lexicon-first prefix split via bind_words with a per-letter prefix-vowel rule, niqqud matching key, normalize_text, check_text, review_texts nakdan comparison, check_ready, PROMPT, TRANSLIT, check_translit); optional bind_words call in Vocabulary.for_language; lang_ready, lang_review, fill_translit and backfill_translit in tools.generate; repair calls lang_ready and re-checks its rewrites; optional Entry.translit.
+deviations: translit is filled by a separate small API call per batch instead of in the generation schema, so German/French request schemas stay identical. Cast names (and their prefixes) are skipped in the nakdan comparison. Verb appendix split to draft hebrew/hebrew-verb-appendix (owner).
+limitations: The lexicon split prefers a whole known form (כָּזֶה is never כְּ + זֶה), and a prefix with a legal but wrong vowel still splits (הָבַּיִת, בָּשָׂר); a name's letters match any pointing, so a word spelled like a cast name (דָּן) passes as the name. Hebrew bind_words keeps module-level state (one word list per process). check_ready requires cache/nakdan-venv even when every text is already in the nakdan cache.
 files:
   docs/format.md: Document Entry.translit and Hebrew pointed-text matching / nakdan review.
-  hebrew/wordlist.py: Hebrew checker, normalize, niqqud review, prompt and translit hooks.
+  hebrew/wordlist.py: Hebrew checker (prefix split + prefix vowels), normalize, niqqud review, check_ready, prompt and translit hooks.
   tools/checker.py: Call the optional bind_words hook in Vocabulary.for_language; docstring.
-  tools/generate.py: lang_review (review_texts hook) and fill_translit (TRANSLIT hook) in run and fill-ahead.
-  tools/repair.py: Send flags fixes, audit additions, notes and grain examples through lang_review.
+  tools/generate.py: lang_ready (check_ready hook), lang_review (review_texts hook), fill_translit and backfill_translit (TRANSLIT hook) in run and fill-ahead.
+  tools/repair.py: lang_ready at start; send flags fixes, audit additions, notes and grain examples through lang_review.
   tools/schema.py: Optional Entry.translit field and its validation.
-  tools/test_checker.py: Hebrew tokenization, normalization, names, niqqud_diffs tests.
-  tools/test_generate.py: Hebrew prompt wording, lang_review and fill_translit tests.
+  tools/test_checker.py: Hebrew tokenization, prefix vowels, normalization, names, niqqud_diffs, translit syllable tests.
+  tools/test_generate.py: Hebrew prompt wording, lang_ready, lang_review, fill_translit and backfill_translit tests.
   tools/test_repair.py: Flags fixes go through the language check.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: Peer review is the next workflow step (other-agent).
+  reviewer: claude (Opus 5.5) via /code-review default effort
+  kind: peer-step review, same agent type as implementer (not independent)
+  status: returned
+  head: 258dee069572613749285a5f7f9001d7d191c2ab
+  base: adc9fe2f9634218c42382fd5b79ba1a9afea53a7
+  detail: 5 important findings; 1, 2, 3, 5 fixed in 4dd174a, 4 partly not fixable and the attempted part dropped by the owner. The receipt covers the older head; the fix commit was self-reviewed only.
 checks:
   - command: python -m unittest discover tools
     status: passed
-    head: 258dee069572613749285a5f7f9001d7d191c2ab
-    base: adc9fe2f9634218c42382fd5b79ba1a9afea53a7
-    detail: Ran 269 tests, OK (after rebase onto adc9fe2).
+    head: 4dd174a074ffcda1f94d35b9a28184366b55c963
+    base: 85c25c0c70ec50aca8bcfaa4e12b60d58477dd6f
+    detail: Ran 274 tests, OK (after rebase onto 85c25c0).
   - command: python -m tools.checker german --repo ../TowerOfLLM-German; python -m tools.checker french --repo ../TowerOfLLM-French
     status: passed
-    head: 258dee069572613749285a5f7f9001d7d191c2ab
-    base: adc9fe2f9634218c42382fd5b79ba1a9afea53a7
+    head: 4dd174a074ffcda1f94d35b9a28184366b55c963
+    base: 85c25c0c70ec50aca8bcfaa4e12b60d58477dd6f
     detail: 0 problems in both full courses.
+  - command: python -m tools.checker hebrew --repo ../TowerOfLLM-Hebrew --from 1 --to 100; python -m tools.schema validate hebrew --repo ../TowerOfLLM-Hebrew
+    status: passed
+    head: 4dd174a074ffcda1f94d35b9a28184366b55c963
+    base: 85c25c0c70ec50aca8bcfaa4e12b60d58477dd6f
+    detail: 0 problems, 0 schema errors on the generated 1-100 (course repo HEAD 6301f06); all 100 translits pass the new check_translit.
   - command: sha256 of German/French generate + repair system prompts and cast, before vs after (scratch script)
     status: passed
     head: 258dee069572613749285a5f7f9001d7d191c2ab
     base: adc9fe2f9634218c42382fd5b79ba1a9afea53a7
-    detail: Identical hashes for both languages.
-  - command: python -m tools.checker hebrew --repo ../TowerOfLLM-Hebrew --from 1 --to 100; python -m tools.schema validate hebrew --repo ../TowerOfLLM-Hebrew
-    status: passed
-    head: 258dee069572613749285a5f7f9001d7d191c2ab
-    base: adc9fe2f9634218c42382fd5b79ba1a9afea53a7
-    detail: 0 problems, 0 schema errors on the generated 1-100 (course repo HEAD 6301f06).
+    detail: Identical hashes at implement time; the review fixes do not touch prompt code.
 ```
