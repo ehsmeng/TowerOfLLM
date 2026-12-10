@@ -455,7 +455,7 @@ def check_text(text: str) -> list[tuple[str, str]]:
             out.append((tok, "no niqqud (point every word, names too)"))
         name = _name(_split_known(tok)[-1]) if _FORMS else None
         if name and name not in PEOPLE and name not in CITIES:
-            out.append((tok, "name outside the cast (use "
+            out.append((tok, "name outside the cast, or a word not in the list (names: "
                         + " ".join(list(PEOPLE.values()) + list(CITIES.values())) + ")"))
     return out
 
@@ -560,6 +560,8 @@ the allowed forms are spelled: the letters ו and י of plene spelling stay \
 is checked word by word against an automatic vocalizer, so point carefully: \
 dagesh, shin/sin dot, shva, hataf vowels, and the vowel a prefix takes \
 (בִּ before shva, וּ before בומפ and before shva, הָ / הֶ before gutturals).
+- Names: only the batch's person names and the places listed above pass. \
+Any other person or place (תּוֹם, תֵּל אָבִיב) is rejected.
 - Modern Israeli standard Hebrew, neutral register. Present tense has no \
 "to be": "הוּא טוֹב." is a full sentence.
 - Gender: use אַתָּה (to a man) and אַתְּ (to a woman), with matching verbs \

@@ -113,7 +113,8 @@ PRICES = {
 # language + batch start, so a re-run of the same batch sees the same names),
 # minus the language module's NOT_CAST (surnames, famous people: still accepted
 # by the checker, just never suggested). Places suggested for sentences come
-# from the module's PLACES string. The checker accepts every person/place.
+# from the module's PLACES string. The checker accepts every person/place,
+# unless the module's check_text narrows it (Hebrew: only its fixed cast).
 NAMES_PER_BATCH = 6
 
 # Language-specific prompt text. A language module may define PROMPT, a dict
