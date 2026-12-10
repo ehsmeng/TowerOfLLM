@@ -136,3 +136,18 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+branch: hebrew-word-list
+
+## Owner decisions (2026-12-10, attended session)
+- Spelling: ktiv male + niqqud. The nakdan keeps corpus letters (matres kept, unpointed), so entry minus niqqud == corpus token.
+- Prefixes ו ה ב ל מ כ ש split off; each counts toward one canonical pointed form (וְ הַ בְּ לְ מִ כְּ שֶׁ); multi-letter כְּשֶׁ / מִשֶּׁ (and the model's other multi-letter classes) stay one form.
+- Transliteration: optional `translit` field on the entry, filled by content generation (content ticket); words.json unchanged here.
+- reorder_exempt = [כֵּן, לֹא].
+
+## Findings
+- Nakdan dicta-il/dictabert-large-char-menaked and segmenter dicta-il/dictabert-seg: both CC BY 4.0 (HF card + LICENSE) -> use permitted with attribution. Remote code read: harmless.
+- Both break on current HF code (2026-09-15 "Sync modeling code" commits): garbled output under transformers 5.2, seg weights unloaded under 4.46. Work with transformers 4.46.3 + pinned revisions menaked d311fbf7c403e50b040440e4859ac78064d025d0, seg 6eb0bfefafd7f1addba10d922c2d637fb7fd4167. Separate venv cache/nakdan-venv (audio .venv has transformers 5.2).
+- Runs on the GTX TITAN X: ~100 sent/s menaked, ~700/s seg. Corpus heb export 2026-12-10: 213,054 sentences, 1,570 near-dupes.
+- Model puts holam on the letter before a mater vav (תֹּום); use mark_matres_lectionis marker and move it (תּוֹם).
