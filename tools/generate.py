@@ -27,7 +27,19 @@ For each batch of entries (default 10, in learning order):
    ``words.json``. They are marked ``ahead: true``, and the PDF lists the
    borrowed words under them. A fill sentence that turns out to need no later
    word is kept as a regular sentence.
-6. Write ``json/entries/NNNNN <form>.json``, merge ``json/grammar.json``, and
+6. Language checks with an outside tool (optional ``review_texts`` hook;
+   Hebrew: the nakdan points every sentence again and each word it points
+   differently is flagged): the hook's comments go into ``review``, like the
+   reviewer's, for ``tools.repair flags`` to resolve. An optional
+   ``check_ready`` hook (also called by ``tools.repair``) stops the run
+   before any API call when that check can't run (Hebrew: no nakdan venv).
+7. Transliteration (only for a language with a ``TRANSLIT`` hook, the system
+   prompt for it): one small call per batch writes each new entry's
+   ``translit``, checked by the optional ``check_translit`` hook. It is a
+   separate call so the generation schema stays the same for every language.
+   Entries kept from an earlier run that lack ``translit`` get it the same
+   way, without being regenerated.
+8. Write ``json/entries/NNNNN <form>.json``, merge ``json/grammar.json``, and
    run the full sentence checker over everything written so far.
 
 ``--fill-ahead`` runs only step 5 (plus a review of the new sentences) on
@@ -240,6 +252,15 @@ class GenAheadItem(BaseModel):
 
 class GenAhead(BaseModel):
     items: list[GenAheadItem]
+
+
+class GenTranslitItem(BaseModel):
+    order: int
+    translit: str
+
+
+class GenTranslit(BaseModel):
+    items: list[GenTranslitItem]
 
 
 # ---------------------------------------------------------------------------
@@ -774,6 +795,101 @@ def fill_ahead(gen: "Generator", system: str, entries: list[Entry], vocab: Vocab
 
 
 # ---------------------------------------------------------------------------
+# Language review hook and transliteration
+# ---------------------------------------------------------------------------
+
+
+def lang_ready(lang) -> None:
+    """Exit before any API call when the language's optional ``check_ready``
+    hook says ``review_texts`` can't run (e.g. Hebrew without its nakdan)."""
+    hook = getattr(lang, "check_ready", None)
+    msg = hook() if hook else None
+    if msg:
+        sys.exit(msg)
+
+
+def lang_review(targets: list, lang) -> int:
+    """Run the language's optional ``review_texts`` hook (texts -> one list of
+    comments each) over sentences/examples `targets` and append its comments
+    to their ``review``, in place. Returns the number of texts flagged."""
+    hook = getattr(lang, "review_texts", None)
+    if hook is None or not targets:
+        return 0
+    n = 0
+    for t, comments in zip(targets, hook([t.text for t in targets])):
+        for c in comments:
+            t.review = _append_review(t.review, c)
+        n += bool(comments)
+    return n
+
+
+def translit_prompt(entries: list[Entry]) -> str:
+    return ("WRITE THE TRANSLITERATION OF THESE HEADWORDS (order<TAB>form<TAB>English):\n"
+            + "\n".join(f"{e.order}\t{e.form}\t{e.translation}" for e in entries))
+
+
+def check_translit(out: GenTranslit, entries: list[Entry], lang) -> dict[int, list[str]]:
+    """Problems per entry order (orders without problems are absent)."""
+    check = getattr(lang, "check_translit", None)
+    got = {it.order: it.translit.strip() for it in out.items}
+    bad: dict[int, list[str]] = {}
+    for e in entries:
+        t = got.get(e.order)
+        msgs = ["missing"] if not t else check(e.form, t) if check else []
+        if msgs:
+            bad[e.order] = [f"entry {e.order} ({e.form}) {t!r}: {m}" for m in msgs]
+    return bad
+
+
+def fill_translit(gen: "Generator", entries: list[Entry], lang, retries: int, label: str) -> list[str]:
+    """Set ``translit`` on `entries` (in place) when the language has a
+    ``TRANSLIT`` system prompt. Returns the entries left without one."""
+    system = getattr(lang, "TRANSLIT", None)
+    if not system or not entries:
+        return []
+    prompt = translit_prompt(entries)
+    out = gen.call(system, prompt, GenTranslit, f"{label} translit attempt 1")
+    bad = check_translit(out, entries, lang)
+    for attempt in range(2, retries + 2):
+        if not bad:
+            break
+        msgs = [m for ms in bad.values() for m in ms]
+        out = gen.call(system, prompt + "\n\nYour previous answer had these problems:\n- "
+                       + "\n- ".join(msgs) + "\n\nReturn the complete answer again.\n\n"
+                       "PREVIOUS ANSWER:\n" + out.model_dump_json(),
+                       GenTranslit, f"{label} translit attempt {attempt}")
+        bad = check_translit(out, entries, lang)
+    got = {it.order: it.translit.strip() for it in out.items}
+    missing = []
+    for e in entries:
+        if e.order in bad:
+            missing.append(f"entry {e.order} ({e.form}): no translit ({'; '.join(bad[e.order])})")
+            print(f"    DROPPED translit: {'; '.join(bad[e.order])}", file=sys.stderr)
+        else:
+            e.translit = got[e.order]
+    return missing
+
+
+def backfill_translit(gen: "Generator", have: dict, orders: list[int], lang, retries: int,
+                      label: str) -> tuple[int, list[str]]:
+    """Fill ``translit`` on existing entries `orders` that lack one (an earlier
+    run dropped it, or predates it) and rewrite their files. Returns the
+    number filled and the entries still left without one."""
+    if not getattr(lang, "TRANSLIT", None):
+        return 0, []
+    bare = [have[n][1] for n in orders if n in have and not have[n][1].translit]
+    if not bare:
+        return 0, []
+    missing = fill_translit(gen, bare, lang, retries, f"{label} backfill")
+    filled = [e for e in bare if e.translit]
+    for e in filled:
+        dump_json(e, have[e.order][0])
+    print(f"    translit backfilled on {len(filled)} existing entr{'y' if len(filled) == 1 else 'ies'}",
+          file=sys.stderr)
+    return len(filled), missing
+
+
+# ---------------------------------------------------------------------------
 # Conversion
 # ---------------------------------------------------------------------------
 
@@ -1014,6 +1130,7 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
     paths = LanguagePaths(root, repo)
     words = load_json(WordList, paths.words)
     lang = load_language_module(root)
+    lang_ready(lang)
     vocab = Vocabulary.for_language(words, lang)
     pr = prompts_for(cfg, lang, words)
     system, review_system, a_system, people = pr.system, pr.review, pr.ahead, pr.people
@@ -1034,8 +1151,13 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
         # Resume per entry: redo only entries that are missing or fail the check.
         targets = [n for n in range(b_lo, b_hi + 1)
                    if n not in have or not entry_ok(have[n][1], vocab, lang)]
+        kept = [n for n in range(b_lo, b_hi + 1) if n in have and n not in targets]
+        n_back, dropped = backfill_translit(gen, have, kept, lang, retries, f"{b_lo}-{b_hi}")
+        all_dropped += dropped
         if not targets:
             print(f"batch {b_lo}-{b_hi}: exists and passes, skipping", file=sys.stderr)
+            if n_back and git:
+                checkpoint(paths, f"Content: {cfg.name.lower()} translit {b_lo:05d}–{b_hi:05d} ({model})", push)
             continue
         redo = set(targets)
         print(f"batch {b_lo}-{b_hi}:" + ("" if len(targets) == b_hi - b_lo + 1
@@ -1078,6 +1200,8 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
                                     batch_people(cfg.code, b_lo, people), f"{b_lo}-{b_hi}")
             all_dropped += dropped
 
+        all_dropped += fill_translit(gen, entries, lang, retries, f"{b_lo}-{b_hi}")
+
         if review:
             listing = {"entries": [_entry_dict(e) for e in entries],
                        "new_concepts": [c.model_dump() for c in batch.new_concepts]}
@@ -1092,6 +1216,10 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
                   + (f", {len(unplaced)} unplaced" if unplaced else ""), file=sys.stderr)
             if unplaced:
                 gen.log(label=f"{b_lo}-{b_hi} review unplaced", issues=unplaced)
+        n_lang = lang_review([s for e in entries for m in e.meanings for s in m.sentences]
+                             + [ex for c in concepts for ex in c.examples], lang)
+        if n_lang:
+            print(f"    {cfg.name} check: {n_lang} text(s) flagged", file=sys.stderr)
 
         # Write: replace the regenerated entries and the concepts they introduced.
         for n in targets:
@@ -1128,6 +1256,7 @@ def run_fill_ahead(root: Path, lo: int, hi: int, batch_size: int, model: str, ef
     paths = LanguagePaths(root, repo)
     words = load_json(WordList, paths.words)
     lang = load_language_module(root)
+    lang_ready(lang)
     vocab = Vocabulary.for_language(words, lang)
     pr = prompts_for(cfg, lang, words)
     system, review_system, a_system, people = pr.system, pr.review, pr.ahead, pr.people
@@ -1165,6 +1294,9 @@ def run_fill_ahead(root: Path, lo: int, hi: int, batch_size: int, model: str, ef
             unplaced = apply_review(touched, [], rev)
             print(f"    review: {len(rev.issues)} remark(s)" + (f", {len(unplaced)} unplaced" if unplaced else ""),
                   file=sys.stderr)
+        fset = set(filled)
+        lang_review([s for e in entries for i, m in enumerate(e.meanings) if (e.order, i) in fset
+                     for s in m.sentences], lang)
         for e in entries:
             if any(o == e.order for o, _ in filled):
                 dump_json(e, have[e.order][0])

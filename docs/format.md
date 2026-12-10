@@ -132,6 +132,11 @@ enforced by `STRICT_SPELLING` in `french/wordlist.py`). Hebrew forms carry
 niqqud in plene spelling (ktiv male): the unpointed corpus letters plus
 points, so a form without its niqqud is what a reader sees unpointed
 (`hebrew/wordlist.py`). Prefixes (ו ה ב ל מ כ ש) are forms of their own.
+Hebrew sentences are fully pointed too. The checker splits their prefixes
+against the word list and matches tokens without cantillation or meteg, with
+qamats qatan read as qamats (`כָּל` = `כׇּל`). The nakdan points each
+generated sentence again, and any word it points differently is flagged in
+`review`.
 
 Every inflected form is its own entry (`bin`, `ist`, `war`).
 
@@ -142,6 +147,7 @@ Every inflected form is its own entry (`bin`, `ist`, `war`).
 | `schema_version` | currently `1` |
 | `language` | ISO 639-1, must match `language.toml` `code` |
 | `order`, `form` | must match `words.json` and the filename |
+| `translit` | optional romanization of `form`, for a script a learner can't read yet (Hebrew); headword only, never on sentences |
 | `base` | primary lemma (what `words.json` shows) |
 | `translation` | headline English translation for the page header |
 | `meanings[]` | one or more, in teaching order |
