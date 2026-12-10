@@ -161,7 +161,7 @@ branch: hebrew-word-list
 - hebrew/: nakdan.py (model runner, own venv cache/nakdan-venv, pins), wordlist.py (combine: points taken per Hebrew letter because the tokenizer rewrites "…"; matres fix; prefix split to canonical forms; standalone stem pointing; WHOLE; spelling map; names matched unpointed), names.txt (screened top 5,000), spelling.txt (19 pairs), order.txt.
 - Sanity check (random halves, 3 seeds): top 100 overlap 95-99/100, top 500 480-484, top 1000 967-975, top 5000 ~4,650.
 - Ticket defaults confirmed by owner (spelling, transliteration placement). Transliteration NOT implemented (decision: entry-level , content ticket).
-- Not done / for follow-ups: GitHub description/homepage/topics of TowerOfLLM-Hebrew (course/repos checklist step 4; owner or later step); spelling variants below rank 1,000; nakdan errors below top 100 unreviewed.
+- GitHub description/homepage/topics of TowerOfLLM-Hebrew set in open-pr step (owner-approved, 2026-12-10). Not done / for follow-ups: spelling variants below rank 1,000; nakdan errors below top 100 unreviewed.
 - Porting lessons for capture-the-add-a-language-procedure: (1) frequency.py assumed Latin + case: now hooks; (2) an external model as a preprocess step needs its own pinned venv + a cache keyed by model revision, keep raw model output so post-processing is cheap to change; (3) HF trust_remote_code models drift: pin revisions, read the code; (4) segmentation in context (model) beats per-token clitic rules for prefix languages, but lexicalized words need a keep-whole list; (5) check spelling-variant pairs before order sign-off since merges move ranks; (6) random-half overlap is a cheap stability check.
 
 ## Peer review (2026-12-10, attended)
@@ -231,3 +231,13 @@ checks:
     status: not-run
     detail: pytest not installed; repo uses unittest (above).
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/build-the-hebrew-word-list-with-niqqud`
+Recorded: 2026-12-10T12:44:31+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
