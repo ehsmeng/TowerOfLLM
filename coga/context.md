@@ -58,8 +58,14 @@ language-neutral code in `tools/`.
   `tools.generate`, `tools.repair` (review pass), `tools.verbs`,
   `tools.schema` (`validate`), `tools.checker`, `tools.contrib`
   (reader-contributed sentences), `tools.pdf`, `tools/audio.py`.
-- Tests: `python -m unittest discover tools` (fixture `docs/example/german`;
-  no course repo needed).
+- Tests: `.venv-tools/bin/python -m unittest discover tools` (fixture
+  `docs/example/german`; no course repo needed; 275 tests, all OK). They need
+  their own venv built from `requirements.txt`, one-time:
+  `uv venv .venv-tools && uv pip install -p .venv-tools/bin/python -r requirements.txt`.
+  Don't run them in `.venv`: that is the pinned audio venv
+  (`tools/audio-requirements.txt`), which has no `anthropic`, so
+  `test_contrib`, `test_generate` and `test_repair` fail to import there. That
+  failure is the wrong environment, not a pre-existing bug.
 - Focused contexts to attach under a ticket's `contexts:` when relevant:
   `german/word-list`, `french/word-list`, `hebrew/word-list`, `german/content-generation`,
   `french/content-generation`, `course/book-pdf`, `course/audio`.
