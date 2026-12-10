@@ -83,8 +83,9 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   0.87 s per check against 5.5 s for CPU faster-whisper (the Xeons have no
   AVX2). On 148 rejected takes both backends gave the same pass/fail on 145,
   and the owner heard no difference.
-- The audio `.venv` has no `anthropic`, so run the test suite with the system
-  `python3 -m unittest discover tools`, not `.venv/bin/python`. Install Piper
+- The audio `.venv` has no `anthropic`, so run the test suite with
+  `.venv-tools/bin/python -m unittest discover tools` (the `requirements.txt`
+  venv; setup in the repo context's Tests bullet), not `.venv/bin/python`. Install Piper
   (for reference clips) in a throwaway venv under `cache/` (e.g.
   `cache/piper-venv`), never in the pinned `.venv`.
 

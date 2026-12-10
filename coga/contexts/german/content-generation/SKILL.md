@@ -61,8 +61,9 @@ the automatic reviewer is wrong, and the owner's editorial policy.
   repo.
 - Environment: the repo `.venv` is the pinned audio venv
   (`tools/audio-requirements.txt`) and has no `anthropic`. Run
-  `tools.generate`, `tools.repair` and the full test suite from a Python
-  that has the hub `requirements.txt`.
+  `tools.generate`, `tools.repair` and the full test suite from
+  `.venv-tools/bin/python`, built from the hub `requirements.txt`:
+  `uv venv -p 3.11 .venv-tools && uv pip install -p .venv-tools/bin/python -r requirements.txt`.
 
 ## Reviewer limits
 
