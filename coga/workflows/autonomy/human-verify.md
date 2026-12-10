@@ -62,6 +62,8 @@ The human clicks the irreversible control. The agent never does.
 
 After the human commits, confirm the irreversible action actually landed; verify
 rather than assume (e.g., the message is in Sent, the file shows as shared).
-Then post the outcome to the shared coga notification channel, whether it completed or
-was aborted. Include the result inline if it's compact; if it's large, post a
-path to the artifact instead.
+Then record the outcome on the ticket blackboard, whether it completed or was
+aborted, and post it with `coga slack --task <slug>` when a notification
+channel is configured (`[notification] channels` in `coga/coga.toml`; this repo
+has none yet, so the blackboard is the record). Include the result inline if
+it's compact; if it's large, give a path to the artifact instead.

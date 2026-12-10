@@ -42,7 +42,9 @@ leave things in a safe, known state, and carry the failure into the report.
 
 ## report-to-coga
 
-Post the outcome to the shared coga notification channel — success or failure — after
-verifying it actually landed. A call returning 200 is not proof the goal was
-met. Include the result inline if it's compact; if it's large, post a path to
-the artifact instead.
+Record the outcome — success or failure — on the ticket blackboard after
+verifying it actually landed, and post it with `coga slack --task <slug>` when
+a notification channel is configured (`[notification] channels` in
+`coga/coga.toml`; this repo has none yet, so the blackboard is the record). A
+call returning 200 is not proof the goal was met. Include the result inline if
+it's compact; if it's large, give a path to the artifact instead.
