@@ -265,7 +265,7 @@ author_evidence: Implement session ran Claude Opus 5.5 (claude-opus-5-5), attend
 head: 9e8f86e0afb9d4f88e059580dbc320db284dc6ad
 base: 325bc935f5b8c3f7cd74108cde3f869615956aca
 depth: skim
-rationale: A Hebrew-only data/config change plus a small checker guard. The review returned 4 findings: 3 fixed, 1 accepted as a limitation. All checks pass on the final head. The review was self-review (same model), so a skim of the description is advised.
+rationale: A Hebrew-only data/config change plus a small checker guard. The review returned 4 findings (3 fixed, 1 accepted as a limitation). All checks pass on the final head. The review was self-review (same model), so a skim of the description is advised.
 implementation: Adds the Israeli cast (PEOPLE, CITIES) to names.txt and hebrew/wordlist.py, and derives PLACES and NOT_CAST from it. check_text flags any other person or place, so old Tatoeba names cannot return. The Hebrew prompt says that only the cast passes. Prompt examples use the new cast.
 deviations: Old names stay in names.txt (owner decision) so they never enter words.json. The cast is enforced through NOT_CAST plus the check_text guard instead of a shared generate.py hook. The shared prompt's "names always pass" line is overridden by a Hebrew extra_rules line rather than edited, which keeps the German/French prompts unchanged.
 limitations: Course content (TowerOfLLM-Hebrew 238fc67, a723f52) was switched by a one-off scratch script that is not committed. The 6 new nakdan flags were reviewed by hand, not through repair flags. Cast-name pointing is not enforced (any pointing of יוסי passes). Words spelled like an old name (דן, תום) are rejected as not in the list.
@@ -317,3 +317,13 @@ Recorded: 2026-12-10T19:09:38+00:00
       in "<unicode string>", line 7, column 103:
          ... . The review returned 4 findings: 3 fixed, 1 accepted as a limit ... 
                                              ^
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/switch-to-the-israeli-cast`
+Recorded: 2026-12-10T19:09:48+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
