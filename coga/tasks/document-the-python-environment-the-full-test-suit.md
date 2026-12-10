@@ -22,7 +22,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -136,3 +136,41 @@ test_repair fail: no anthropic). Decision: tests use their own gitignored
 `.venv-tools` built from requirements.txt; update coga/context.md Tests
 bullet, docs/format.md test_*.py line, .gitignore. Not making .venv a
 superset: its torch/httpx/pydantic pins are fragile. PR #16 already merged.
+
+## Handoff (implement, 2026-12-10)
+
+Changed on `docs-test-venv` (one commit, 8cf134f):
+- coga/context.md: Tests bullet now says to run in `.venv-tools` built from
+  requirements.txt (uv one-liner), expects 275 OK, and explains why `.venv`
+  (audio) fails 3 modules on `anthropic` — wrong env, not a pre-existing bug.
+- docs/format.md: test_*.py line points at the requirements.txt venv.
+- .gitignore: `/.venv-tools/` (comment on its own line; gitignore has no
+  trailing comments).
+Verified by following the documented commands verbatim: built .venv-tools
+locally, 275 tests OK. Audio .venv untouched. No adjacent bugs found.
+
+## PR
+
+```yaml
+title: Document the venv the test suite needs
+author: claude-opus-5-5 (Claude Code, attended session)
+head: 8cf134f0ed31db2f59faa7f9972908f229097a2b
+base: de3cc436376dd5264fb4d748fe45c66851efebf3
+review_depth: light
+review_depth_rationale: docs and .gitignore only; no code paths change
+implementation: >-
+  Documented a dedicated .venv-tools from requirements.txt for tests instead
+  of making the pinned audio venv a superset (owner agreed; audio pins are
+  fragile). No script/make target.
+limitations: uv is assumed (already used for the audio venv recipe).
+files:
+  coga/context.md: Tests bullet gains env setup and the .venv explanation
+  docs/format.md: test_*.py layout line names the right venv
+  .gitignore: ignore the new .venv-tools directory
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    result: OK, 275 tests (working tree identical to committed head 8cf134f)
+  - command: .venv/bin/python -m unittest discover tools
+    result: 207 run, 3 import errors (anthropic) — the documented failure mode, before change
+review: not run; code review belongs to later workflow steps
+```
