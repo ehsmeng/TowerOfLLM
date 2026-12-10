@@ -256,3 +256,10 @@ Owner listened to the first pilot files. Decisions for finalize, **all applied b
 - 2026-12-05: owner chose to regenerate only the words they flag while reviewing (no bulk re-run for the end-of-line fix).
 - 2026-12-05: owner review batch 1: regenerated 00284 00434 00724 00726 00874 00921 00923 (0a93e36). The repeat and junk cuts now accept a line heard with other spacing ("anymore", "alright", "zusammengemacht") and read "$N" as N dollars (4177543); all five reported tail lines now pass cleanly. 724 and 921 ("stops too fast") got the end-of-line fix. 00825 (junk "That." after a "$5" line) is queued for the next batch. Separately, the per-entry sentence cap of 20 was removed at the owner's request (77d754a); this affects future generation only.
 - 2026-12-05: 00825 regenerated (e3a0161); the "$5. That." tail is gone, and the owner confirmed it sounds great. The owner considers the priority review done and found no more problems. Worktree A removed; the log dirs are kept. Main has 1000 mp3s.
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: Context: course audio run-host facts, declined German bulk regeneration, French porting lessons

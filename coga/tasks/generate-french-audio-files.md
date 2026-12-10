@@ -557,3 +557,10 @@ about 1.6 days with two jobs. Then, all at the owner's request:
 - Not done: `cache/piper-venv`, `cache/piper-voices`, `cache/ref-candidates-fr`
   and `~/TowerOfLLM-French-{cutcheck,review3}-old` are still on disk; the
   owner never confirmed deleting them.
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: Context: course audio run-host facts, declined German bulk regeneration, French porting lessons
