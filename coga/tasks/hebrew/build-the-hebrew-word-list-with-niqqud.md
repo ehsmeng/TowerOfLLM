@@ -31,7 +31,7 @@ step: 1 (implement)
 
 ## Description
 
-Proof of concept for a right-to-left course: Hebrew (code he), book 1 covers forms 1-100 only (a 1-1000 book may follow). Build json/words.json (word_count 5000) in a new course repo TowerOfLLM-Hebrew, next to the hub as ../TowerOfLLM-Hebrew. Creating the GitHub repo is the owner's call: ask before creating it.
+Proof of concept for a right-to-left course: Hebrew (code he), book 1 covers forms 1-100 only (a 1-1000 book may follow). Build json/words.json (word_count 5000) in a new course repo TowerOfLLM-Hebrew, next to the hub as ../TowerOfLLM-Hebrew. The owner already created github.com/ehsmeng/TowerOfLLM-Hebrew and cloned it at /home/ehsmeng/TowerOfLLM-Hebrew (empty, no commits as of 2026-12-10). The tools' push runs git fetch origin main, which fails on an empty remote: make the first push a plain git push (see french/word-list Gotchas).
 
 ### Requirements
 - Every course form must carry niqqud (vowel points). Corpus: Tatoeba heb export (CC BY 2.0 FR), counts only, as for German/French. Tatoeba Hebrew is almost entirely unpointed, so the pipeline vocalizes each corpus sentence with an automatic nakdan before counting, and ranks pointed forms. This splits homographs (ספר: sefer / safar / siper) into separate forms, matching 'each inflected form is its own word'.
