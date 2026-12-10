@@ -16,7 +16,7 @@ workflow:
   - name: report-to-coga
     skills: []
     assignee: agent
-step: 2 (human-owns-and-finishes)
+step: 3 (report-to-coga)
 agent: claude
 ---
 
@@ -331,3 +331,27 @@ Measured (prototype in scratch, not committed):
   word-list rebuild to confirm words.json is unchanged. Book and audio
   tickets wait for it.
 - hebrew/prefix-vowel-next-letter-rule: b+ in hebrew/wordlist.py with tests.
+
+## Owner decisions (human-owns-and-finishes, 2026-12-10)
+
+Recorded from an orient chat with the owner (ehsmeng).
+
+1. Entry 60 (כְּ): the owner doesn't read Hebrew well enough to judge it, so
+   they defer to the agent's recommendation. Not hand-fixed before the push.
+2. Nakdan flags: all 15 are kept as written. No change.
+3. Places: switch to Israeli single-word cities (option B): ירושלים, חיפה,
+   אילת, נתניה, טבריה, עכו.
+4. Prefix rule: adopt b+ in a follow-up (hebrew/prefix-vowel-next-letter-rule).
+5. Cast switch: by mechanical substitution over 1-100 (no regeneration),
+   as planned in section 3.
+
+Entry 60 fix (owner, agreed): fold the section 1 recommendation into
+hebrew/switch-to-the-israeli-cast. Remove m2/m3, add a comparison sentence
+such as הַסֵּפֶר הַזֶּה כְּבַיִת לִי, and check it with the nakdan there.
+
+Push done: checker 0 problems; ../TowerOfLLM-Hebrew pushed d689aa1..6301f06,
+`status -sb` shows no "ahead".
+
+Follow-ups for report-to-coga to create: hebrew/switch-to-the-israeli-cast
+(cast + Israeli places + entry 60 fix; book and audio tickets wait for it) and
+hebrew/prefix-vowel-next-letter-rule (b+).
