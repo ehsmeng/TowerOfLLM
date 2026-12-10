@@ -1,6 +1,6 @@
 ---
 title: Owner review and push Hebrew 1-100 course content
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - hebrew/word-list
@@ -16,7 +16,6 @@ workflow:
   - name: report-to-coga
     skills: []
     assignee: agent
-step: 3 (report-to-coga)
 agent: claude
 ---
 
@@ -355,3 +354,15 @@ Push done: checker 0 problems; ../TowerOfLLM-Hebrew pushed d689aa1..6301f06,
 Follow-ups for report-to-coga to create: hebrew/switch-to-the-israeli-cast
 (cast + Israeli places + entry 60 fix; book and audio tickets wait for it) and
 hebrew/prefix-vowel-next-letter-rule (b+).
+
+## Report (report-to-coga, 2026-12-10)
+
+- Push verified: `git -C ../TowerOfLLM-Hebrew status -sb` shows
+  `main...origin/main`, nothing ahead; HEAD 6301f06.
+- Durable decisions (cast, places, substitution, b+, nakdan flags kept)
+  added to the `hebrew/word-list` context.
+- Follow-ups created (draft, code/with-review), requirements filled in:
+  - hebrew/switch-to-the-israeli-cast: cast + Israeli places + entry 60 fix.
+  - hebrew/prefix-vowel-next-letter-rule: b+ rule with tests.
+- Book and audio tickets have a "Waits for hebrew/switch-to-the-israeli-cast"
+  note on their blackboards.
