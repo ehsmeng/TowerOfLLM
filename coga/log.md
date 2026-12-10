@@ -417,3 +417,4 @@
 2026-12-10 20:14 v1 [hebrew/switch-to-the-israeli-cast] [human:ehsmeng] task done
 2026-12-10 20:16 v1 [hebrew/record-the-israeli-cast-in-the-hebrew-word-list-co] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-10 20:16 v1 [hebrew/record-the-israeli-cast-in-the-hebrew-word-list-co] [human:ehsmeng] started (active → in_progress) via coga launch
+2026-12-10 20:16 v1 [hebrew/record-the-israeli-cast-in-the-hebrew-word-list-co] [human:ehsmeng] launched (operator=claude, agent=claude)
