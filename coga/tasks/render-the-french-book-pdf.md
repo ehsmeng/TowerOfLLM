@@ -235,3 +235,10 @@ German render gives 1,140 pages (was 1,142), 0 warnings; nothing rendered or com
 
 Left for later: the German PDF still has the old layout, legend sample and colophon until its next render.
 
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: Context: book-pdf German-unchanged check (unit tests overwrite the cached German model)
