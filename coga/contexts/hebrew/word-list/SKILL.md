@@ -39,21 +39,45 @@ headers. This topic keeps what those files do not say.
 
 ## Owner decisions after the 1-100 content review (2026-12-10)
 
-- Cast: Israeli names that are not ordinary Hebrew words: יוֹסִי, דָּנִי,
-  עִידּוֹ (male), רוֹנִית, מָאיָה, לִיאַת (female). Spares: יוֹנָתָן, גִּלְעָד,
-  שִׁמְעוֹן, אֲבִיגַיִל, אֶפְרָת, דּוֹרִית. Every names.txt name is dropped from
-  the word list, so a name that is also a word (איתי, אור, גיל, שירה, שחר,
-  טל, תמר, יעל, …) is rejected; absence from words.json does not prove a
-  name safe. Old Tatoeba names stay in names.txt (they are frequent tokens)
-  but are kept out of the cast.
-- Places: Israeli single-word cities ירושלים, חיפה, אילת, נתניה, טבריה, עכו.
-  No multi-word names (תל אביב, באר שבע, רמת גן hold word-list forms).
+- Cast: Israeli names that are not ordinary Hebrew words, and Israeli
+  single-word cities (see "Course cast" below for how the code holds them).
+  Spares: יוֹנָתָן, גִּלְעָד, שִׁמְעוֹן, אֲבִיגַיִל, אֶפְרָת, דּוֹרִית; not in the code
+  yet, so using one means adding it to `PEOPLE` and `names.txt` first. Every
+  names.txt name is dropped from the word list, so a name that is also a
+  word (איתי, אור, גיל, שירה, שחר, טל, תמר, יעל, …) is rejected; absence
+  from words.json does not prove a name safe.
+- Places: no multi-word names (תל אביב, באר שבע, רמת גן hold word-list
+  forms).
 - Existing content is switched by mechanical substitution, not regeneration
   (hebrew/switch-to-the-israeli-cast).
 - Prefix vowels: adopt the next-letter rule "b+"
   (hebrew/prefix-vowel-next-letter-rule).
 - The 15 nakdan disagreements left in 1-100 (רוֹצֶה/רוֹצָה, אַתְּ/אֶת, לְךָ,
   נִרְאֶה, שָׁם, מָה הָיָה …) are nakdan errors; the text is kept.
+
+## Course cast (`hebrew/wordlist.py`)
+
+- `PEOPLE` and `CITIES` map each unpointed `names.txt` key to the pointed
+  spelling shown to the model: יוֹסִי, דָּנִי, עִידּוֹ (male), רוֹנִית, מָאיָה,
+  לִיאַת (female); יְרוּשָׁלַיִם, חֵיפָה, אֵילַת, נְתַנְיָה, טְבֶרְיָה, עַכּוֹ. All
+  twelve are also in `names.txt` (person / place), so none becomes a
+  word-list form; `test_checker` checks the categories.
+- Derived: `PLACES` (the prompts' places) is the `CITIES` values joined with
+  commas; `NOT_CAST` is every `names.txt` person outside `PEOPLE`, so
+  `tools.generate` draws batch names from the cast only.
+- `names.txt` keeps the old Tatoeba people and places (תום, מרי, דן,
+  לונדון, …): they are frequent corpus tokens and stay listed so they never
+  enter `words.json`, but they are not allowed in course text.
+- `check_text` (the checker hook; active once `bind_words` has run) flags a
+  token whose last part after prefix splitting is a `names.txt` person or
+  place outside `PEOPLE` / `CITIES`: "name outside the cast, or a word not
+  in the list (names: <the cast>)". Names match in any pointing, so a word
+  spelled like an old name is rejected too (דָּן "judges", עַד תּוֹם); such a
+  word cannot be taught while its spelling is listed.
+- Prompts: Hebrew `PROMPT["extra_rules"]` says only the batch's person names
+  and the listed places pass, any other (תּוֹם, תֵּל אָבִיב) is rejected. This
+  overrides the shared "names always pass" lines in `tools.generate` and
+  `tools.repair`, which stay as they are for German and French.
 
 ## Nakdan and segmenter
 
@@ -87,6 +111,10 @@ overlap 95–99, top 500 480–484, top 1,000 967–975, top 5,000 ~4,650.
 - Tatoeba register: formal אֵינֶנִּי (#32) and אָנוּ (#38) rank high.
 - Names are screened only to rank 5,000 (`names.txt` header). A name glued to
   an unsplit prefix (שמרי "that Mary") has to be listed as written.
+- Cast pointing is not enforced: names match unpointed (`_name`), and the
+  niqqud review skips names (`_is_name`), so a mispointed יוֹסִי passes. A
+  fixed spelling could not simply be matched anyway, since a prefix changes
+  the pointing (בִּירוּשָׁלַיִם, מִטְּבֶרְיָה).
 - `nakdan.seg_boundaries` lines up segmenter words with a free substring
   search; if the segmenter normalizes a word, a boundary could land in a later
   word. Not seen in the data; untested beyond the top 100.
