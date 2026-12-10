@@ -1,6 +1,6 @@
 ---
 title: Dream
-status: in_progress
+status: done
 owner: ehsmeng
 agent: claude
 contexts:
@@ -13,7 +13,6 @@ workflow:
     skills:
     - direct/body
     assignee: agent
-step: 1 (execute)
 ---
 
 ## Description
@@ -298,3 +297,39 @@ Generated: 2026-12-10T10:26:51+00:00
 Task: `recurring/dream`
 
 Result: no-op. No cleanup-eligible processed done tickets still have task directories.
+
+## Dream Run Summary
+
+Generated: 2026-12-10 (~10:35 UTC). Client repo (`repo-identity: client`, 8 Coga-owned paths excluded).
+
+| Phase | Result | Notes |
+| --- | --- | --- |
+| 1 validate-drift | reported | 1 warn: large-blackboard on generate-german-audio-files, resolved by its Phase 4 deletion (PR #21) |
+| 2 knowledge scan | reported | shards k1–k3 complete; 16 findings (7 extract, 5 stale, 3 gap, 1 owner: coga) |
+| 3 contract audit | reported | shard c1 complete; 5 drift (2 duplicate k1's stale) |
+| 4 retro/done-ticket | pr-opened | 15 done tickets: 7 into 5 knowledge PRs, 8 direct-deleted |
+| 5 cleanup-orphan-markers | no-op | no orphaned markers |
+| 6 disposition | pr-opened | 4 stale/drift PRs, 2 gap drafts, 1 upstream entry; S1/S2/S3-context folded into Retro PRs |
+
+Knowledge PRs (Phase 4; each deletes its source tickets):
+- #20 new `french/word-list` + german/word-list ja/nein fix (S2) — https://github.com/ehsmeng/TowerOfLLM/pull/20
+- #21 course/audio: German/French run facts, declined bulk regen, homophone sentence fix (S3), Kabyle leftovers in 19 French entries (unresolved, owner not asked) — https://github.com/ehsmeng/TowerOfLLM/pull/21
+- #22 content-generation gotchas + French verb approvals + typography pointer (S1) — https://github.com/ehsmeng/TowerOfLLM/pull/22
+- #23 course/book-pdf: unit tests overwrite cached German model — https://github.com/ehsmeng/TowerOfLLM/pull/23
+- #24 new `course/repos` (not yet linked from coga/context.md; #16 edits that file) — https://github.com/ehsmeng/TowerOfLLM/pull/24
+- Direct-deleted: autofix/fix-or-remove-the-digest-…, clear-the-reviewer-flags-in-french-notes, fill-the-repo-base-context-…, let-build-workflow-…, point-generator-scripts-…, recurring/autoclose-merged, recurring/skill-update, support-user-contributed-example-sentences
+
+Phase 6 proposal PRs (`pr-required`, never auto-merged):
+- #16 French as second course in README, docs/format.md, coga/context.md (S4, D3, D4, D5) — https://github.com/ehsmeng/TowerOfLLM/pull/16
+- #17 homophone docstring + french/homophones.txt header (S3 code part) — https://github.com/ehsmeng/TowerOfLLM/pull/17
+- #18 drop `**/spool.md merge=union` from coga/.gitattributes (X1, unshipped digest-autofix scope) — https://github.com/ehsmeng/TowerOfLLM/pull/18
+- #19 autonomy report steps record on blackboard when no channel (S5). **Owner choice:** close it if you'd rather configure a channel — https://github.com/ehsmeng/TowerOfLLM/pull/19
+
+Gap drafts (`code/with-review`): `document-the-python-environment-the-full-test-suit` (G1), `capture-the-add-a-language-procedure-in-a-new-lang` (G2).
+
+Upstream: 1 follow-up entry appended to `coga/upstream-coga.md` (U1).
+
+Human-needed / review gates:
+- Review and merge PRs #16–#24. After #16 and #24 merge, add `course/repos` (and `french/word-list`) to coga/context.md's focused-context list.
+- PR #21 records that "Kabyle" survives in 19 French entries and grammar.json examples. That needs an owner decision.
+- Slack: no notification channel configured; the summary line was recorded locally only.
