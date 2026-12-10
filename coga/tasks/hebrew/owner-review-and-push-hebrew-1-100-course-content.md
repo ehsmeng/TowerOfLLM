@@ -2,7 +2,9 @@
 title: Owner review and push Hebrew 1-100 course content
 status: draft
 owner: ehsmeng
-workflow: null
+contexts:
+  - hebrew/word-list
+workflow: autonomy/assist-only
 ---
 
 ## Description
@@ -10,6 +12,16 @@ workflow: null
 Follow-up from hebrew/generate-hebrew-content-for-entries-1-100, whose merge closes that ticket without these. The owner reviews the generated entries 1-100 (100 entries, 917 sentences, 73 concepts, translit on all) in ../TowerOfLLM-Hebrew, which holds 32 local commits not yet pushed (HEAD 6301f06 at handoff), then pushes them (git -C ../TowerOfLLM-Hebrew push). Must happen before the book (hebrew/render-the-hebrew-1-100-book-pdf-right-to-left) and audio (hebrew/record-hebrew-audio-for-entries-1-100) tickets start. Points to read: entry 60 (כְּ) glosses after 11 sentences were dropped for using כָּזֶה / כַּיּוֹם; the 20 nakdan disagreements the repair pass rejected (רוֹצֶה/רוֹצָה etc.). Owner decisions to take here: Israeli cast names (names.txt entries also exclude words like שירה from a word-list rebuild; current cast is Western Tatoeba names), and whether to add the next-letter prefix rule (option b: dagesh/guttural after a hidden article) so legal-but-wrong prefix vowels (הָבַּיִת, בָּשָׂר) stop splitting.
 
 ## Context
+
+### How the steps split
+
+- **agent-produces** (agent, read-only on the course repo): write a review brief on the blackboard, covering (1) the entry 60 (כְּ) glosses that remain after 11 sentences were dropped for using כָּזֶה / כַּיּוֹם; (2) the 20 nakdan disagreements the repair pass rejected (רוֹצֶה/רוֹצָה etc.), each with a recommendation; (3) a draft Israeli cast for `hebrew/names.txt` with its word-list side effects (a name such as שירה is also a common word and would be excluded on a rebuild); (4) the prefix rule, option b, with what it fixes (הָבַּיִת, בָּשָׂר) and what it costs. Do not push, and do not edit course content or `names.txt`.
+- **human-owns-and-finishes** (owner): review the entries, decide the cast and prefix rule, then `git -C ../TowerOfLLM-Hebrew push`.
+- **report-to-coga** (agent): confirm the push landed (`git -C ../TowerOfLLM-Hebrew status -sb` shows no "ahead"), record the decisions on the blackboard and in the `hebrew/word-list` context where they are durable, and create follow-up tickets for any implementation work the owner decided on.
+
+### Scope
+
+Implementing the decisions (rewriting `names.txt`, adding the prefix rule, regenerating affected entries) belongs to follow-up tickets, not this one. The book and audio tickets wait on the push.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
