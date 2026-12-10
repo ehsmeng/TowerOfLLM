@@ -261,3 +261,10 @@ to create 50 extra word because the corpus is by then big enough.
 - Not changed: context `german/word-list` still says ja/nein-style
   exemption is "every language"; French overrides it (owner, 2026-12-06).
 
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: New context: French word-list owner decisions (no reorder exemptions, Lexique cross-check only)
