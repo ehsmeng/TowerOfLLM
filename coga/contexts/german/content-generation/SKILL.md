@@ -49,6 +49,20 @@ the automatic reviewer is wrong, and the owner's editorial policy.
 - Known bug (unfixed): log filenames use a seconds timestamp
   (`cache/generate/<lang>-<YYYYmmdd-HHMMSS>-<model>.jsonl`), so two runs
   started in the same second share one log. Don't run two at once.
+- `--push` runs `tools.repo.check_push` before the run, which fetches and
+  rebases onto origin/main. It refuses while the course repo has unstaged
+  changes (for example, deletions left by a regeneration), and the fetch fails
+  on an empty remote. In those cases run without `--push`, then commit and push
+  by hand.
+- A running `tools.generate` keeps the code it started with: a checker fix
+  merged mid-run does not reach later batches. Regenerate the affected
+  entries afterwards (French 125 aujourd'hui, 184 quelqu'un, 2026-12-06).
+  Don't run `tools.repair` while `tools.generate` is writing the same course
+  repo.
+- Environment: the repo `.venv` is the pinned audio venv
+  (`tools/audio-requirements.txt`) and has no `anthropic`. Run
+  `tools.generate`, `tools.repair` and the full test suite from a Python
+  that has the hub `requirements.txt`.
 
 ## Reviewer limits
 
@@ -73,6 +87,9 @@ That German pass used gitignored scripts; the pass is now `tools/repair.py`
 (`grain`, then `flags`, then `audit`; see its docstring), first used for
 French 1–1,000. Grammar examples are never dropped there (a concept keeps its
 examples), and a fix may make a meaning's only regular sentence `ahead`.
+Known gap (French 1–1,000, 2026-12-06): meanings and sentences that `audit`
+adds are not passed through the reviewer themselves, so audit additions are
+unreviewed.
 
 ## Grammar-concept grain (owner, 2026-11-29)
 

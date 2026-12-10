@@ -68,8 +68,9 @@ pronoun and drops the -t-, so `a-t-il` needs `a` and `il`; `est-ce` needs
 
 A plain space before `? ! : ;` and inside `« »`, and the straight apostrophe
 `'`. The generator's `normalize_text` hook enforces this on every generated
-sentence and example, so the model needn't. The PDF (later ticket) should
-render that space as a non-breaking (narrow) space.
+sentence and example, so the model needn't. The book model makes that space
+non-breaking through the `typeset_text` hook; see `course/book-pdf` § French
+typography.
 
 ## Register and cast
 
@@ -139,7 +140,8 @@ French behaviour is in the `VERBS` hook of `french/wordlist.py`.
   forms and every example follow the 1990 spelling, numbers as words,
   obligatory elision, no `l'on`; `normalize_text` fixes typography.
 - A missing person or imperative is allowed only where kaikki marks it `-`
-  (falloir: il/elle/on only). Wiktionary's marginal imperatives (devoir
+  (falloir: il/elle/on only; a tested rule, since falloir is not printed).
+  pouvoir has no imperative in kaikki, so it prints 9 tenses. Wiktionary's marginal imperatives (devoir
   `dois`, vouloir `veuillons`) are kept because kaikki lists them.
 - Ranking: entry forms are also ambiguous when kaikki has another verb or a
   non-verb homograph (`suis` = suivre 2.5%); pronominal entry bases count for
@@ -149,6 +151,14 @@ French behaviour is in the `VERBS` hook of `french/wordlist.py`.
 - kaikki gives compound tenses only as "<tense> of avoir/être + past
   participle" (dual-auxiliary verbs like passer list both); compound cells
   are checked against the auxiliary's table plus the participle.
+- Selection: falloir ranks #21 (6,329 against donner's 6,766), so the
+  20-verb appendix has no impersonal verb. The next five are falloir,
+  laisser, mettre, demander and partir, which matters if the appendix grows.
+- Owner approved (2026-12-06): the passé composé of être is `j'ai été`
+  (avoir auxiliary, as kaikki gives it), with passive examples ("J'ai été
+  surpris…"); the labels "Passé simple (simple past, written)",
+  "Conditionnel présent (conditional)" and "Subjonctif présent (present
+  subjunctive)".
 - Cost (2026-12-06, Opus 5.5 / high): ranking $0.34, 20 verbs with review and
   repair $4.58. 0 kaikki mismatches; 16 reviewer flags, all fixed.
 
