@@ -1,10 +1,10 @@
 ---
 title: Switch to the Israeli cast
-status: draft
+status: active
 owner: ehsmeng
 contexts:
-  - hebrew/word-list
-  - course/repos
+- hebrew/word-list
+- course/repos
 workflow:
   name: code/with-review
   steps:
@@ -26,6 +26,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+agent: claude
 ---
 
 ## Description
