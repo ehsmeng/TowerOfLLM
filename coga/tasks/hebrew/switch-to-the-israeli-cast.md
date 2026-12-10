@@ -276,7 +276,7 @@ files:
   tools/test_checker.py: Cast names behind prefixes pass; old names and places are flagged; cast entries are in names.txt.
   tools/test_generate.py: Hebrew prompt suggests exactly the six people and lists the new cities.
 review:
-  reviewer: claude(self)
+  reviewer: claude
   kind: self
   status: returned
   head: f9f54b3
@@ -337,3 +337,13 @@ Recorded: 2026-12-10T19:09:55+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: reviewer must be a compact identity.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/switch-to-the-israeli-cast`
+Recorded: 2026-12-10T19:09:59+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid status 'returned'.
