@@ -405,3 +405,4 @@
 2026-12-10 19:21 v1 [hebrew/switch-to-the-israeli-cast] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-10 19:21 v1 [hebrew/switch-to-the-israeli-cast] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-10 19:21 v1 [hebrew/switch-to-the-israeli-cast] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-10 19:46 v1 [hebrew/switch-to-the-israeli-cast] [agent:claude] advanced to step 2 (peer-review) → codex — Israeli cast in 1-100 and the hub (branch hebrew-israeli-cast); course repo pushed at 238fc67

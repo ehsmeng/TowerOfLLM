@@ -25,7 +25,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -180,3 +180,96 @@ branch: hebrew-israeli-cast
   prefix.mi override London→Tiberias, Rome→Haifa (מִטְּבֶרְיָה doubles,
   מֵחֵיפָה). prefix.be keeps plain בְּ (בְּחֵיפָה).
 - Prefix vowels recomputed by rule (בִּירוּשָׁלַיִם, וּנְתַנְיָה, מֵעַכּוֹ).
+
+## Handoff (implement, 2026-12-10)
+
+Hub branch `hebrew-israeli-cast` (pushed, one commit 20ea2d0):
+- `hebrew/names.txt`: cast section (6 people, 6 cities). Old persons/places
+  kept (out of the word list), headers say they are out of course text.
+- `hebrew/wordlist.py`: `PEOPLE` / `CITIES` dicts (unpointed -> pointed);
+  `PLACES` = the six pointed cities; `NOT_CAST` = every names.txt person
+  minus PEOPLE (Hebrew-only; shared tools/generate.py untouched, so no
+  German/French prompt-hash check needed). Guard: `check_text` flags any
+  person/place outside the cast once `bind_words` ran ("name outside the
+  cast"), so the checker rejects old names. Prompt examples לְיוֹסִי,
+  (יוֹסִי, רוֹנִית); niqqud_diffs / _is_name docstrings updated.
+- Tests: test_checker Hebrew (cast names behind prefixes, guard), test_generate
+  Hebrew prompt (people == the six, cities in the prompt).
+
+Course repo `../TowerOfLLM-Hebrew` (pushed to origin/main with owner OK, head 238fc67):
+- a723f52 Word list: 5000 forms — rebuilt; the 5,000 forms are identical
+  (checked programmatically), only the notes counts change (candidates
+  50157->50150, excluded 112->119: the new names, rare in the corpus).
+- 238fc67 content: 275 units changed (sentences; grammar concepts as one
+  unit) by a scratch script (not committed: one-off). 1 gender override
+  (7 m1s3 "Is she Ziri?" -> Ronit). One sentence note fixed by hand
+  (22: "What happened in Eilat?"). Entry 60: m2 כָּזֶה / m3 כַּיּוֹם removed;
+  m1 stilted כְּסֵפֶר, זֶה טוֹב מְאוֹד replaced by הַסֵּפֶר הַזֶּה כְּבַיִת לִי.
+  ("This book is like a home to me."). grammar prefix.ke rewritten to
+  match (no כָּזֶה/כַּיּוֹם split; notes spoken "like" is usually כְּמוֹ),
+  example replaced by the same sentence.
+- Prefix rule self-test: the script's prefix-pointing rules reproduce every
+  reviewed old prefixed name in 1-100 (only a geresh case differs, unused).
+  Nakdan on the new name forms: agrees except וּמָאיָה (nakdan וּמֵאיָה),
+  מִירוּשָׁלַיִם (nakdan מִיְּרוּשָׁלַיִם), לִיאַת (aleph unpointed): kept ours.
+
+Verification:
+- checker: 0 problems; schema validate: 0 errors; unit tests 275 OK.
+- No old name left (token scan + English grep incl. notes).
+- Nakdan review over all 1,127 texts: 21 flagged = the 15 accepted + 6 new,
+  all the same nakdan error classes: 24 m1s2 / 24 m1s6 אַתְּ->אֶת(ְּ);
+  33 m1s5 עִם->עַם; 58 m1s6 רוֹצֶה->רוֹצָה (man speaking); 60 m1s1 and
+  grammar prefix.ke ex1 כְּבַיִת->כַּבַּיִת ("like a home" is indefinite).
+  12 m2s1 gained a second word (nakdan אוכֵל, vav unpointed). Not resolved
+  through `repair flags` (that calls the API); reviewed by hand here.
+- Spot read: all changed English lines read through for gender/sense.
+
+Open / next:
+- Context `hebrew/word-list` should record PEOPLE/CITIES + the guard
+  (retro, Coga state; not on the branch).
+
+## PR
+
+```yaml
+title: Switch the Hebrew cast to Israeli names and cities
+author: claude
+author_evidence: Implement session ran Claude Opus 5.5 (claude-opus-5-5), attended by the owner.
+head: 20ea2d050dcf05d8bef3f966e6228e1401ad763c
+base: 07ef929542851e75061dd8b534a19b3cc3eab898
+depth: skim
+rationale: Hebrew-only data/config change plus a small checker guard; content was switched and verified in the course repo.
+implementation: Adds the Israeli cast (PEOPLE, CITIES) to names.txt and hebrew/wordlist.py, derives PLACES and NOT_CAST from it, and makes check_text flag any other person or place so old Tatoeba names cannot return. Prompt examples use the new cast.
+deviations: Old names stay in names.txt (owner decision) so they never enter words.json; the cast is enforced through NOT_CAST plus the check_text guard instead of a shared generate.py hook.
+limitations: Course content (TowerOfLLM-Hebrew 238fc67, a723f52) was switched by a one-off scratch script that is not committed. The 6 new nakdan flags were reviewed by hand, not through repair flags.
+files:
+  hebrew/names.txt: Add the six cast names and six cities; note that old names are out of course text.
+  hebrew/wordlist.py: PEOPLE/CITIES, derived PLACES/NOT_CAST, check_text cast guard, prompt and docstring examples.
+  tools/test_checker.py: Cast names behind prefixes pass; old names and places are flagged; cast entries are in names.txt.
+  tools/test_generate.py: Hebrew prompt suggests exactly the six people and lists the new cities.
+review:
+  reviewer: claude
+  kind: none
+  status: not-run
+  detail: No code review yet; the workflow's later steps review the change.
+checks:
+  - command: python -m unittest discover tools
+    status: passed
+    head: 20ea2d050dcf05d8bef3f966e6228e1401ad763c
+    base: 07ef929542851e75061dd8b534a19b3cc3eab898
+    detail: Ran 275 tests, OK (after rebase onto origin/main).
+  - command: python -m tools.checker hebrew --repo ../TowerOfLLM-Hebrew
+    status: passed
+    head: 20ea2d050dcf05d8bef3f966e6228e1401ad763c
+    base: 07ef929542851e75061dd8b534a19b3cc3eab898
+    detail: 0 problems in entries 1..end (course repo 238fc67).
+  - command: python -m tools.schema validate hebrew --repo ../TowerOfLLM-Hebrew
+    status: passed
+    head: 20ea2d050dcf05d8bef3f966e6228e1401ad763c
+    base: 07ef929542851e75061dd8b534a19b3cc3eab898
+    detail: 0 errors (course repo 238fc67).
+  - command: python -m tools.frequency hebrew --repo ../TowerOfLLM-Hebrew
+    status: passed
+    head: 20ea2d050dcf05d8bef3f966e6228e1401ad763c
+    base: 07ef929542851e75061dd8b534a19b3cc3eab898
+    detail: words.json rebuilt; all 5000 forms identical, only notes counts changed (course commit a723f52).
+```
