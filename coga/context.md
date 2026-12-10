@@ -61,7 +61,7 @@ language-neutral code in `tools/`.
 - Tests: `.venv-tools/bin/python -m unittest discover tools` (fixture
   `docs/example/german`; no course repo needed; 275 tests, all OK). They need
   their own venv built from `requirements.txt`, one-time:
-  `uv venv .venv-tools && uv pip install -p .venv-tools/bin/python -r requirements.txt`.
+  `uv venv -p 3.11 .venv-tools && uv pip install -p .venv-tools/bin/python -r requirements.txt`.
   Don't run them in `.venv`: that is the pinned audio venv
   (`tools/audio-requirements.txt`), which has no `anthropic`, so
   `test_contrib`, `test_generate` and `test_repair` fail to import there. That
