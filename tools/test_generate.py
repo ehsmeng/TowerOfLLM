@@ -335,9 +335,9 @@ class LanguagePrompts(unittest.TestCase):
             self.assertIn("fully pointed (niqqud)", text)
             self.assertNotIn("FRENCH", text)
         self.assertIn("Niqqud: the nakdan points", p.review)
-        self.assertIn("לונדון", p.system)
-        self.assertNotIn("טראמפ", p.people)
-        self.assertIn("מרי", p.people)
+        self.assertIn("יְרוּשָׁלַיִם", p.system)
+        self.assertNotIn("לוֹנְדּוֹן", p.system)
+        self.assertEqual(sorted(p.people), sorted(["יוסי", "דני", "עידו", "רונית", "מאיה", "ליאת"]))
 
     def test_unknown_prompt_key_is_an_error(self):
         from unittest import mock
