@@ -442,7 +442,9 @@ def load_homophones(path: Path) -> dict[str, set[str]]:
     """<lang>/homophones.txt in the hub: one group of same-sounding words per line (#
     comments). Returns norm() token -> every word it shares a group with. Whisper cannot
     tell these apart on a bare headword ("il" / "ils"), so there a heard homophone counts
-    as the headword; sentence lines stay exact. No file: no homophones."""
+    as the headword. On a target-language sentence line each heard word may likewise be a
+    homophone of the word in its place (same_sounding, owner 2026-12-07). No file: no
+    homophones."""
     out: dict[str, set[str]] = {}
     if path.exists():
         for raw in path.read_text(encoding="utf-8").splitlines():
