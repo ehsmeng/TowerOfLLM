@@ -211,3 +211,13 @@ checks:
     base: 820acb26b87ef52e29d6f210c08ca54f00f7a577
     detail: Implement step. עַד תּוֹם flags תּוֹם, הוּא דָּן flags דָּן, and a mispointed לְיוֹסֵי passes. The code is unchanged since.
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/record-the-israeli-cast-in-the-hebrew-word-list-co`
+Recorded: 2026-12-10T19:23:13+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
