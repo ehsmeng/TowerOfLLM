@@ -257,5 +257,58 @@ class French(unittest.TestCase):
         self.assertEqual(len(check_language(tmp / "french", 8, 8, tmp)), 2)  # ce est, le homme
 
 
+class Hebrew(unittest.TestCase):
+    """Pointed text: prefixes split against the word list (bind_words), niqqud
+    normalized for matching (hebrew/wordlist.py)."""
+    FORMS = ["אֲנִי", "הַ", "בְּ", "וְ", "לְ", "שֶׁ", "בַּיִת", "לִי", "שֶׁלִּי", "כׇּל", "הַיּוֹם", "הוּא"]
+
+    def setUp(self):
+        self.he = load_language_module(REPO / "hebrew")
+        words = [WordListItem(order=i, form=f, frequency_rank=i, count=1)
+                 for i, f in enumerate(self.FORMS, 1)]
+        self.v = Vocabulary.for_language(WordList(1, "he", "t", words), self.he)
+
+    def toks(self, text):
+        return [t.text for t in tokenize(text, self.he)]
+
+    def test_prefixes_split_against_the_word_list(self):
+        self.assertEqual(self.toks("וּבַבַּיִת"), ["וְ", "בְּ", "בַּיִת"])   # hidden article: no הַ
+        self.assertEqual(self.toks("הַבַּיִת שֶׁהוּא"), ["הַ", "בַּיִת", "שֶׁ", "הוּא"])
+        self.assertEqual(bad(self.v, "וּבַבַּיִת", 7, self.he), [])
+        self.assertEqual(bad(self.v, "וּבַבַּיִת", 6, self.he), ["בַּיִת"])
+
+    def test_whole_form_wins(self):
+        self.assertEqual(self.toks("שֶׁלִּי"), ["שֶׁלִּי"])       # "my", not שֶׁ + לִי
+        self.assertEqual(self.toks("וְהַיּוֹם"), ["וְ", "הַיּוֹם"])
+        self.assertEqual(bad(self.v, "שֶׁלִּי", 8, self.he), ["שֶׁלִּי"])
+
+    def test_niqqud_normalized_for_matching(self):
+        self.assertEqual(self.toks("כָּל"), ["כׇּל"])              # qamats = qamats qatan
+        self.assertEqual(self.toks("אֲנִ֑י"), ["אֲנִי"])            # cantillation ignored
+        self.assertEqual(bad(self.v, "אַנִי", 12, self.he), ["אַנִי"])       # a wrong vowel is another word
+
+    def test_names_in_any_pointing_also_behind_a_prefix(self):
+        self.assertEqual(bad(self.v, "לְתוֹם", 5, self.he), [])
+        self.assertEqual(self.toks("לְתוֹם"), ["לְ", "תום"])
+
+    def test_unpointed_and_latin_flagged(self):
+        self.assertEqual(bad(self.v, "אני Tom", 12, self.he), ["Tom", "אני", "אני"])
+        reasons = [x.reason for x in self.v.check("אני", 12, "t", self.he)]
+        self.assertIn("no niqqud (point every word, names too)", reasons)
+
+    def test_corpus_build_unchanged_without_bind(self):
+        he = load_language_module(REPO / "hebrew")              # fresh module, nothing bound
+        self.assertEqual(he.split_clitics("וּבַבַּיִת"), ["וּבַבַּיִת"])
+        self.assertEqual(he.modernize("כָּל"), "כָּל")
+
+    def test_normalize_text(self):
+        self.assertEqual(self.he.normalize_text(" זֶה\u200f  טוֹב֑ ׳ "), "זֶה טוֹב '")
+
+    def test_niqqud_diffs(self):
+        d = self.he.niqqud_diffs("הוּא בְּבַיִת.", "הוּא בַּ\ue001בַּיִת.")
+        self.assertEqual(d, [("בְּבַיִת", "בַּבַּיִת")])
+        self.assertEqual(self.he.niqqud_diffs("כָּל הַיּוֹם", "כׇּל הַ\ue001יּוֹם"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

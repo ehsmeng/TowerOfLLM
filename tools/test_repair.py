@@ -120,6 +120,17 @@ class Flags(unittest.TestCase):
         self.assertIn("repaired by m", s51.notes)
         self.assertEqual(self.concepts["v.sein"].examples[0].review, "hmm")  # kept
 
+    def test_fixes_go_through_the_language_check(self):
+        class Lang:  # stand-in for hebrew/wordlist.py's nakdan check
+            @staticmethod
+            def review_texts(texts):
+                return [["Niqqud: x."] if "nicht" in t else [] for t in texts]
+        good, _ = self.check(dec("S5.1.0", "fix", "Er ist nicht da."), dec("S4.0.0", "reject"))
+        report = apply_decisions(good, self.items, self.entries, self.concepts, VOCAB, Lang, "m")
+        self.assertEqual(self.entries[5].meanings[1].sentences[0].review, "Niqqud: x.")
+        self.assertIsNone(self.entries[4].meanings[0].sentences[0].review)   # not rewritten
+        self.assertEqual(len(report["re-flagged"]), 1)
+
     def test_fixed_ahead_without_later_words_becomes_regular(self):
         good, _ = self.check(dec("S5.1.0", "fix", "Ich bin, er ist."))  # all known by 5
         self.assertIn("S5.1.0", good)

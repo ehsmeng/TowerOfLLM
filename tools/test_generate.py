@@ -327,6 +327,17 @@ class LanguagePrompts(unittest.TestCase):
         self.assertNotIn("Trump", p.people)
         self.assertIn("Marie", p.people)
 
+    def test_hebrew_wording(self):
+        p = self.render("hebrew")
+        for text in (p.system, p.ahead):
+            self.assertIn("HEBREW RULES", text)
+            self.assertIn("fully pointed (niqqud)", text)
+            self.assertNotIn("FRENCH", text)
+        self.assertIn("Niqqud: the nakdan points", p.review)
+        self.assertIn("לונדון", p.system)
+        self.assertNotIn("טראמפ", p.people)
+        self.assertIn("מרי", p.people)
+
     def test_unknown_prompt_key_is_an_error(self):
         from unittest import mock
         import tools.generate as g
@@ -356,6 +367,72 @@ class Normalize(unittest.TestCase):
         from tools.generate import normalize
         normalize(b, object())
         self.assertEqual(b.entries[0].meanings[0].sentences[0].text, "Ich? Ja!")
+
+
+class LangReview(unittest.TestCase):
+    """lang_review: the optional review_texts hook writes printed review comments."""
+    def test_comments_appended(self):
+        from tools.generate import lang_review
+        from tools.schema import Example, Sentence
+
+        class Lang:
+            @staticmethod
+            def review_texts(texts):
+                return [["Niqqud: b."] if t == "b" else [] for t in texts]
+        a, b, c = Sentence(text="a", en="x"), Sentence(text="b", en="x", review="Odd."), Example(text="b", en="x")
+        self.assertEqual(lang_review([a, b, c], Lang), 2)
+        self.assertEqual((a.review, b.review, c.review), (None, "Odd. Niqqud: b.", "Niqqud: b."))
+
+    def test_no_hook(self):
+        from tools.generate import lang_review
+        from tools.schema import Sentence
+        self.assertEqual(lang_review([Sentence(text="a", en="x")], object()), 0)
+
+
+class Translit(unittest.TestCase):
+    """fill_translit: one extra call, only for a language with a TRANSLIT prompt."""
+    class Gen:
+        def __init__(self, *answers):
+            self.answers, self.prompts = list(answers), []
+
+        def call(self, system, user, schema, label):
+            self.prompts.append(user)
+            return schema.model_validate(self.answers.pop(0))
+
+    def entries(self):
+        from tools.schema import Entry, Meaning
+        return [Entry(schema_version=1, language="he", order=n, form=f, base=f, translation="x",
+                      meanings=[Meaning(gloss="x", base=f, pos="PRON")])
+                for n, f in ((1, "אֲנִי"), (2, "זֶה"))]
+
+    def test_fill_and_retry(self):
+        from tools.generate import fill_translit
+        from tools.frequency import load_language_module
+        from pathlib import Path
+        he = load_language_module(Path(__file__).resolve().parent.parent / "hebrew")
+        es = self.entries()
+        gen = self.Gen({"items": [{"order": 1, "translit": "ani"}, {"order": 2, "translit": "ze"}]},
+                       {"items": [{"order": 1, "translit": "aní"}, {"order": 2, "translit": "ze"}]})
+        self.assertEqual(fill_translit(gen, es, he, 3, "t"), [])
+        self.assertEqual([e.translit for e in es], ["aní", "ze"])
+        self.assertIn("mark the stressed syllable", gen.prompts[1])
+
+    def test_left_out_after_retries(self):
+        from tools.generate import fill_translit
+        es = self.entries()
+        lang = type("L", (), {"TRANSLIT": "x"})
+        gen = self.Gen({"items": [{"order": 1, "translit": "ani"}]},
+                       {"items": [{"order": 1, "translit": "ani"}]})
+        missing = fill_translit(gen, es, lang, 1, "t")
+        self.assertEqual(es[0].translit, "ani")
+        self.assertIsNone(es[1].translit)
+        self.assertEqual(len(missing), 1)
+
+    def test_no_hook_no_call(self):
+        from tools.generate import fill_translit
+        gen = self.Gen()
+        self.assertEqual(fill_translit(gen, self.entries(), object(), 3, "t"), [])
+        self.assertEqual(gen.prompts, [])
 
 
 if __name__ == "__main__":

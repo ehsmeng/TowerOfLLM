@@ -108,6 +108,8 @@ class Entry:
     language: str                              # ISO 639-1 code, e.g. "de"
     order: int                                 # 1-based learning position (drives filenames)
     form: str                                  # the word form exactly as taught (NFC)
+    # romanization of the form, for scripts a learner can't read yet (Hebrew); headword only
+    translit: str | None = field(default=None, kw_only=True)
     base: str                                  # primary lemma (= meanings[0].base usually)
     translation: str                           # headline English translation
     meanings: list[Meaning]
@@ -396,6 +398,8 @@ def validate_entry(e: Entry, where: str) -> list[str]:
         errs.append(f"{where}: order must be >= 1")
     if not e.form or e.form != e.form.strip() or not _nfc(e.form):
         errs.append(f"{where}: form must be non-empty, trimmed, NFC")
+    if e.translit is not None and (not e.translit.strip() or e.translit != e.translit.strip()):
+        errs.append(f"{where}: translit must be non-empty and trimmed (omit it if none)")
     if not e.meanings:
         errs.append(f"{where}: at least one meaning required")
     for i, m in enumerate(e.meanings):

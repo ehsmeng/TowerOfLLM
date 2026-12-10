@@ -63,6 +63,12 @@ and writes the course repo given as ``--repo``; never run one while
     flag that only objects to that is rejected. A re-run skips items without
     a flag.
 
+Language check: whatever a pass rewrites or adds (a ``flags`` fix, an
+``audit`` addition, a ``notes`` or ``grain`` example) goes through the
+language's optional ``review_texts`` hook, as in ``tools.generate`` (Hebrew:
+the nakdan's pointing). Its comments land in ``review`` again and the report
+lists them under ``re-flagged``; run ``flags`` again until none are left.
+
 Usage (the hub's language input dir, then the course repo):
     python -m tools.repair grain french --repo ../TowerOfLLM-French --from 101 --to 1000
     python -m tools.repair grain french --repo ../TowerOfLLM-French --apply cache/repair/<file>.json
@@ -95,7 +101,7 @@ from tools.frequency import load_language_module
 from tools.generate import (DEFAULT_MODEL, POS, PRICES, PROMPT_DEFAULTS, REPO, GenExample,
                             Generator,
                             _entry_dict, batch_people, existing_entries, known_block,
-                            load_grammar, prompts_for, uses_form, vocab_block)
+                            lang_review, load_grammar, prompts_for, uses_form, vocab_block)
 from tools.repo import add_repo_args, check_push, commit, require_repo
 from tools.repo import push as push_repo
 from tools.schema import (GRAMMAR_ID_RE, MAX_AHEAD_PER_MEANING, MAX_GRAMMAR_EXAMPLES,
@@ -475,6 +481,7 @@ def apply_decisions(decisions: dict[str, FlagDecision], items: list[Item],
     """Apply in place. Returns a report: action -> list of descriptions."""
     report: dict[str, list[str]] = {"fix": [], "drop": [], "reject": [], "keep": []}
     drops: dict[tuple[int, int], set[int]] = {}
+    fixed = []
     for it in items:
         d = decisions.get(it.ref) or FlagDecision(ref=it.ref, action="keep",
                                                   reason="no passing decision")
@@ -489,6 +496,7 @@ def apply_decisions(decisions: dict[str, FlagDecision], items: list[Item],
             desc += f" => {d.text!r} / {d.en!r}"
             target.text, target.en, target.review = d.text, d.en, None
             target.notes = _note(target.notes, stamp(model, "repaired"))
+            fixed.append(target)
             if not it.is_example:
                 target.ahead = bool(vocab.later(d.text, it.order, lang))
         elif d.action == "reject":
@@ -499,6 +507,10 @@ def apply_decisions(decisions: dict[str, FlagDecision], items: list[Item],
     for (n, mi), sis in drops.items():
         m = entries[n].meanings[mi]
         m.sentences = [s for j, s in enumerate(m.sentences) if j not in sis]
+    n = lang_review(fixed, lang)
+    if n:
+        report.setdefault("re-flagged", []).append(f"{n} fix(es) flagged again by the language "
+                                                   "check; run flags again")
     return report
 
 
@@ -691,9 +703,11 @@ def check_note_decisions(ans: NoteAnswer, items: list[NoteItem], entries: dict[i
 
 def apply_note_decisions(decisions: dict[str, NoteDecision], items: list[NoteItem],
                          entries: dict[int, Entry], concepts: dict[str, GrammarConcept],
-                         model: str) -> dict[str, list[str]]:
-    """Apply in place. Returns a report: action -> list of descriptions."""
+                         model: str, lang=None) -> dict[str, list[str]]:
+    """Apply in place. Returns a report: action -> list of descriptions.
+    Rewritten examples go through the language's ``review_texts`` check."""
     report: dict[str, list[str]] = {"fix": [], "reject": [], "keep": []}
+    rewritten = []
     for it in items:
         d = decisions.get(it.ref) or NoteDecision(ref=it.ref, action="keep",
                                                   reason="no passing decision")
@@ -715,6 +729,7 @@ def apply_note_decisions(decisions: dict[str, NoteDecision], items: list[NoteIte
                                            f"{g.text!r} / {g.en!r}")
                             x.text, x.en, x.review = g.text, g.en, None
                             x.notes = _note(x.notes, stamp(model, "repaired"))
+                            rewritten.append(x)
                     continue
                 old = getattr(target, f)
                 changes.append(f"{f}: {old!r} → {new!r}")
@@ -727,6 +742,10 @@ def apply_note_decisions(decisions: dict[str, NoteDecision], items: list[NoteIte
         elif d.action == "reject":
             target.notes = strip_flags(target.notes)
         report[d.action].append(desc)
+    n = lang_review(rewritten, lang)
+    if n:
+        report.setdefault("re-flagged", []).append(f"{n} example(s) flagged by the language "
+                                                   "check; run flags")
     return report
 
 
@@ -901,9 +920,10 @@ def check_grain(ans: GrainAnswer, concepts: list[GrammarConcept], all_ids: set[s
     return GrainAnswer(merges=merges, deletes=deletes), probs
 
 
-def apply_grain(ans: GrainAnswer, grammar: Grammar, entries: dict[int, Entry], model: str
-                ) -> set[int]:
-    """Apply merges/deletes in place; return the orders of entries changed."""
+def apply_grain(ans: GrainAnswer, grammar: Grammar, entries: dict[int, Entry], model: str,
+                lang=None) -> set[int]:
+    """Apply merges/deletes in place; return the orders of entries changed.
+    Merged examples go through the language's ``review_texts`` check."""
     by_id = {c.id: c for c in grammar.concepts}
     ren: dict[str, str | None] = {}
     note = stamp(model, "grain cleanup")
@@ -919,6 +939,7 @@ def apply_grain(ans: GrainAnswer, grammar: Grammar, entries: dict[int, Entry], m
                                 examples=[Example(text=x.text, en=x.en) for x in mg.examples],
                                 notes=f"merged from {', '.join(mg.ids)}; {note}")
         grammar.concepts[grammar.concepts.index(olds[0])] = merged
+        lang_review(merged.examples, lang)
         for c in olds[1:]:
             grammar.concepts.remove(c)
         for i in mg.ids:
@@ -1072,7 +1093,7 @@ def run_notes(x: Ctx, lo: int, hi: int, batch: int) -> None:
                                            word_bases)
             good.update(g2)
         x.gen.log(label=f"{label} failed", failed=bad)
-        report = apply_note_decisions(good, items, entries, concepts, x.gen.model)
+        report = apply_note_decisions(good, items, entries, concepts, x.gen.model, x.lang)
         x.add(report)
         print(f"  {label}: " + ", ".join(f"{k} {len(v)}" for k, v in report.items())
               + f"; running cost ${x.gen.usage.cost(x.gen.model):.2f}", file=sys.stderr)
@@ -1110,6 +1131,10 @@ def run_audit(x: Ctx, lo: int, hi: int, batch: int) -> None:
         if probs:
             x.add({"audit dropped": [f"{label}: {p}" for p in probs]})
         report = apply_additions(ok, entries, x.gen.model)
+        n_flag = lang_review([s for _, sents in ok for s in sents], x.lang)
+        if n_flag:
+            x.add({"re-flagged": [f"{label}: {n_flag} addition(s) flagged by the language "
+                                  "check; run flags"]})
         for n in targets:
             entries[n].notes = _note(entries[n].notes, stamp(x.gen.model, AUDITED))
         x.add({"audit added": report})
@@ -1165,7 +1190,7 @@ def apply_grain_file(x: Ctx, path: Path) -> None:
     ans, probs = check_grain(ans, grammar.concepts, all_ids, x.vocab, x.lang)
     if probs:
         sys.exit("grain proposal no longer applies:\n  " + "\n  ".join(probs))
-    changed = apply_grain(ans, grammar, entries, x.gen.model)
+    changed = apply_grain(ans, grammar, entries, x.gen.model, x.lang)
     print(f"grain: {len(ans.merges)} merge(s), {len(ans.deletes)} delete(s); "
           f"{len(changed)} entr(y/ies) updated", file=sys.stderr)
     x.save(entries, files, sorted(changed), grammar,

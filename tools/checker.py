@@ -34,6 +34,11 @@ here is the same thing that was counted there):
 - Shared placeholders: a token in the language's ``SHARED`` map (French
   ``l'`` -> ``le``/``la``) is known from the earliest order of its targets, and
   ``later`` reports that target form.
+- Word-list-aware splitting: a language hook ``bind_words(forms)`` is called
+  by ``Vocabulary.for_language`` with every word-list form before any check.
+  Hebrew uses it to split prefix clitics off pointed text (וּבַבַּיִת ->
+  וְ + בְּ + בַּיִת) and to match tokens under its niqqud normalization
+  (``hebrew/wordlist.py``).
 - Extra rules: an optional language hook ``check_text(text)`` returns
   ``(token, reason)`` pairs for problems the token rules can't see (French:
   a missing elision such as ``je ai``).
@@ -142,7 +147,12 @@ class Vocabulary:
 
     @classmethod
     def for_language(cls, words: WordList, lang: ModuleType | None) -> "Vocabulary":
-        """The vocabulary with the language module's names and SHARED placeholders."""
+        """The vocabulary with the language module's names and SHARED placeholders.
+        A module with a ``bind_words(forms)`` hook gets the word-list forms first
+        (Hebrew: prefixes are split against them)."""
+        bind = getattr(lang, "bind_words", None) if lang else None
+        if bind:
+            bind([w.form for w in words.words])
         return cls(words, _names(lang), getattr(lang, "SHARED", None) if lang else None)
 
     def _order(self, text: str) -> int | None:
