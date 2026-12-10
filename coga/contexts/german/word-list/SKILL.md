@@ -49,7 +49,8 @@ do not explain.
 - The opening order (first 56 positions in `order.txt`) was chosen so early
   sentences work ("Ich bin hier.", "Das ist ein …"); after that, frequency
   order. Pinning more than 56 was judged to add little. `ja`/`nein` are
-  `reorder_exempt` in every language (owner rule).
+  `reorder_exempt` for German. Exemptions are decided per language: French
+  has none (see `french/word-list`).
 
 ## Known gaps
 
@@ -65,7 +66,7 @@ do not explain.
 ## Porting to another language
 
 Mirror `<lang>/wordlist.py` (spelling, clitics, exclusions), `<lang>/names.txt`
-and `<lang>/order.txt`, and set `reorder_exempt` to that language's yes/no
-words. Keep the rule that genitive-s auto-exclusion applies only to
+and `<lang>/order.txt`, and ask the owner which forms, if any, are
+`reorder_exempt` (German: ja/nein; French: none). Keep the rule that genitive-s auto-exclusion applies only to
 capitalized excluded forms (otherwise excluding `de` would also drop `des`),
 or its equivalent for the new language.
