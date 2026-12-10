@@ -22,7 +22,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -149,28 +149,56 @@ Changed on `docs-test-venv` (one commit, 8cf134f):
 Verified by following the documented commands verbatim: built .venv-tools
 locally, 275 tests OK. Audio .venv untouched. No adjacent bugs found.
 
+## Peer review
+
+- Form: `/code-review` skill (default effort, not ultra), run by
+  claude-opus-5-5 in an attended session. Same model family as the
+  implementer, so not independent of the author.
+- **Returned** 2026-12-10, covering head b6494d7 (the implement commit rebased
+  onto 7bde724) against base main 7bde724.
+- Findings (3 important, all applied in 01a3638):
+  1. course/audio context told agents to run tests with system `python3`.
+     It now names `.venv-tools/bin/python`.
+  2. german/content-generation Environment bullet was vague. It now names
+     `.venv-tools` and the setup one-liner.
+  3. `uv venv .venv-tools` didn't pin Python. tomllib (tools/schema.py,
+     contrib.py) needs 3.11+, so the recipe now uses `-p 3.11` like the audio venv.
+- Skipped as a nit: the course/book-pdf line 78 mention of
+  `python -m unittest discover tools` describes a side effect, not an env.
+- The fixes in 01a3638 were not re-reviewed: 3 one-line docs edits, verified
+  by building a fresh venv with the exact recipe (275 OK).
+- No terminal/UI surface; docs only.
+
 ## PR
 
 ```yaml
 title: Document the venv the test suite needs
-author: claude-opus-5-5 (Claude Code, attended session)
-head: 8cf134f0ed31db2f59faa7f9972908f229097a2b
-base: de3cc436376dd5264fb4d748fe45c66851efebf3
+author: claude-opus-5-5 (Claude Code, attended implement session; peer-review fixes by claude-opus-5-5)
+head: 01a36386ab9bd4dbbc8b4ae64ac714b64f75e595
+base: 7bde7247fef605b126aec2cd2ef1cb09910cb1e2
 review_depth: light
-review_depth_rationale: docs and .gitignore only; no code paths change
+review_depth_rationale: >-
+  Docs, agent contexts and .gitignore only; no code paths change. The review
+  receipt covers b6494d7; the final head adds only the review-finding doc fixes.
 implementation: >-
-  Documented a dedicated .venv-tools from requirements.txt for tests instead
-  of making the pinned audio venv a superset (owner agreed; audio pins are
-  fragile). No script/make target.
+  Documented a dedicated .venv-tools (Python 3.11, from requirements.txt) for
+  tests instead of making the pinned audio venv a superset (owner agreed;
+  audio pins are fragile). No script/make target. Contexts that named a test
+  env now point at .venv-tools.
 limitations: uv is assumed (already used for the audio venv recipe).
 files:
-  coga/context.md: Tests bullet gains env setup and the .venv explanation
+  coga/context.md: Tests bullet gains env setup (-p 3.11) and the .venv explanation
   docs/format.md: test_*.py layout line names the right venv
   .gitignore: ignore the new .venv-tools directory
+  coga/contexts/course/audio/SKILL.md: test command moves from system python3 to .venv-tools
+  coga/contexts/german/content-generation/SKILL.md: Environment bullet names .venv-tools and its setup
 checks:
+  - command: uv venv -p 3.11 <fresh> && uv pip install -p <fresh>/bin/python -r requirements.txt && <fresh>/bin/python -m unittest discover tools
+    result: OK, 275 tests, on final head 01a3638 (fresh venv in scratchpad)
   - command: .venv-tools/bin/python -m unittest discover tools
-    result: OK, 275 tests (working tree identical to committed head 8cf134f)
-  - command: .venv/bin/python -m unittest discover tools
-    result: 207 run, 3 import errors (anthropic) — the documented failure mode, before change
-review: not run; code review belongs to later workflow steps
+    result: OK, 275 tests on b6494d7
+review: >-
+  /code-review (default effort) by claude-opus-5-5, self-review (not
+  independent), returned; covered b6494d7 vs 7bde724; 3 important findings,
+  all fixed in 01a3638 (fixes not re-reviewed).
 ```
