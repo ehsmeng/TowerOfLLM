@@ -1,10 +1,23 @@
 ---
 title: Owner review and push Hebrew 1-100 course content
-status: draft
+status: active
 owner: ehsmeng
 contexts:
-  - hebrew/word-list
-workflow: autonomy/assist-only
+- hebrew/word-list
+workflow:
+  name: autonomy/assist-only
+  steps:
+  - name: agent-produces
+    skills: []
+    assignee: agent
+  - name: human-owns-and-finishes
+    skills: []
+    assignee: owner
+  - name: report-to-coga
+    skills: []
+    assignee: agent
+step: 1 (agent-produces)
+agent: claude
 ---
 
 ## Description
