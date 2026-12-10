@@ -9,24 +9,26 @@ ticket.
 
 TowerOfLLM uses an LLM to build vocabulary courses for English speakers: a
 frequency-ordered "n+1" book with example sentences and grammar notes, plus one
-audio file per word entry. The first course is German. Later languages (e.g.
-French) mirror the same layout and reuse the language-neutral code in
-`tools/`.
+audio file per word entry. There are two courses so far, German (the first)
+and French. Every language mirrors the same layout and reuses the
+language-neutral code in `tools/`.
 
 - Two kinds of repo. This hub (TowerOfLLM) holds `tools/`, `coga/`, and each
   language's inputs in `<lang>/` (`language.toml`, `order.txt`,
-  `wordlist.py`, `names.txt`). Each course's outputs (`json/`, `audio/`, book
-  PDFs) live at the root of its own repo, `TowerOfLLM-<Language>` (German:
-  github.com/ehsmeng/TowerOfLLM-German, checked out next to the hub as
-  `../TowerOfLLM-German`). The hub no longer tracks outputs; its history
+  `wordlist.py`, `names.txt`, plus per-language extras such as French's
+  `spelling.txt` and `homophones.txt`). Each course's outputs (`json/`,
+  `audio/`, book PDFs) live at the root of its own repo,
+  `TowerOfLLM-<Language>` (github.com/ehsmeng/TowerOfLLM-German and
+  github.com/ehsmeng/TowerOfLLM-French, checked out next to the hub as
+  `../TowerOfLLM-German` and `../TowerOfLLM-French`). The hub no longer tracks outputs; its history
   still has the old copies.
 - Every tool takes the hub input directory plus `--repo <course checkout>`
   (required), e.g. `python -m tools.checker german --repo ../TowerOfLLM-German`.
   Writers commit their outputs in the course repo and push with `--push`.
 - Licenses: code MIT (`LICENSE`); course content (JSON, audio, PDFs in the
   course repos, and the language inputs) CC BY 4.0.
-- Word frequencies come from Tatoeba German sentences (tatoeba.org,
-  CC BY 2.0 FR). Only word counts are used; every course sentence is newly
+- Word frequencies come from Tatoeba sentences in the target language
+  (tatoeba.org, CC BY 2.0 FR; `source` in each `language.toml`). Only word counts are used; every course sentence is newly
   written.
 
 ## Course scope and core rules
@@ -35,11 +37,12 @@ French) mirror the same layout and reuse the language-neutral code in
   entries).
 - `json/words.json` (course repo) keeps `word_count` (5,000) ranked forms so
   the course can grow without rebuilding the list. Book 1 covers forms
-  1–1,000 (`[[books]]` in `german/language.toml`, PDF
+  1–1,000 (`[[books]]` in `<lang>/language.toml`, e.g. PDF
   `first 1000 german words.pdf` in the course repo); a second book may follow.
 - Learning order is frequency order, with each form moved at most
-  `max_reorder` (50) positions; `reorder_exempt` (`ja`, `nein`) may move
-  earlier without limit. Reorders live in `german/order.txt`. The learning
+  `max_reorder` (50) positions; forms in `reorder_exempt` may move earlier
+  without limit (German: `ja`, `nein`; French: none). Reorders live in
+  `<lang>/order.txt`. The learning
   order must be final before content and audio exist, because it drives the
   entry and audio filenames (`00001 ich.json`, `00001 ich.mp3`).
 - Known-words rule: a sentence in entry N uses only forms 1..N, except
@@ -51,12 +54,13 @@ French) mirror the same layout and reuse the language-neutral code in
   the source of truth for field names.
 - Tool usage is in each module's docstring: `tools.frequency`,
   `tools.generate`, `tools.repair` (review pass), `tools.verbs`,
-  `tools.schema` (`validate`), `tools.checker`, `tools.pdf`, `tools/audio.py`.
+  `tools.schema` (`validate`), `tools.checker`, `tools.contrib`
+  (reader-contributed sentences), `tools.pdf`, `tools/audio.py`.
 - Tests: `python -m unittest discover tools` (fixture `docs/example/german`;
   no course repo needed).
 - Focused contexts to attach under a ticket's `contexts:` when relevant:
-  `german/word-list`, `german/content-generation`, `course/book-pdf`,
-  `course/audio`.
+  `german/word-list`, `german/content-generation`,
+  `french/content-generation`, `course/book-pdf`, `course/audio`.
 
 ## Defaults for agents
 

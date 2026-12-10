@@ -14,7 +14,7 @@ python -m tools.schema jsonschema [entry|words|grammar|verbs]   # JSON Schema ex
 
 A language lives in two repos. Its **inputs** are in this hub, under
 `<lang>/`. Its **outputs** are at the root of its own course repo
-(`TowerOfLLM-German`, later `TowerOfLLM-French` …). Every tool takes the input
+(`TowerOfLLM-German`, `TowerOfLLM-French`, …). Every tool takes the input
 directory as its first argument and the course repo checkout as `--repo`:
 
 ```
@@ -33,11 +33,13 @@ tools/                         shared Python (language-neutral)
   frequency.py                 corpus download + count + rank -> <repo>/json/words.json
   pdf.py, book.typ             book model + Typst template -> <repo>/<book file>.pdf
   generate.py                  entry content generation (Anthropic API) -> <repo>/json/
+  repair.py                    review/repair pass over generated content (flags, audit, grain, notes)
   checker.py                   known-words rule checker
   contrib.py                   reader-contributed sentences: add, review, release, THANKS.md
   verbs.py                     verb appendix generation -> <repo>/json/verbs.json
   audio.py                     audio generation (Chatterbox TTS) -> <repo>/audio/
   ref_<code>.wav               target-language reference voice for audio.py
+  en_spelling.txt              British -> American spelling map for audio.py English-line checks
   audio-requirements.txt       pinned venv requirements for audio.py
   test_*.py                    unit tests (python -m unittest discover tools)
 fonts/                         vendored OFL fonts for the PDF (EB Garamond, Source Sans 3)
@@ -90,8 +92,9 @@ and `bin` are moved to the front so that "Ich bin." is possible at order 2.
 Each word also records its `frequency_rank` (its position in the source
 frequency list). `language.toml` `max_reorder` (50 for German) limits how far
 a word may move: `|order − frequency_rank| ≤ max_reorder`. The exception is
-the words for "yes" and "no" (in any language), listed in `language.toml`
-`reorder_exempt`: they may move earlier without limit.
+the forms listed in `language.toml` `reorder_exempt`, which may move earlier
+without limit. Each language decides its own list: German exempts `ja` and
+`nein`; French exempts none (`reorder_exempt = []`).
 
 The reorders live in `<lang>/order.txt`, a short, reviewable list of forms in
 learning order (with `@N` to jump to position N), applied by
@@ -119,8 +122,10 @@ The `form` field holds a word form exactly as it is taught. Following the
 frequency-list ticket, sentence-initial capitals are folded to lowercase. A
 capitalized form stays capitalized only when it is really a noun, so `Essen`
 and `essen` can be two different words. The schema stores whatever form it is
-given; the frequency-list ticket owns the folding rule. All spelling and
-grammar is modern standard German (reformed spelling, 1996/2006).
+given; the frequency-list ticket owns the folding rule. Spelling and grammar
+follow each language's modern standard: German uses the reformed spelling
+(1996/2006), French the 1990 rectified spelling (`french/spelling.txt`,
+enforced by `STRICT_SPELLING` in `french/wordlist.py`).
 
 Every inflected form is its own entry (`bin`, `ist`, `war`).
 
@@ -213,7 +218,7 @@ validator checks that:
 The validator does **not** check *semantic* first use, such as whether
 `Präteritum` really appeared earlier without a note. It also skips the
 known-words rule, both for entry sentences and for grammar examples. These
-belong to the sentence checker (`write-sentence-checker`).
+belong to the sentence checker (`tools/checker.py`).
 
 ## Verbs (`json/verbs.json`)
 
