@@ -200,12 +200,12 @@ files:
   tools/test_checker.py: Test the checker's TOKEN_RE hook with Hebrew.
   tools/test_frequency.py: Tests for the new hooks and the Hebrew post-processing, including the review fixes.
 review:
-  reviewer: claude (Claude Opus 5.5, /code-review default effort)
+  reviewer: claude
   kind: self
   status: returned
   head: 47d4b5e
   base: 7d481a73da5a08b59b628c6e6be0a0bf0a36433d
-  detail: Self-review (same model family as the implementer, not independent). 8 findings; 6 fixed in d173a05, 1 false positive, 1 recorded as known gap. Final head d173a05 not re-reviewed by a tool.
+  detail: Claude Opus 5.5, /code-review default effort. Self-review (same model family as the implementer, not independent). 8 findings; 6 fixed in d173a05, 1 false positive, 1 recorded as known gap. Final head d173a05 not re-reviewed by a tool.
 checks:
   - command: python -m unittest discover tools
     status: passed
@@ -251,3 +251,13 @@ Recorded: 2026-12-10T12:44:37+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: reviewer must be a compact identity.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/build-the-hebrew-word-list-with-niqqud`
+Recorded: 2026-12-10T12:44:43+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid status 'returned'.
