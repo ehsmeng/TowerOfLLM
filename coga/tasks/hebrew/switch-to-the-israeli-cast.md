@@ -160,3 +160,23 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: hebrew-israeli-cast
+
+## Plan (owner-confirmed 2026-12-10)
+
+- Fixed old→new map, gender for gender, balanced by frequency:
+  Dan/Sami/Bob→דָּנִי Dani; Mike/Tom/Bill/Yani/Fadil/Jack→יוֹסִי Yossi;
+  John/Tony/Ziri/Marco→עִידּוֹ Ido; Mari/Mary/Maria→מָאיָה Maya (keeps the
+  וּמָאיָה example in prefix.ve); Kate/Ann/Judy→רוֹנִית Ronit;
+  Linda/Emily/Lucy/Betty→לִיאַת Liat. Collision in one unit (sentence, or
+  a whole grammar concept): the next free name of that gender. Names used
+  for the other gender in a text ("Is she Ziri?") are fixed by hand.
+- Places one to one: London→חֵיפָה Haifa, Rome→עַכּוֹ Akko (owner: "Akko",
+  not "Acre"), Paris→יְרוּשָׁלַיִם Jerusalem, Tokyo→אֵילַת Eilat,
+  Berlin→נְתַנְיָה Netanya, Boston→טְבֶרְיָה Tiberias.
+  prefix.mi override London→Tiberias, Rome→Haifa (מִטְּבֶרְיָה doubles,
+  מֵחֵיפָה). prefix.be keeps plain בְּ (בְּחֵיפָה).
+- Prefix vowels recomputed by rule (בִּירוּשָׁלַיִם, וּנְתַנְיָה, מֵעַכּוֹ).
