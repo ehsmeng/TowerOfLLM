@@ -1,6 +1,6 @@
 ---
 title: Owner review and push Hebrew 1-100 course content
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - hebrew/word-list
