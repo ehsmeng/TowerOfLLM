@@ -225,8 +225,9 @@ Verification:
 - Spot read: all changed English lines read through for gender/sense.
 
 Open / next:
-- Context `hebrew/word-list` should record PEOPLE/CITIES + the guard
-  (retro, Coga state; not on the branch).
+- Context `hebrew/word-list` should record PEOPLE/CITIES + the guard:
+  filed as draft `hebrew/record-the-israeli-cast-in-the-hebrew-word-list-co`
+  (not discharged by the merge).
 
 ## Peer review (2026-12-10)
 
@@ -303,3 +304,16 @@ checks:
     base: 07ef929542851e75061dd8b534a19b3cc3eab898
     detail: words.json rebuilt; all 5000 forms identical, only the notes counts changed (course commit a723f52). The later commits do not touch names.txt.
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/switch-to-the-israeli-cast`
+Recorded: 2026-12-10T19:09:38+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid YAML under ## PR: mapping values are not allowed here
+      in "<unicode string>", line 7, column 103:
+         ... . The review returned 4 findings: 3 fixed, 1 accepted as a limit ... 
+                                             ^
