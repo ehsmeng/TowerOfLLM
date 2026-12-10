@@ -1,11 +1,11 @@
 ---
 title: Autoclose merged tickets
-status: done
+status: active
 owner: ehsmeng
 agent: claude
 contexts:
 - coga/period-task
-period_generation: b23e80e3-1624-4e6b-88f7-d21d327f8bcf
+period_generation: a0e63458-0bdc-470c-8a33-07860a743802
 workflow:
   name: autoclose-merged/sweep
   steps:
@@ -13,6 +13,7 @@ workflow:
     skills:
     - coga/autoclose/sweep
     assignee: agent
+step: 1 (sweep)
 ---
 
 ## Description
@@ -45,6 +46,3 @@ no merged final-step tickets exits successfully and changes nothing.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
-
-## Run 2026-12-05
-- `coga run autoclose`: no tickets bumped, no checkouts touched. Quiet day.
