@@ -1,6 +1,6 @@
 ---
 title: Record the Israeli cast in the hebrew word-list context
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - hebrew/word-list
