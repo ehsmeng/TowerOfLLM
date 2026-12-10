@@ -1,12 +1,13 @@
 """Reader-contributed example sentences: add, review, release, thanks.
 
 Readers mail suggested sentences as a small TOML snippet (the course repo's
-README, "Suggest a sentence"):
+CONTRIBUTING.md; never described in the PDF, so contributions can be switched
+off by editing GitHub alone):
 
     name = "Anna Schmidt"            # optional: only for credit
 
     [[suggestion]]
-    word = "sein"                    # the word, or its number in the book (45)
+    word = "sein"                    # the word, or its number in the book (66)
     sentence = "Sein Hund schläft im Garten."
     english = "His dog is sleeping in the garden."   # optional: what they mean
 

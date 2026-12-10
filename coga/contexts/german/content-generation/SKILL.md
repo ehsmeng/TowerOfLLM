@@ -98,3 +98,33 @@ examples), and a fix may make a meaning's only regular sentence `ahead`.
 - Count-split statistics stay in the data (`count_splits`) but are not
   printed ("nobody cares about the statistics").
 - Modal and separable verbs get no special rule.
+
+## Reader-contributed sentences (owner, 2026-12-09/10)
+
+Tool: `tools/contrib.py` (its docstring has the whole loop). Readers mail
+`tower.of.llm.<language>@engene.se` a small TOML snippet described in the
+course repo's `CONTRIBUTING.md` (README only points there).
+
+- Never describe how to contribute in the PDF: contributions must be
+  switchable off by editing GitHub alone. A names-only thanks line on the
+  PDF credits page is fine (built from `contributor`, most sentences first).
+- The sentence stays the reader's: nothing rewrites it. Our review adds the
+  printed `review` comment, our `en` (the reader's English only picks the
+  meaning; a mismatch becomes a question for the owner), `ahead`, and may move
+  it to the right meaning. A new sense is drafted and applied only by the
+  owner (`review --apply FILE`).
+- Restatement = the same sentence word for word with only a name or number
+  swapped; anything else is a new sentence ("show a word in various
+  situations"). New sentences go last in their meaning.
+- Known words: 1-2 later forms -> `ahead: true`; 3 or more -> reported,
+  never rewritten.
+- Validator no longer enforces 10 per meaning, the ahead/regular mix or 2
+  ahead per meaning; the generator still keeps all three.
+- Protected: `Sentence.from_reader()` (contributor set or the contrib.py
+  review stamp, so anonymous ones too) are skipped by `repair flags`, and
+  `generate --force` refuses to delete entries holding them.
+- Procedure, per mail: `contrib add <lang> MAIL.toml`; when a batch is in:
+  `contrib review <lang>`, read `cache/contrib/<lang>-review-*.md`, apply the
+  kept proposals with `--apply`; about monthly: `contrib release <lang>
+  --device cuda --asr torch --push` (see `course/audio` for the audio part).
+  THANKS.md is generated, sorted by count, never hand-edited.

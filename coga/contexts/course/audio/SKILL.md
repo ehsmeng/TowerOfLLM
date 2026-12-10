@@ -80,3 +80,16 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
 - After editing entry text (a name, a word), regenerate only those words:
   delete their mp3s in the audio worktree and `run` without `--push` (deleted
   files block the push pre-check's rebase), then commit and push by hand.
+
+## Contribution releases (2026-12-10)
+
+- `python -m tools.contrib release <lang> --repo <course> --device cuda --asr
+  torch --push` merges `contributions` into `main`, deletes the mp3s of the
+  changed entries once, then runs `tools/audio.py run --entries ...` with a
+  fresh log dir `<repo>-logs/release-YYYYmmdd`. Unchanged lines reproduce
+  exactly (per-line seeds), so only the new sentences sound different.
+- It is resumable: state in `cache/contrib/<lang>-release.json`; rerunning
+  skips mp3s already written. A scratch trial took ~800 s for 5 entries.
+- `audio.py run --entries 12,345 [--redo]` is also the tool for re-recording
+  a few words by hand (`--redo` deletes those mp3s first).
+- Listen to the release's `REVIEW.md` like any other run.
