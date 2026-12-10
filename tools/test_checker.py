@@ -295,8 +295,18 @@ class Hebrew(unittest.TestCase):
         self.assertEqual(bad(self.v, "אַנִי", 12, self.he), ["אַנִי"])       # a wrong vowel is another word
 
     def test_names_in_any_pointing_also_behind_a_prefix(self):
-        self.assertEqual(bad(self.v, "לְתוֹם", 5, self.he), [])
-        self.assertEqual(self.toks("לְתוֹם"), ["לְ", "תום"])
+        self.assertEqual(bad(self.v, "לְיוֹסִי", 5, self.he), [])
+        self.assertEqual(self.toks("לְיוֹסִי"), ["לְ", "יוסי"])
+        self.assertEqual(bad(self.v, "בִּירוּשָׁלַיִם", 5, self.he), [])
+
+    def test_names_outside_the_cast_flagged(self):
+        # the old Tatoeba cast stays in names.txt (out of the word list) but not in text
+        self.assertEqual(bad(self.v, "לְתוֹם", 5, self.he), ["לְתוֹם"])
+        self.assertEqual(bad(self.v, "הוּא בְּלוֹנְדּוֹן", 12, self.he), ["בְּלוֹנְדּוֹן"])
+        for name in self.he.PEOPLE:
+            self.assertEqual(self.he.NAMES[name], "person")
+        for name in self.he.CITIES:
+            self.assertEqual(self.he.NAMES[name], "place")
 
     def test_unpointed_and_latin_flagged(self):
         self.assertEqual(bad(self.v, "אני Tom", 12, self.he), ["Tom", "אני", "אני"])

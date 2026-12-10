@@ -318,6 +318,16 @@ _LATIN_RE = re.compile(r"[A-Za-z]+")
 _FORMS: dict[str, str] = {}               # form_key -> word-list form (bind_words)
 CAST = {f for f, c in NAMES.items() if c in ("person", "place")}
 
+# The course cast (owner, 2026-12-10): Israeli names that are not Hebrew
+# words, and single-word Israeli cities (multi-word names such as תל אביב hold
+# word-list forms). Keys unpointed as in names.txt, values as written in text.
+# The other names.txt people and places (Tatoeba's תום, מרי, לונדון ...) stay
+# there so they never become word-list forms, but check_text flags them.
+PEOPLE = {"יוסי": "יוֹסִי", "דני": "דָּנִי", "עידו": "עִידּוֹ",          # male
+          "רונית": "רוֹנִית", "מאיה": "מָאיָה", "ליאת": "לִיאַת"}       # female
+CITIES = {"ירושלים": "יְרוּשָׁלַיִם", "חיפה": "חֵיפָה", "אילת": "אֵילַת",
+          "נתניה": "נְתַנְיָה", "טבריה": "טְבֶרְיָה", "עכו": "עַכּוֹ"}
+
 
 def form_key(token: str) -> str:
     t = ACCENTS_RE.sub("", unicodedata.normalize("NFC", token)).replace(QAMATS_QATAN, QAMATS)
@@ -434,14 +444,19 @@ def normalize_text(text: str) -> str:
 
 
 def check_text(text: str) -> list[tuple[str, str]]:
-    """Problems the token rules can't name: Latin letters, and a Hebrew word
-    left without niqqud (every word is pointed, names too)."""
+    """Problems the token rules can't name: Latin letters, a Hebrew word left
+    without niqqud (every word is pointed, names too), and a person or place
+    outside the cast (PEOPLE, CITIES; checked once bind_words has run)."""
     out = [(m.group(), "Latin letters (write it in Hebrew)") for m in _LATIN_RE.finditer(text)]
     for m in TOKEN_RE.finditer(text):
         tok = m.group()
         letters = re.findall(f"[{LETTERS}]", tok)
         if len(letters) > 1 and not POINTS_RE.search(tok) and form_key(tok) not in _FORMS:
             out.append((tok, "no niqqud (point every word, names too)"))
+        name = _name(_split_known(tok)[-1]) if _FORMS else None
+        if name and name not in PEOPLE and name not in CITIES:
+            out.append((tok, "name outside the cast, or a word not in the list (names: "
+                        + " ".join(list(PEOPLE.values()) + list(CITIES.values())) + ")"))
     return out
 
 
@@ -463,7 +478,7 @@ def _words(text: str) -> list[str]:
 
 
 def _is_name(word: str) -> bool:
-    """A cast name, possibly behind prefixes (לְמַייק)."""
+    """A cast name, possibly behind prefixes (לְיוֹסִי)."""
     parts = _split_known(word) if _FORMS else [word]
     return _name(parts[-1]) is not None
 
@@ -471,9 +486,9 @@ def _is_name(word: str) -> bool:
 def niqqud_diffs(text: str, pointed: str) -> list[tuple[str, str]]:
     """(word as written, nakdan's pointing) for each word where they differ.
     Names are skipped, prefixes included: foreign names have no standard
-    pointing (the nakdan writes מַיְיק, אָן for מַייק, אַן) and match every
-    pointing anyway, and the nakdan's own pointing of the name shifts the
-    prefix vowel it expects (לָטוֹנִי, מְמָּארִי on 1-100: all false flags).
+    pointing (the nakdan wrote מַיְיק, אָן for the old cast's מַייק, אַן) and
+    match every pointing anyway, and the nakdan's own pointing of the name
+    shifts the prefix vowel it expects (לָטוֹנִי, מְמָּארִי on 1-100: all false flags).
     The checker's PREFIX_VOWELS still rejects a vowel no prefix can take."""
     a, b = _words(unicodedata.normalize("NFC", text).translate(GERESH)), _words(pointed)
     if len(a) != len(b):
@@ -512,12 +527,10 @@ def review_texts(texts: list[str]) -> list[list[str]]:
 # headword transliteration (owner, 2026-12-10).
 # ---------------------------------------------------------------------------
 
-PLACES = "לונדון, פריז, רומא, ברלין, טוקיו, בוסטון (pointed: לוֹנְדּוֹן, פָּרִיז, רוֹמָא, בֶּרְלִין, טוֹקְיוֹ, בּוֹסְטוֹן)"
+PLACES = ", ".join(CITIES.values())
 
-# person names that are surnames, famous people or unsplit prefix+name tokens:
-# accepted by the checker, never suggested as a sentence's cast.
-NOT_CAST = {"בראון", "סמית", "דונלד", "טראמפ", "לינקולן", "קולומבוס", "יוחנן", "ישו",
-            "ג'קסון", "שתום", "שטום", "שמרי"}
+# Every names.txt person but the cast (PEOPLE): never suggested to the model.
+NOT_CAST = {f for f, c in NAMES.items() if c == "person"} - set(PEOPLE)
 
 PROMPT = {
     "forms_rule": (
@@ -531,7 +544,7 @@ PROMPT = {
         'in הַסֵּפֶר, is fine). The article hidden in בַּ / לַ / כַּ needs only the prefix.'),
     "case_example": ". Hebrew has no capital letters, so in practice this never applies.",
     "clitic_rule": (
-        "- Prefixes are always joined to their word (וְהוּא, שֶׁאֲנִי, לְתוֹם), never "
+        "- Prefixes are always joined to their word (וְהוּא, שֶׁאֲנִי, לְיוֹסִי), never "
         "written apart or with a hyphen. No maqaf joins (write words with a space)."),
     "homograph_example": '"זֶה" = "this" (pronoun) and "it" / "that is" (copula use)',
     "empty_meaning_example": '"הַ" as the article before any noun is known',
@@ -541,12 +554,14 @@ PROMPT = {
     "extra_rules": """
 HEBREW RULES:
 - Niqqud on every word of every sentence and example, names included \
-(תּוֹם, מֶרִי). Write plene spelling (ktiv male) with full pointing, the way \
+(יוֹסִי, רוֹנִית). Write plene spelling (ktiv male) with full pointing, the way \
 the allowed forms are spelled: the letters ו and י of plene spelling stay \
 (מְאוֹד, עֲדַיִין, סִיפֵּר). No cantillation marks and no meteg. Your pointing \
 is checked word by word against an automatic vocalizer, so point carefully: \
 dagesh, shin/sin dot, shva, hataf vowels, and the vowel a prefix takes \
 (בִּ before shva, וּ before בומפ and before shva, הָ / הֶ before gutturals).
+- Names: only the batch's person names and the places listed above pass. \
+Any other person or place (תּוֹם, תֵּל אָבִיב) is rejected.
 - Modern Israeli standard Hebrew, neutral register. Present tense has no \
 "to be": "הוּא טוֹב." is a full sentence.
 - Gender: use אַתָּה (to a man) and אַתְּ (to a woman), with matching verbs \

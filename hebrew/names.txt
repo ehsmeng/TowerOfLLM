@@ -6,7 +6,22 @@
 # A name the segmenter did not split from its prefix (שמרי "that Mary") is
 # listed as written; that also drops the rare homograph (שִׁמְרִי "keep!").
 
-# --- persons (Tatoeba stock characters dominate) ---
+# --- the course cast (owner, 2026-12-10; hebrew/wordlist.py PEOPLE, CITIES) ---
+יוסי person
+דני person
+עידו person
+רונית person
+מאיה person
+ליאת person
+ירושלים place
+חיפה place
+אילת place
+נתניה place
+טבריה place
+עכו place
+
+# --- persons (Tatoeba stock characters dominate; kept so they stay out of
+# the word list, but never used in course text: wordlist.check_text) ---
 תום person
 טום person
 מרי person
@@ -49,7 +64,7 @@
 שטום person         # ש + טום, unsplit
 שמרי person         # ש + מרי, unsplit
 
-# --- places (cities, regions, planets) ---
+# --- places (cities, regions, planets; out of course text like the persons) ---
 בוסטון place
 לונדון place
 פריז place
