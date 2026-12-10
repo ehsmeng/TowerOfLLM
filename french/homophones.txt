@@ -1,7 +1,8 @@
 # French words that sound alike, one group per line. Read by tools/audio.py
 # (load_homophones): on the bare headword line Whisper cannot tell them apart
 # ("il" / "ils"), so a heard member of the headword's group counts as the headword.
-# Sentence lines are still matched exactly.
+# Sentence lines accept them too: each heard word may be a member of the group of
+# the word in its place (same_sounding, owner 2026-12-07).
 # Built 2026-12-06 from the kaikki.org French extract (first IPA per word, Paris
 # pronunciation): the 1,000 book-1 headwords grouped with every form of words.json
 # that has the same IPA, with e/ɛ, ø/œ/ə and a/ɑ merged; then edited by hand
