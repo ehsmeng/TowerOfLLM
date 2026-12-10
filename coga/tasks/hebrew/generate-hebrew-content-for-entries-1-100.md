@@ -1,6 +1,6 @@
 ---
 title: Generate Hebrew content for entries 1-100
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - french/content-generation
@@ -27,7 +27,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 agent: claude
 ---
 
