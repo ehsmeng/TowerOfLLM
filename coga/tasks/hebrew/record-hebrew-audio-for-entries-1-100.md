@@ -2,6 +2,9 @@
 title: Record Hebrew audio for entries 1-100
 status: draft
 owner: ehsmeng
+contexts:
+  - course/audio
+  - course/repos
 workflow:
   name: code/with-review
   steps:

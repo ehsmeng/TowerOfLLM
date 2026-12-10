@@ -2,6 +2,10 @@
 title: Build the Hebrew word list with niqqud
 status: draft
 owner: ehsmeng
+contexts:
+  - german/word-list
+  - french/word-list
+  - course/repos
 workflow:
   name: code/with-review
   steps:

@@ -2,6 +2,9 @@
 title: Render the Hebrew 1-100 book PDF right-to-left
 status: draft
 owner: ehsmeng
+contexts:
+  - course/book-pdf
+  - course/repos
 workflow:
   name: code/with-review
   steps:

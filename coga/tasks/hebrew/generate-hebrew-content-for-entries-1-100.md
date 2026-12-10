@@ -2,6 +2,10 @@
 title: Generate Hebrew content for entries 1-100
 status: draft
 owner: ehsmeng
+contexts:
+  - french/content-generation
+  - german/content-generation
+  - course/repos
 workflow:
   name: code/with-review
   steps:
