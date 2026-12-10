@@ -1,6 +1,6 @@
 ---
 title: Support user-contributed example sentences
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - german/content-generation
@@ -18,7 +18,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 agent: claude
 ---
 
@@ -207,7 +206,11 @@ German/first 1000 german words.pdf (contributed `mal` sentence on its page).
 - German PDF re-render with current template: owner ok.
 - 238 tests pass.
 
-## Still open for finalize
-- Update german/content-generation + course/audio contexts with the release
-  procedure; commit hub changes, both course READMEs, CONTRIBUTING.md and
-  THANKS.md.
+## Finalize (2026-12-10)
+- Owner approved the review. Build branch merged into hub main and pushed;
+  contexts german/content-generation and course/audio updated with the
+  contribution rules and release procedure.
+- German and French course repos: CONTRIBUTING.md, README pointer and an
+  empty THANKS.md committed and pushed to main (the address is public now).
+- No `contributions` branch exists yet in either course repo; `contrib add`
+  creates it from main on the first mail.
