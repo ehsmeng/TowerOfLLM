@@ -354,3 +354,4 @@
 2026-12-10 11:48 v1 [hebrew/build-the-hebrew-word-list-with-niqqud] [human:ehsmeng] created (status=draft)
 2026-12-10 11:49 v1 [hebrew/generate-hebrew-content-for-entries-1-100] [human:ehsmeng] created (status=draft)
 2026-12-10 11:49 v1 [hebrew/render-the-hebrew-1-100-book-pdf-right-to-left] [human:ehsmeng] created (status=draft)
+2026-12-10 11:49 v1 [hebrew/record-hebrew-audio-for-entries-1-100] [human:ehsmeng] created (status=draft)
