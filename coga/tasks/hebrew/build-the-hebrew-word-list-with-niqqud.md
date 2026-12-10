@@ -1,11 +1,11 @@
 ---
 title: Build the Hebrew word list with niqqud
-status: draft
+status: active
 owner: ehsmeng
 contexts:
-  - german/word-list
-  - french/word-list
-  - course/repos
+- german/word-list
+- french/word-list
+- course/repos
 workflow:
   name: code/with-review
   steps:
@@ -27,6 +27,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+agent: claude
 ---
 
 ## Description
