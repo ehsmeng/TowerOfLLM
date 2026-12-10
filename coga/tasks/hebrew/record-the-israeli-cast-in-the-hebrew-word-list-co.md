@@ -134,6 +134,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/28
 branch: hebrew-cast-context
 
 Plan: rewrite the cast bullets of coga/contexts/hebrew/word-list/SKILL.md into a "Course cast" section verified against hebrew/wordlist.py (PEOPLE, CITIES, PLACES, NOT_CAST, check_text) on main; add the pointing gap to Known gaps.
@@ -193,7 +194,7 @@ limitations: The Known gaps note that batch person names reach the model unpoint
 files:
   coga/contexts/hebrew/word-list/SKILL.md: The ticket's only target, the hebrew/word-list context.
 review:
-  reviewer: claude(self)
+  reviewer: claude
   kind: self
   status: passed
   head: 30318c1d18a01049a7a99b5e86e0c0114aa7cf43
