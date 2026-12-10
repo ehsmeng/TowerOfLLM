@@ -12,8 +12,9 @@ entries are read from and mp3s written to the course repo (`audio/`), with
 checkpoint commits and pushes there (`--push`); names come from the hub's
 `german/names.txt`, the language code from `german/language.toml`, and the
 target voice from `tools/ref_<code>.wav`. Optional per-language inputs in the
-hub: `<lang>/homophones.txt` (a heard homophone counts on the bare headword)
-and `<lang>/spelling.txt` (heard spelling -> course spelling); English lines
+hub: `<lang>/homophones.txt` (a heard homophone counts on the bare headword,
+and on a target-language sentence line each word may be a homophone of the
+word in its place; owner, 2026-12-07) and `<lang>/spelling.txt` (heard spelling -> course spelling); English lines
 go through `tools/en_spelling.txt` (British/American pairs, café/cafe).
 Another language needs its own reference clip; `number_words` knows German,
 English and French. German keeps the original recipe (`LEGACY`); later
@@ -61,7 +62,43 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
 - Runs are detached, resumable and on the GPU (`--device cuda --asr torch`),
   two jobs sharing one GPU, each in its own worktree of the course repo.
   French 1–1,000 (2026-12-07/08): ~22,000 lines in about 1.6 days with two
-  jobs, ~280 s per word per job. Never edit `tools/audio.py` while a run uses it.
+  jobs, ~280 s per word per job. German: ~46 s per try on a CPU laptop, ~9 s
+  on the GPU alone, 6.5–8 s per try with two jobs; 1,000 words took about 2
+  days with two jobs. Never edit `tools/audio.py` while a run uses it.
+
+## Running on the GPU host (2026-12-03/07)
+
+- User lingering is off on the run hosts, so detach with `setsid nohup`
+  under `LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8`, appending to
+  `<log dir>/run.out`; `systemd-run --user` dies at logout. Launch from the
+  hub and give the language dir as an absolute or hub-relative path
+  (`run ~/TowerOfLLM/french --repo <worktree>`).
+- When two jobs push to the same main, a push can lose the race ("cannot lock
+  ref"). The next checkpoint retries it by design. Each job has its own log
+  dir and so its own `REVIEW.md` / `reviewed.txt`: merge them for the owner.
+- Why `--asr torch` (openai-whisper): the host's GTX TITAN X is Maxwell
+  (sm_52, 12 GB). CTranslate2 4.9.1 wheels have no sm_52 kernels ("invalid
+  device ordinal"). transformers' Whisper keeps every attention map for word
+  timestamps (1.9–7 GB per check), so it was rejected. openai-whisper took
+  0.87 s per check against 5.5 s for CPU faster-whisper (the Xeons have no
+  AVX2). On 148 rejected takes both backends gave the same pass/fail on 145,
+  and the owner heard no difference.
+- The audio `.venv` has no `anthropic`, so run the test suite with the system
+  `python3 -m unittest discover tools`, not `.venv/bin/python`. Install Piper
+  (for reference clips) in a throwaway venv under `cache/` (e.g.
+  `cache/piper-venv`), never in the pinned `.venv`.
+
+## German audio: declined bulk regeneration (owner, 2026-12-05)
+
+The end-of-line cut fix (8ecdd4c) came after the German run. A scan put about
+1,450 lines in 677 German mp3s ending while still loud (> -20 dB). Only
+regenerating can fix them, and the owner chose to regenerate only the words
+flagged by ear, with no bulk rerun. Reopen this if listeners report clipped
+endings. German stays `LEGACY`, which keeps its recipe for any rerun.
+
+Known check limit: Whisper normalises reduced pronunciations ("nich" is
+written "nicht"), so a dropped sound in a sentence passes the check. Only
+listening catches it.
 
 ## Lessons from the French run (2026-12-09)
 
@@ -77,6 +114,28 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
 - Whisper spells differently from the course: homophones ("Le mot 7" = cet,
   "U" = eu), 1990 rectified spelling, British English, café. Fix these in the
   lookup files, not by loosening the match.
+- Carrier choice, measured on 31 short headwords x 2 tries: "Le mot :" passed
+  53/62, "Écoute :" 48/62, "Répète :" 35/62. Imperative carriers make the
+  model read verb headwords as commands ("Écoute-moi"), so use a noun-phrase
+  carrier ("Das Wort:", "Le mot :"). A carrier ending in a vowel has no stop
+  closure to cut in. That is why non-LEGACY languages get the stricter
+  headword checks (pause required, clip loudness, a second hearing).
+- Reference-voice candidates (licences from the model cards only):
+  fr_FR-siwis-medium CC BY 4.0 (chosen); fr_FR-upmc-medium CC BY-SA 4.0;
+  fr_FR-gilles-low CC0, but 16 kHz and missing the nasal-vowel phoneme;
+  fr_FR-tom-medium AGPLv3; fr_FR-mls-medium CC BY 4.0 (125 unlabelled
+  speakers, not tried).
+- Porting: a new language inherits German's `TARGET_DBFS` / `PAUSE`
+  (`recipe()`) until they are set by ear. Symbol spelling (`spell_symbols`:
+  €, $, 15h30, 1er) is per language, and English `$N` is handled separately.
+  If the course uses a spelling reform, Whisper writes the traditional
+  spelling, so `<lang>/spelling.txt` is needed from the first trial. French
+  needed two 25-word trials before the full run (German: three pilots), so
+  plan for at least two.
+- Entry edits made during the audio review (owner, 2026-12-09) replaced
+  "Kabyle" with "English" in 15 listed words. "Kabyle" still appears in 19
+  other entries and in `grammar.json` examples. These were left as they are,
+  and the owner was not asked about them.
 - After editing entry text (a name, a word), regenerate only those words:
   delete their mp3s in the audio worktree and `run` without `--push` (deleted
   files block the push pre-check's rebase), then commit and push by hand.
