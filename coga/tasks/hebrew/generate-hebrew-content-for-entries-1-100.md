@@ -1,12 +1,12 @@
 ---
 title: Generate Hebrew content for entries 1-100
-status: draft
+status: active
 owner: ehsmeng
 contexts:
-  - french/content-generation
-  - german/content-generation
-  - course/repos
-  - hebrew/word-list
+- french/content-generation
+- german/content-generation
+- course/repos
+- hebrew/word-list
 workflow:
   name: code/with-review
   steps:
@@ -28,6 +28,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+agent: claude
 ---
 
 ## Description
