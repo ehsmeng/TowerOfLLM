@@ -34,6 +34,7 @@ tools/                         shared Python (language-neutral)
   pdf.py, book.typ             book model + Typst template -> <repo>/<book file>.pdf
   generate.py                  entry content generation (Anthropic API) -> <repo>/json/
   checker.py                   known-words rule checker
+  contrib.py                   reader-contributed sentences: add, review, release, THANKS.md
   verbs.py                     verb appendix generation -> <repo>/json/verbs.json
   audio.py                     audio generation (Chatterbox TTS) -> <repo>/audio/
   ref_<code>.wav               target-language reference voice for audio.py
@@ -64,7 +65,13 @@ json/
 audio/00001 ich.mp3            one file per entry, same stem as its JSON
 first 1000 german words.pdf    one per [[books]] entry: filename = `file` + .pdf
 README.md, LICENSE             learner-facing; CC BY 4.0
+THANKS.md                      contributors and their sentence counts (tools.contrib; never hand-edited)
+CONTRIBUTING.md                how readers send sentences (mail address, TOML); GitHub only, never in the PDF
 ```
+
+Reader suggestions collect on a long-lived `contributions` branch of the
+course repo and are merged into `main` by `python -m tools.contrib release`
+(see its docstring for the whole loop).
 
 Tools that write outputs commit them in the course repo (`generate` once per
 batch; `generate --no-commit` leaves its files uncommitted for trial runs) and,
@@ -136,15 +143,20 @@ Every inflected form is its own entry (`bin`, `ist`, `war`).
 one entry: `sein` = "to be" (VERB, base `sein`) and "his" (DET, base `sein`);
 `die` = article and relative pronoun.
 
-**Sentence limits:** at most **10 per meaning** (the validator enforces it);
-there is no limit per entry, so every meaning can have up to 10. Write fewer
-when the known vocabulary doesn't allow more. So entries with several
-meanings are longer than others.
+**Sentence limits:** the generator writes at most **10 per meaning**
+(`MAX_SENTENCES_PER_MEANING`), fewer when the known vocabulary doesn't allow
+more; entries with several meanings are longer than others. This is a
+generator policy, not a data rule: the validator does not enforce it, so
+reader contributions may take a meaning past 10 (owner, 2026-12-09).
 
 **Sentence:** `text` (target language), `en` (English), and `grammar_notes[]`
 (ids of grammar concepts this sentence *introduces*), plus optional `review`:
 the automatic reviewer's comment, which the PDF prints after the sentence
-(unlike `notes`). Grammar examples take the same optional `review`. The keys are fixed
+(unlike `notes`), and optional `contributor`: the name of the reader who
+suggested the sentence, only if they want credit (`THANKS.md` counts these).
+A contributed sentence is otherwise like any other; its `en` is ours, and the
+contributor's own English, if given, is kept in `notes` as
+`contributor's English: ...`. Grammar examples take the same optional `review`. The keys are fixed
 (`text`/`en`), not language codes, so the same code reads every language.
 
 **Ahead sentences.** Some meanings can't be shown with the known words (an
@@ -152,9 +164,11 @@ article before any noun is taught). Such a meaning gets 1–2 sentences marked
 `"ahead": true` (written by the ahead pass in `tools/generate.py`). They may
 use any form in `words.json`, including later ones, and must use at least one;
 the PDF prints the borrowed forms with their learning numbers under the
-sentence. An ahead sentence introduces no grammar (`grammar_notes` empty), and
-a meaning has either only ahead sentences or only regular ones. `ahead` is
-omitted when false.
+sentence. An ahead sentence introduces no grammar (`grammar_notes` empty).
+`ahead` is omitted when false. The generator writes 1–2 ahead sentences only
+for a meaning with no regular sentence (`MAX_AHEAD_PER_MEANING`); a reader
+contribution that borrows 1–2 later forms is ahead too, next to regular
+sentences. Both are generator/contribution policies, not validator rules.
 
 Early entries may have zero sentences (order 1 has no prior vocabulary).
 

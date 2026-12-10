@@ -9,12 +9,18 @@ listen to, with all its takes in rejected/<word>/. Existing mp3s are skipped.
 Usage (run with the pinned venv, see tools/audio-requirements.txt):
 
     .venv/bin/python tools/audio.py run german --repo DIR [--range 1-100] [--push]
+    .venv/bin/python tools/audio.py run german --repo DIR --entries 45,106 --redo
     .venv/bin/python tools/audio.py status german --repo DIR
     .venv/bin/python tools/audio.py check-push german --repo DIR
 
 The positional argument is the language's input directory in this hub
 (``german/``: language.toml for the code, names.txt, and optionally
-homophones.txt and spelling.txt, see load_homophones / load_spelling). `--repo` is a checkout
+homophones.txt and spelling.txt, see load_homophones / load_spelling).
+`--entries 12,345` limits a run to those learning orders; with `--redo` their
+existing mp3s are deleted first and recorded again (after their text changed,
+e.g. a reader contribution, see tools/contrib.py). Seeds are per line and
+attempt, so unchanged lines come out the same. --redo deletes at the start of
+every run: to resume an interrupted redo, run again without --redo. `--repo` is a checkout
 of the language's output repo (``TowerOfLLM-German``) whose json/entries are
 read and whose audio/ is written (a dedicated git worktree for long runs, so
 checkpoint commits never touch a working checkout). The target-language voice
@@ -282,10 +288,33 @@ def parse_range(spec: str | None) -> tuple[int, int]:
     return lo, hi
 
 
-def pending(entries_dir: Path, audio_dir: Path, lo: int = 1, hi: int = 10**9) -> list[Path]:
-    """Entries in [lo, hi] (learning order) without a finished mp3, in order."""
-    todo = [e for e in sorted(entries_dir.glob("*.json")) if lo <= order_of(e) <= hi]
+def parse_entries(spec: str | None) -> set[int] | None:
+    """--entries '12,345,1000' -> {12, 345, 1000}; None = no restriction."""
+    if not spec:
+        return None
+    return {int(x) for x in spec.split(",") if x.strip()}
+
+
+def pending(entries_dir: Path, audio_dir: Path, lo: int = 1, hi: int = 10**9,
+            only: set[int] | None = None) -> list[Path]:
+    """Entries in [lo, hi] (learning order; only those in `only` if given) without a
+    finished mp3, in order."""
+    todo = [e for e in sorted(entries_dir.glob("*.json")) if lo <= order_of(e) <= hi
+            and (only is None or order_of(e) in only)]
     return [e for e in todo if not is_done(audio_path(e, audio_dir))]
+
+
+def redo(entries_dir: Path, audio_dir: Path, only: set[int]) -> list[Path]:
+    """--redo: delete the finished mp3s of the entries in `only`, so this run records
+    them again. Unchanged lines come out the same (seeds are per line and attempt);
+    only edited or new lines differ. Returns the deleted files."""
+    gone = []
+    for e in sorted(entries_dir.glob("*.json")):
+        f = audio_path(e, audio_dir)
+        if order_of(e) in only and f.exists():
+            f.unlink()
+            gone.append(f)
+    return gone
 
 
 def norm(s: str) -> list[str]:
@@ -1016,8 +1045,14 @@ def run(args) -> int:
     for stale in audio_dir.glob(".*.partial"):
         stale.unlink()
     lo, hi = parse_range(args.range)
-    todo = pending(entries_dir, audio_dir, lo, hi)
-    log(f"RUN start: {len(todo)} pending in {lo}-{hi if hi < 10**9 else 'end'}; repo {repo}; push={args.push}")
+    only = parse_entries(args.entries)
+    if args.redo:
+        for f in redo(entries_dir, audio_dir, only):
+            log(f"REDO deleted {f.name}")
+    todo = pending(entries_dir, audio_dir, lo, hi, only)
+    log(f"RUN start: {len(todo)} pending in {lo}-{hi if hi < 10**9 else 'end'}"
+        + (f", entries {sorted(only)}" if only is not None else "")
+        + f"; repo {repo}; push={args.push}")
     if not todo:
         if args.push:  # still commit/push anything left uncommitted
             checkpoint(repo, audio_dir, cfg.name.lower(), [], log)
@@ -1120,8 +1155,9 @@ def status(args) -> int:
     paths = args.paths
     entries = sorted(paths.entries_dir.glob("*.json"))
     lo, hi = parse_range(args.range)
-    entries = [e for e in entries if lo <= order_of(e) <= hi]
-    left = pending(paths.entries_dir, paths.audio_dir, lo, hi)
+    only = parse_entries(args.entries)
+    entries = [e for e in entries if lo <= order_of(e) <= hi and (only is None or order_of(e) in only)]
+    left = pending(paths.entries_dir, paths.audio_dir, lo, hi, only)
     print(f"{len(entries) - len(left)}/{len(entries)} mp3s present in {paths.audio_dir}")
     prog = args.log_dir / "progress.jsonl"
     if prog.exists():
@@ -1160,13 +1196,19 @@ def main(argv: list[str] | None = None) -> int:
                        help="checkout of the language's output repo, e.g. ../TowerOfLLM-German")
         s.add_argument("--log-dir", type=Path)
         s.add_argument("--range", help="learning-order range, e.g. 1-100")
+        s.add_argument("--entries", help="only these learning orders, comma-separated, e.g. 12,345")
         if name == "run":
+            s.add_argument("--redo", action="store_true",
+                           help="delete the --entries mp3s first and record them again "
+                                "(after their text changed)")
             s.add_argument("--push", action="store_true", help="commit+push every --batch new mp3s")
             s.add_argument("--batch", type=int, default=BATCH)
             s.add_argument("--device", default=os.environ.get("DEVICE", "cpu"))
             s.add_argument("--asr", choices=["faster", "torch"], default="faster",
                            help="Whisper backend: faster-whisper on CPU, or openai-whisper on --device")
     args = p.parse_args(argv)
+    if getattr(args, "redo", False) and not args.entries:
+        p.error("--redo needs --entries (it deletes those mp3s)")
     args.repo = require_repo(args.repo, git_checkout=args.cmd != "status")
     args.paths = LanguagePaths(args.lang.resolve(), args.repo)
     args.cfg = load_config(args.paths.root)

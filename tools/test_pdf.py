@@ -165,6 +165,20 @@ class Model(unittest.TestCase):
             [s_] = m["entries"][0]["meanings"][0]["sentences"]
             self.assertEqual(s_["ahead"], [{"form": "bin", "order": 2}, {"form": "es", "order": 12}])
 
+    def test_contributors_by_count(self):
+        import shutil
+        from tools.schema import Entry, Sentence, dump_json, load_json
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "german"
+            shutil.copytree(EXAMPLE, root)
+            self.assertEqual(build_model(root, self.book, to=2)["contributors"], [])
+            p = root / "json" / "entries" / "00001 ich.json"
+            e = load_json(Entry, p)
+            e.meanings[0].sentences += [Sentence("Ich.", "I.", contributor=n)
+                                        for n in ("Bo", "Anna", "Anna")]
+            dump_json(e, p)
+            self.assertEqual(build_model(root, self.book, to=2)["contributors"], ["Anna", "Bo"])
+
     def test_split_hub_and_repo(self):
         import shutil
         with tempfile.TemporaryDirectory() as d:

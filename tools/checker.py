@@ -48,9 +48,22 @@ here is the same thing that was counted there):
 - Proper names: forms that the language module lists in ``NAMES`` with category
   ``person`` or ``place`` (``<lang>/names.txt`` for German) always pass.
 
+Contributed sentences (``--contributions``): sentences a reader suggested
+(``tools.contrib``) are the entry sentences whose text is not in the same
+entry on ``--base`` (default ``main``; compared with the merge base, so main
+moving on doesn't count). For each, the checker counts the distinct forms it
+uses from after its entry (owner rule, 2026-12-09):
+- 0: a regular sentence (``ahead`` must be off);
+- 1-2: ``ahead: true``;
+- 3 or more, or a token not in ``words.json`` at all: reported to the owner,
+  never rewritten (the sentence is dropped or kept for a later book).
+``tools.contrib review`` sets the ``ahead`` flag from this; the checker only
+reports. Everything else (schema, the normal rule) is checked as usual.
+
 CLI:
     python -m tools.checker german --repo ../TowerOfLLM-German                  # all entries
     python -m tools.checker german --repo ../TowerOfLLM-German --from 1 --to 100
+    python -m tools.checker german --repo ../TowerOfLLM-German --contributions  # on branch contributions
 Exit 0 = clean, 1 = schema errors or violations (one line each on stderr).
 """
 
@@ -195,6 +208,100 @@ class Vocabulary:
         return out
 
 
+MAX_CONTRIB_LATER = 2   # a contributed sentence with 1..this many later forms becomes ahead
+
+
+@dataclass
+class Contributed:
+    """One contributed sentence and what the known-words rule makes of it."""
+    order: int
+    form: str
+    meaning: int
+    index: int
+    text: str
+    later: list[tuple[str, int]]      # forms after the entry, (form, order)
+    unknown: list[str]                # tokens not in words.json (nor names)
+    ahead: bool                       # the flag as stored
+
+    @property
+    def where(self) -> str:
+        return f"{stem(self.order, self.form)} meanings[{self.meaning}].sentences[{self.index}]"
+
+    @property
+    def verdict(self) -> str:
+        """'regular', 'ahead' or 'report' (owner decides)."""
+        if self.unknown or len(self.later) > MAX_CONTRIB_LATER:
+            return "report"
+        return "ahead" if self.later else "regular"
+
+    def why(self) -> str:
+        """Why the verdict is 'report'."""
+        if self.unknown:
+            return f"uses {', '.join(map(repr, self.unknown))} (not in the word list)"
+        return (f"uses {len(self.later)} later forms ({', '.join(f'{f} {o}' for f, o in self.later)}); "
+                f"at most {MAX_CONTRIB_LATER} may be borrowed")
+
+    def problem(self) -> str | None:
+        v = self.verdict
+        if v == "report":
+            return f"{self.where}: {self.why()}; for the owner -- {self.text!r}"
+        if self.ahead != (v == "ahead"):
+            return (f"{self.where}: should be {'ahead' if v == 'ahead' else 'regular'} "
+                    f"({len(self.later)} later form(s)) -- {self.text!r}")
+        return None
+
+
+def base_entry_texts(repo: Path, entries_dir: Path, base: str) -> dict[str, set[str]]:
+    """Entry filename -> sentence texts in that entry at the merge base of
+    ``base`` and HEAD (files missing there map to an empty set)."""
+    from tools.repo import git
+    import json as _json
+    mb = git(repo, "merge-base", base, "HEAD").stdout.strip()
+    rel = entries_dir.resolve().relative_to(repo.resolve()).as_posix()
+    changed = git(repo, "diff", "--name-only", "-z", mb, "--", rel).stdout.split("\0")
+    out: dict[str, set[str]] = {}
+    for p in filter(None, changed):
+        name = Path(p).name
+        r = git(repo, "show", f"{mb}:{p}", check=False)
+        texts: set[str] = set()
+        if r.returncode == 0:
+            for m in _json.loads(r.stdout)["meanings"]:
+                texts |= {s["text"] for s in m["sentences"]}
+        out[name] = texts
+    return out
+
+
+def contributed(paths: LanguagePaths, vocab: Vocabulary, lang: ModuleType | None,
+                base: str = "main") -> list[Contributed]:
+    """Sentences in the working tree's entries that the merge base with ``base`` lacks."""
+    old = base_entry_texts(paths.out, paths.entries_dir, base)
+    out: list[Contributed] = []
+    for name, texts in sorted(old.items()):
+        p = paths.entries_dir / name
+        if not p.exists():
+            continue
+        e = load_json(Entry, p)
+        for i, m in enumerate(e.meanings):
+            for j, s in enumerate(m.sentences):
+                if s.text in texts:
+                    continue
+                unknown = [t.text for t in tokenize(s.text, lang) if vocab.first_order(t) is None]
+                out.append(Contributed(e.order, e.form, i, j, s.text,
+                                       vocab.later(s.text, e.order, lang), unknown, s.ahead))
+    return out
+
+
+def check_contributions(root: Path, repo: Path, base: str = "main") -> list[str]:
+    """The full check, plus the contributed-sentence rule against ``base``."""
+    out = check_language(root, repo=repo)
+    if any(x.startswith("schema: ") for x in out):
+        return out
+    paths = LanguagePaths(root, repo)
+    lang = load_language_module(root) if paths.wordlist.exists() else None
+    vocab = Vocabulary.for_language(load_json(WordList, paths.words), lang)
+    return out + [p for c in contributed(paths, vocab, lang, base) if (p := c.problem())]
+
+
 def _names(lang: ModuleType | None) -> set[str]:
     names = getattr(lang, "NAMES", {}) if lang else {}
     return {f for f, cat in names.items() if cat in ALLOWED_NAME_CATEGORIES}
@@ -251,11 +358,18 @@ def main(argv: list[str] | None = None) -> int:
     add_repo_args(ap)
     ap.add_argument("--from", dest="lo", type=int, default=1, help="first entry order (default 1)")
     ap.add_argument("--to", dest="hi", type=int, default=None, help="last entry order (default: all)")
+    ap.add_argument("--contributions", action="store_true",
+                    help="also check sentences added since --base (reader contributions)")
+    ap.add_argument("--base", default="main", help="branch the contributions are compared with")
     a = ap.parse_args(argv)
-    problems = check_language(a.lang, a.lo, a.hi, require_repo(a.repo))
+    if a.contributions:
+        problems = check_contributions(a.lang, require_repo(a.repo, git_checkout=True), a.base)
+        rng = f"all, contributions vs {a.base}"
+    else:
+        problems = check_language(a.lang, a.lo, a.hi, require_repo(a.repo))
+        rng = f"{a.lo}..{a.hi if a.hi is not None else 'end'}"
     for line in problems:
         print(line, file=sys.stderr)
-    rng = f"{a.lo}..{a.hi if a.hi is not None else 'end'}"
     print(f"{a.lang}: {len(problems)} problem(s) in entries {rng}", file=sys.stderr)
     return 1 if problems else 0
 

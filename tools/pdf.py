@@ -51,6 +51,7 @@ import json
 import re
 import sys
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -257,6 +258,7 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
     models: set[str] = set()
     out_entries = []
     n_sent = n_rev = n_ahead = 0
+    contributors: Counter[str] = Counter()
     for e in entries:
         sent_notes = [s.notes for mn in e.meanings for s in mn.sentences]
         for notes in [e.notes] + [mn.notes for mn in e.meanings] + sent_notes:
@@ -270,6 +272,8 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
                 if s.ahead and not later:
                     m.warn(f"entry {e.order} '{e.form}': ahead sentence {s.text!r} uses no later word")
                 n_ahead += s.ahead
+                if s.contributor:
+                    contributors[s.contributor] += 1
                 sents.append({
                     "text": s.text, "en": s.en,
                     "grammar": [number[g] for g in s.grammar_notes if g in number],
@@ -325,6 +329,10 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
                  "first": first, "last": last, "planned_last": book.last, "pilot": pilot},
         "built": date.today().isoformat(),
         "models": sorted(models),
+        # names only, most sentences first: the book thanks readers but never
+        # says how to contribute (that lives on GitHub and can be switched off)
+        "contributors": [n for n, _ in sorted(contributors.items(),
+                                              key=lambda kv: (-kv[1], kv[0].casefold()))],
         "stats": {"entries": len(entries), "sentences": n_sent, "concepts": len(in_range),
                   "reviews": n_rev, "ahead": n_ahead},
         "entries": out_entries,

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks, PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
-                         order_of, parse_range, partial_path, pending, pause_cut, review_list, spell_numbers, take_score,
+                         order_of, parse_entries, parse_range, redo, partial_path, pending, pause_cut, review_list, spell_numbers, take_score,
                          PAUSE, TARGET_DBFS, headword_tail, load_homophones, load_spelling, number_words, recipe,
                          spell_symbols, LEGACY, peak_db, same_sounding, sound_tokens, spoken_text, tempo,
                          syllables, cut_into_headword, headword_and_more, load_spelling, EN_SPELLING)
@@ -63,6 +63,19 @@ class SkipExisting(unittest.TestCase):
                          ["00002 bin", "00003 du"])
         self.assertEqual([e.stem for e in pending(self.entries, self.audio)],
                          ["00002 bin", "00003 du", "00101 wir"])
+
+    def test_entries_and_redo(self):
+        for n in ("00001 ich", "00003 du", "00101 wir"):
+            (self.audio / f"{n}.mp3").write_bytes(b"ID3")
+        only = parse_entries("3, 101")
+        self.assertEqual(only, {3, 101})
+        self.assertEqual(pending(self.entries, self.audio, only=only), [])
+        gone = redo(self.entries, self.audio, only)
+        self.assertEqual(sorted(f.stem for f in gone), ["00003 du", "00101 wir"])
+        self.assertTrue(is_done(self.audio / "00001 ich.mp3"))
+        self.assertEqual([e.stem for e in pending(self.entries, self.audio, only=only)],
+                         ["00003 du", "00101 wir"])
+        self.assertIsNone(parse_entries(None))
 
 
 class LineAssembly(unittest.TestCase):

@@ -226,6 +226,11 @@
   printed where they apply, marked #text(font: sans, size: 7pt, weight: "semibold", tracking: 0.09em, fill: review-c, note-label).] else [; what it flagged was
   corrected or checked and left as is.]
 
+  #if D.contributors.len() > 0 [
+    *Thanks.* Some example sentences were suggested by readers and are printed
+    as they wrote them. Thank you to #D.contributors.join(", ", last: " and ").
+  ]
+
   Set in EB Garamond and Source Sans 3 (SIL Open Font License). Typeset with Typst.
 
   Built #D.built · #D.stats.entries words · #D.stats.sentences sentences ·

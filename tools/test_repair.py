@@ -56,6 +56,14 @@ class Flags(unittest.TestCase):
     def test_collect(self):
         self.assertEqual([i.ref for i in self.items], ["S4.0.0", "S5.0.0", "S5.1.0", "Xv.sein.0"])
 
+    def test_readers_sentences_are_not_repaired(self):
+        e = entry(4, [sent("Tom ist hier.", review="odd")])
+        e.meanings[0].sentences[0].contributor = "Anna"
+        self.assertEqual(flagged_items({4: e}, [], 1, 9), [])
+        e.meanings[0].sentences[0].contributor = None     # anonymous: the review stamp
+        e.meanings[0].sentences[0].notes = "reviewed by m (tools/contrib.py, 2026-12-10)"
+        self.assertEqual(flagged_items({4: e}, [], 1, 9), [])
+
     def test_drop_rules(self):
         it = {i.ref: i for i in self.items}
         self.assertTrue(can_drop(it["S4.0.0"], self.entries, set()))     # unflagged sibling
