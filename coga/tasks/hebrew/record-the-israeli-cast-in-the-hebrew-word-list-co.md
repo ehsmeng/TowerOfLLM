@@ -24,7 +24,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -156,23 +156,58 @@ Changed only `coga/contexts/hebrew/word-list/SKILL.md` (commit 30318c1):
 Verified on main 820acb2: check_text("עַד תּוֹם") flags תּוֹם, "הוּא דָּן" flags
 דָּן, mispointed "לְיוֹסֵי" passes (bind_words with a toy form set).
 
+## Peer review
+
+- Form: Claude `/code-review` (default effort) on `hebrew-cast-context`.
+  **Returned**, covering head 30318c1 / base 820acb2 (diff identical to the
+  rebased 2e1dd5e). Same model family as the implementer, so self-review.
+- Finding (important, confirmed in code): the context said `PEOPLE` maps to
+  "the pointed spelling shown to the model". Wrong for people: `prompts_for`
+  builds `people` from the names.txt keys, so the batch prompts
+  (generate.py:440, repair.py:424/775) list them unpointed. Only `CITIES`
+  reach the model pointed (via `PLACES`).
+- Fix (4ae7c65, docs only): the Course cast bullet now says which spellings
+  reach the model; the Known gap adds that batch person names are given
+  unpointed. I checked the fix directly against main's code (self-review);
+  the tool did not re-run on 4ae7c65.
+- Other claims re-checked directly against main: CAST, PLACES/NOT_CAST,
+  the check_text message, the test_checker categories, the shared "always
+  pass" lines (generate.py:285/393, repair.py:216), and Hebrew extra_rules
+  reaching both prompts. The spares are in neither PEOPLE nor names.txt.
+- Branch rebased onto origin/main 7761d17 and pushed. No terminal/UI
+  surface (docs only).
+
 ## PR
 
 ```yaml
 title: "docs: record the Israeli cast in the hebrew/word-list context"
-author: claude (claude-opus-5-5), attended coga launch
-head: 30318c1d18a01049a7a99b5e86e0c0114aa7cf43
-base: 820acb26b87ef52e29d6f210c08ca54f00f7a577
-review_depth: light  # docs-only, one context file; claims checked against code
-implementation: rewrite of cast bullets + new "Course cast" section + one Known gap
-deviations: none
-limitations: none known
+author: claude
+author_evidence: Implement step ran Claude (claude-opus-5-5) in an attended coga launch; see Handoff (implement).
+head: 4ae7c6581dea892afeb3c1eb31be40968c91a913
+base: 7761d17ce1e8338e07af8178ca23db92e1574d85
+depth: skim
+rationale: Docs-only edit to one context file, with every claim checked against main's code. The review was a self-review, and the tool's receipt covers the pre-fix revision, so read the Course cast section once.
+implementation: Moves the cast name lists out of the owner-decision bullets into a new "Course cast (hebrew/wordlist.py)" section (PEOPLE/CITIES, derived PLACES/NOT_CAST, names.txt keeping old Tatoeba names, the check_text guard and message, homographs such as דָּן / עַד תּוֹם being rejected, and the Hebrew extra_rules overriding the shared "names always pass" lines). Adds a Known gap that cast pointing is not enforced.
+deviations: None. Spares are noted as not in the code yet.
+limitations: The Known gaps note that batch person names reach the model unpointed. This is documented, not fixed (the ticket allows no code changes).
 files:
-  coga/contexts/hebrew/word-list/SKILL.md: the ticket's only target
+  coga/contexts/hebrew/word-list/SKILL.md: The ticket's only target, the hebrew/word-list context.
+review:
+  reviewer: claude(self)
+  kind: self
+  status: passed
+  head: 30318c1d18a01049a7a99b5e86e0c0114aa7cf43
+  base: 820acb26b87ef52e29d6f210c08ca54f00f7a577
+  detail: Claude /code-review returned with one important finding (people listed unpointed in prompts, not pointed). It was fixed in 4ae7c65, and the fix was checked directly against main's code, not by a fresh tool run. Both implementer and reviewer are Claude, so this is not an independent review.
 checks:
   - command: python -m unittest discover tools
-    result: OK, 275 tests (on head 30318c1)
-  - command: ad-hoc check_text calls on hebrew/wordlist.py (see handoff)
-    result: matches the documented behavior
-review: not run yet (later workflow step)
+    status: passed
+    head: 4ae7c6581dea892afeb3c1eb31be40968c91a913
+    base: 7761d17ce1e8338e07af8178ca23db92e1574d85
+    detail: Ran 275 tests, OK (pytest is not installed here; unittest is the repo's documented runner).
+  - command: ad-hoc check_text / bind_words calls on hebrew/wordlist.py
+    status: passed
+    head: 30318c1d18a01049a7a99b5e86e0c0114aa7cf43
+    base: 820acb26b87ef52e29d6f210c08ca54f00f7a577
+    detail: Implement step. עַד תּוֹם flags תּוֹם, הוּא דָּן flags דָּן, and a mispointed לְיוֹסֵי passes. The code is unchanged since.
 ```
