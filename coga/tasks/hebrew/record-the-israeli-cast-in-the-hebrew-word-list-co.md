@@ -24,7 +24,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -137,3 +137,42 @@ The blackboard is a notepad to be written to often as the human and agent works 
 branch: hebrew-cast-context
 
 Plan: rewrite the cast bullets of coga/contexts/hebrew/word-list/SKILL.md into a "Course cast" section verified against hebrew/wordlist.py (PEOPLE, CITIES, PLACES, NOT_CAST, check_text) on main; add the pointing gap to Known gaps.
+
+## Handoff (implement)
+
+Changed only `coga/contexts/hebrew/word-list/SKILL.md` (commit 30318c1):
+- Owner-decision cast bullet trimmed to the decision (Israeli non-word names,
+  single-word cities, spares, name-that-is-a-word rule); the name lists moved
+  to a new "Course cast (`hebrew/wordlist.py`)" section. Spares noted as not in
+  code yet (must be added to PEOPLE + names.txt before use) — they are in
+  neither file on main.
+- New section: PEOPLE / CITIES (unpointed key -> pointed), PLACES and NOT_CAST
+  derivation, names.txt keeping old Tatoeba names, check_text guard + message,
+  homographs of old names (דָּן, עַד תּוֹם) rejected, Hebrew extra_rules
+  overriding the shared "names always pass" lines (generate + repair).
+- Known gaps: cast pointing not enforced (`_name` unpointed; niqqud review
+  skips names via `_is_name`); prefixes change the pointing.
+
+Verified on main 820acb2: check_text("עַד תּוֹם") flags תּוֹם, "הוּא דָּן" flags
+דָּן, mispointed "לְיוֹסֵי" passes (bind_words with a toy form set).
+
+## PR
+
+```yaml
+title: "docs: record the Israeli cast in the hebrew/word-list context"
+author: claude (claude-opus-5-5), attended coga launch
+head: 30318c1d18a01049a7a99b5e86e0c0114aa7cf43
+base: 820acb26b87ef52e29d6f210c08ca54f00f7a577
+review_depth: light  # docs-only, one context file; claims checked against code
+implementation: rewrite of cast bullets + new "Course cast" section + one Known gap
+deviations: none
+limitations: none known
+files:
+  coga/contexts/hebrew/word-list/SKILL.md: the ticket's only target
+checks:
+  - command: python -m unittest discover tools
+    result: OK, 275 tests (on head 30318c1)
+  - command: ad-hoc check_text calls on hebrew/wordlist.py (see handoff)
+    result: matches the documented behavior
+review: not run yet (later workflow step)
+```
