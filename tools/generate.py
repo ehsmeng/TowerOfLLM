@@ -984,6 +984,11 @@ def clear_range(paths: LanguagePaths, code: str, lo: int, hi: int) -> None:
     if later:
         sys.exit(f"--force {lo}..{hi}: entries {later[0]}..{later[-1]} exist after the range and "
                  f"depend on its grammar; use --to {later[-1]} to regenerate them too")
+    credited = sorted(n for n, (_, e) in have.items() if n >= lo
+                      and any(s.from_reader() for m in e.meanings for s in m.sentences))
+    if credited:
+        sys.exit(f"--force {lo}..{hi}: entries {credited} hold readers' sentences "
+                 f"that regenerating would delete; move them out first")
     for n, (p, _) in have.items():
         if n >= lo:
             p.unlink()

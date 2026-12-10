@@ -29,6 +29,8 @@ and writes the course repo given as ``--repo``; never run one while
     the entry's form, language ``normalize_text``); a fix that still fails
     after ``--retries`` rounds becomes ``keep``. Sentences that are dropped
     or rewritten can't empty a meaning, and entries keep an example.
+    Readers' sentences (``Sentence.from_reader``) are skipped: their ``review``
+    comes from ``tools/contrib.py`` and the sentence is never rewritten.
 
 ``audit``  The reviewer checks one sentence at a time, so it misses meanings
     that are missing altogether. Audited: every entry with a preposition
@@ -339,7 +341,9 @@ def flagged_items(entries: dict[int, Entry], concepts: list[GrammarConcept],
             continue
         for mi, m in enumerate(entries[n].meanings):
             for si, s in enumerate(m.sentences):
-                if s.review:
+                # a reader's sentence is never rewritten or dropped here: its
+                # review is ours (tools/contrib.py) and stays printed with it
+                if s.review and not s.from_reader():
                     out.append(Item(f"S{n}.{mi}.{si}", s.review, order=n, mi=mi, si=si))
     for c in concepts:
         if lo <= c.first_entry <= hi:

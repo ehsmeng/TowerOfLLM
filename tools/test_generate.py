@@ -195,6 +195,17 @@ class Force(unittest.TestCase):
             clear_range(self.paths, "de", 1, 2)
         self.assertEqual(len(existing_entries(self.paths)), 3)   # nothing deleted
 
+    def test_refuses_to_delete_readers_sentences(self):
+        from tools.generate import clear_range, existing_entries
+        from tools.schema import Entry, Sentence, load_json, dump_json
+        p = self.paths.entry(3, "du")
+        e = load_json(Entry, p)
+        e.meanings[0].sentences.append(Sentence("Du.", "You.", contributor="Anna"))
+        dump_json(e, p)
+        with self.assertRaisesRegex(SystemExit, r"\[3\]"):
+            clear_range(self.paths, "de", 2, 3)
+        self.assertEqual(len(existing_entries(self.paths)), 3)
+
 
 
 class Ahead(unittest.TestCase):
@@ -240,8 +251,16 @@ class Ahead(unittest.TestCase):
     def test_schema_rules(self):
         from tools.schema import Sentence, from_dict, SchemaError, to_dict, validate_entry
         e = self.entry()
-        e.meanings[0].sentences = [Sentence("a", "b", ahead=True), Sentence("c", "d")]
-        self.assertTrue(any("mixes" in x for x in validate_entry(e, "e")))
+        # Generator policies are not data rules (owner, 2026-12-09): mixing ahead and
+        # regular sentences, >2 ahead and >10 sentences per meaning all validate.
+        e.meanings[0].sentences = ([Sentence("a", "b", ahead=True)] * 3
+                                   + [Sentence("c", "d")] * 11)
+        self.assertEqual(validate_entry(e, "e"), [])
+        e.meanings[0].sentences = [Sentence("a", "b", contributor="Anna")]
+        self.assertEqual(validate_entry(e, "e"), [])
+        self.assertEqual(to_dict(e.meanings[0].sentences[0])["contributor"], "Anna")
+        e.meanings[0].sentences = [Sentence("a", "b", contributor=" ")]
+        self.assertTrue(any("contributor" in x for x in validate_entry(e, "e")))
         e.meanings[0].sentences = [Sentence("a", "b", ["x.y"], ahead=True)]
         self.assertTrue(any("cannot introduce" in x for x in validate_entry(e, "e")))
         self.assertNotIn("ahead", to_dict(Sentence("a", "b")))

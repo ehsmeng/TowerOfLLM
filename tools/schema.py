@@ -40,9 +40,12 @@ from pathlib import Path
 from typing import Any, get_args, get_origin, get_type_hints
 
 SCHEMA_VERSION = 1
+# Generator policies (tools.generate, tools.repair), not data rules: the
+# validator doesn't enforce them, so reader contributions (tools.contrib) may
+# go past them (owner, 2026-12-09).
 MAX_SENTENCES_PER_MEANING = 10
-MAX_GRAMMAR_EXAMPLES = 3
 MAX_AHEAD_PER_MEANING = 2   # "ahead" sentences: for meanings the known words can't show yet
+MAX_GRAMMAR_EXAMPLES = 3
 ORDER_WIDTH = 5
 
 # Coarse, language-neutral part-of-speech tags (Universal Dependencies UPOS).
@@ -65,8 +68,10 @@ class SchemaError(ValueError):
 # Sentences and grammar examples also accept an optional `review`: the
 # automatic reviewer's comment, which IS printed after the sentence in the PDF.
 # A sentence with `ahead: true` may use word forms from later in the course
-# (still from words.json); the PDF lists those words under it. Only for
-# meanings that have no regular sentence.
+# (still from words.json); the PDF lists those words under it. The generator
+# writes them only for meanings that have no regular sentence; a reader
+# contribution with 1-2 later forms is ahead too, next to regular sentences.
+# `contributor` names the reader who suggested a sentence (tools.contrib).
 # ---------------------------------------------------------------------------
 
 
@@ -77,7 +82,14 @@ class Sentence:
     grammar_notes: list[str] = field(default_factory=list)  # grammar.json ids introduced here
     review: str | None = None                  # reviewer comment, rendered after the sentence
     ahead: bool = False                        # uses later words (meaning not showable yet); omitted when false
+    contributor: str | None = None             # reader who suggested it, credited in THANKS.md (only if they want credit)
     notes: str | None = None
+
+    def from_reader(self) -> bool:
+        """A reader's sentence: credited, or stamped by tools/contrib.py's review
+        (anonymous ones have no contributor). Repair and regeneration leave
+        these alone."""
+        return bool(self.contributor) or "(tools/contrib.py" in (self.notes or "")
 
 
 @dataclass
@@ -390,8 +402,6 @@ def validate_entry(e: Entry, where: str) -> list[str]:
         mw = f"{where}.meanings[{i}]"
         if m.pos not in POS_TAGS:
             errs.append(f"{mw}.pos: '{m.pos}' not a UPOS tag")
-        if len(m.sentences) > MAX_SENTENCES_PER_MEANING:
-            errs.append(f"{mw}: {len(m.sentences)} sentences > {MAX_SENTENCES_PER_MEANING}")
         for j, s in enumerate(m.sentences):
             sw = f"{mw}.sentences[{j}]"
             errs += _check_text_en(s.text, s.en, sw)
@@ -400,12 +410,9 @@ def validate_entry(e: Entry, where: str) -> list[str]:
                     errs.append(f"{sw}.grammar_notes: bad id '{g}'")
             if s.ahead and s.grammar_notes:
                 errs.append(f"{sw}: an ahead sentence cannot introduce grammar")
-        n_ahead = sum(s.ahead for s in m.sentences)
-        if n_ahead and n_ahead != len(m.sentences):
-            errs.append(f"{mw}: mixes ahead and regular sentences (ahead is only for "
-                        f"meanings with no regular sentence)")
-        if n_ahead > MAX_AHEAD_PER_MEANING:
-            errs.append(f"{mw}: {n_ahead} ahead sentences > {MAX_AHEAD_PER_MEANING}")
+            if s.contributor is not None and (not s.contributor.strip()
+                                              or s.contributor != s.contributor.strip()):
+                errs.append(f"{sw}.contributor: must be a non-empty, trimmed name (omit it for no credit)")
     return errs
 
 
@@ -644,7 +651,6 @@ def json_schema(cls: type) -> dict:
     root = conv(cls)
     if "Meaning" in defs:
         defs["Meaning"]["properties"]["pos"] = {"enum": sorted(POS_TAGS)}
-        defs["Meaning"]["properties"]["sentences"]["maxItems"] = MAX_SENTENCES_PER_MEANING
     if "GrammarConcept" in defs:
         defs["GrammarConcept"]["properties"]["examples"]["maxItems"] = MAX_GRAMMAR_EXAMPLES
     return {"$schema": "https://json-schema.org/draft/2020-12/schema", **root, "$defs": defs}
