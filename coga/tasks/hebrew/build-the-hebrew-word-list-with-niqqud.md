@@ -138,6 +138,7 @@ ordinary ticket.
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
 ## Dev
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/25
 branch: hebrew-word-list
 
 ## Owner decisions (2026-12-10, attended session)
@@ -178,7 +179,7 @@ author: claude
 author_evidence: Implement session ran Claude Opus 5.5 (claude-opus-5-5), attended by the owner; peer-review fixes by Claude Opus 5.5, owner-approved.
 head: d173a05239f513cacc44f25974793782146dacf0
 base: 7d481a73da5a08b59b628c6e6be0a0bf0a36433d
-depth: careful
+depth: deep
 rationale: New language pipeline plus hooks in shared tools/frequency.py and a one-line hook use in tools/checker.py; German/French unchanged is proven by byte-identical rebuilds, but the Hebrew post-processing (pointing, prefixes) is linguistic and worth a reviewer's read.
 implementation: Neutral optional hooks in tools/frequency.py (and TOKEN_RE in tools/checker.py); hebrew/ inputs point Tatoeba Hebrew with Dicta's menaked model and split prefixes with dictabert-seg (pinned revisions, own venv, cached), map to plene spelling, normalize geresh, exclude names, and pin a signed-off 1-100 opening order.
 deviations: Ticket said use Dicta's model locally; current HF revisions are broken, so older revisions are pinned under transformers 4.46.3 in a separate venv. Owner added a spelling map (top 1,000) and keep-whole words (היום etc.).
