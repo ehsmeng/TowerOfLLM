@@ -202,3 +202,13 @@ review: >-
   independent), returned; covered b6494d7 vs 7bde724; 3 important findings,
   all fixed in 01a3638 (fixes not re-reviewed).
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `document-the-python-environment-the-full-test-suit`
+Recorded: 2026-12-10T19:33:37+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review must be a mapping.
