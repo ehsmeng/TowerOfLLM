@@ -1,0 +1,4 @@
+# Venv for hebrew/nakdan.py (Python 3.11); setup in its docstring.
+# transformers must stay 4.x: Dicta's pinned model code breaks under 5.x.
+torch==2.6.0
+transformers==4.46.3

@@ -108,7 +108,7 @@ class Violation:
 
 def tokenize(text: str, lang: ModuleType | None = None) -> Iterator[Token]:
     prev_end = None
-    for m in TOKEN_RE.finditer(text):
+    for m in getattr(lang, "TOKEN_RE", TOKEN_RE).finditer(text):
         gap = text[prev_end:m.start()] if prev_end is not None else ""
         ambiguous = prev_end is None or bool(AMBIGUOUS_GAP_RE.search(gap))
         prev_end = m.end()

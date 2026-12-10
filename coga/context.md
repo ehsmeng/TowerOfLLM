@@ -10,7 +10,8 @@ ticket.
 TowerOfLLM uses an LLM to build vocabulary courses for English speakers: a
 frequency-ordered "n+1" book with example sentences and grammar notes, plus one
 audio file per word entry. There are two courses so far, German (the first)
-and French. Every language mirrors the same layout and reuses the
+and French, and a Hebrew proof of concept in progress (book 1 = 100 words,
+right to left, every form with niqqud). Every language mirrors the same layout and reuses the
 language-neutral code in `tools/`.
 
 - Two kinds of repo. This hub (TowerOfLLM) holds `tools/`, `coga/`, and each
@@ -18,9 +19,10 @@ language-neutral code in `tools/`.
   `wordlist.py`, `names.txt`, plus per-language extras such as French's
   `spelling.txt` and `homophones.txt`). Each course's outputs (`json/`,
   `audio/`, book PDFs) live at the root of its own repo,
-  `TowerOfLLM-<Language>` (github.com/ehsmeng/TowerOfLLM-German and
-  github.com/ehsmeng/TowerOfLLM-French, checked out next to the hub as
-  `../TowerOfLLM-German` and `../TowerOfLLM-French`). The hub no longer tracks outputs; its history
+  `TowerOfLLM-<Language>` (github.com/ehsmeng/TowerOfLLM-German,
+  github.com/ehsmeng/TowerOfLLM-French and github.com/ehsmeng/TowerOfLLM-Hebrew,
+  checked out next to the hub as `../TowerOfLLM-German`, `../TowerOfLLM-French`
+  and `../TowerOfLLM-Hebrew`). The hub no longer tracks outputs; its history
   still has the old copies.
 - Every tool takes the hub input directory plus `--repo <course checkout>`
   (required), e.g. `python -m tools.checker german --repo ../TowerOfLLM-German`.
@@ -41,7 +43,7 @@ language-neutral code in `tools/`.
   `first 1000 german words.pdf` in the course repo); a second book may follow.
 - Learning order is frequency order, with each form moved at most
   `max_reorder` (50) positions; forms in `reorder_exempt` may move earlier
-  without limit (German: `ja`, `nein`; French: none). Reorders live in
+  without limit (German: `ja`, `nein`; French: none; Hebrew: `כֵּן`, `לֹא`). Reorders live in
   `<lang>/order.txt`. The learning
   order must be final before content and audio exist, because it drives the
   entry and audio filenames (`00001 ich.json`, `00001 ich.mp3`).
@@ -59,7 +61,7 @@ language-neutral code in `tools/`.
 - Tests: `python -m unittest discover tools` (fixture `docs/example/german`;
   no course repo needed).
 - Focused contexts to attach under a ticket's `contexts:` when relevant:
-  `german/word-list`, `german/content-generation`,
+  `german/word-list`, `french/word-list`, `hebrew/word-list`, `german/content-generation`,
   `french/content-generation`, `course/book-pdf`, `course/audio`.
 
 ## Defaults for agents
