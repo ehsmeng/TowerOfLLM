@@ -448,3 +448,4 @@
 2026-12-10 20:38 v1 [hebrew/prefix-vowel-next-letter-rule] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-10 20:38 v1 [hebrew/prefix-vowel-next-letter-rule] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-10 20:38 v1 [hebrew/prefix-vowel-next-letter-rule] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-10 20:44 v1 [hebrew/prefix-vowel-next-letter-rule] [agent:claude] advanced to step 2 (peer-review) → codex

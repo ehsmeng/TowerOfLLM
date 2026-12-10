@@ -24,7 +24,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -150,3 +150,75 @@ The blackboard is a notepad to be written to often as the human and agent works 
 ## Dev
 
 branch: prefix-vowel-next-letter
+
+## Handoff (implement, 2026-12-10)
+
+Commit 9c4a3aa on `prefix-vowel-next-letter` (pushed, rebased on main).
+
+What changed (`hebrew/wordlist.py`):
+- `_prefix_vowels_ok(prefix, stem="")` now also runs `_fits_next` per prefix
+  letter against the letter after it (next prefix letter or the stem's first
+  letter). The table `PREFIX_VOWELS` is unchanged. New: `HATAF`, `BEFORE`,
+  `_vowel`, `_fits_next`. Only `_split_known` passes the stem;
+  `_split_segmented` (corpus build) is untouched, so `words.json` does not change.
+- Rules as in the ticket: patach free; qamats on ה ב כ ל only before
+  א ע ר ה ח ז; segol on ה ב כ ל only before ה ח ע; hiriq on ב כ ל ו only
+  before a shva or י; a vowel copying the next letter's hataf always passes.
+  מ and ש are not checked (מִ / מֵ / שֶׁ are their own vowels).
+
+Two judgment calls beyond the ticket text (owner confirmed both, 2026-12-10):
+1. **ו is exempt from the qamats/segol rules** (hiriq rule still applies, as
+   the ticket lists). Applied to ו, qamats refused 84 correct corpus tokens:
+   וָשׁוּב (45), וָלַיְלָה (13), וָשָׁם, וָמַעְלָה, וָשֵׁשׁ … (pretonic וָ).
+2. **Names skip the next-letter rule** (`_split_known`: stem passed as "" when
+   `_name(stem)`); the per-letter table still applies. Reason: the existing
+   `niqqud_diffs` test לָמַרִי vs לְמֶרִי (prefix before names is unreliable in
+   the nakdan, deliberate in a9b397c) failed otherwise. Cost: a mispointed
+   prefix before a cast name (לָיוֹסִי) still passes; cast pointing is already
+   a known gap. 1-100 is unaffected either way (measured).
+
+Test changes (`tools/test_checker.py`, class Hebrew): `FORMS` extended at the
+end (no order shifts); the old assertion לִבַּיִת -> לְ + בַּיִת became
+לִשְׁנַיִם (לִבַּיִת is now rightly refused); 5 new tests, one per rule /
+exception.
+
+Measured (scratch script, all 5,000 forms bound):
+- 1-100 (entries + grammar.json in ../TowerOfLLM-Hebrew): 0 of 5,255 tokens
+  change (prototype counted 4,177 tokens; different string selection).
+- Corpus (nakdan cache, segmenter splits whose parts are all forms and not
+  kept whole by lexicon-first): 175,823 tokens. b+ newly disagrees with the
+  segmenter on 138 (57 distinct), prototype ~142. Top: הָמוּם 39, הֶרְגֵּל 21,
+  הָדּוֹר 6, בִּמָקוֹם 6, הָשֵׁב 3, בִּזָוִוית 3, כִּנָשִׂיא 3, בִּשָׁלוֹשׁ 3,
+  בָּכֵן 2, בָּגִיר 2 … nearly all nakdan/segmenter errors, rightly unsplit.
+
+For retro: the `hebrew/word-list` context could note the two exemptions
+above under "Known gaps" (וָ free; prefix before a name unchecked).
+
+## PR
+
+```yaml
+title: Check Hebrew prefix vowels against the next letter
+author: claude
+author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch.
+head: 9c4a3aa1a11e351f0bb0b585ff58b28a8fda3aef
+base: 8de7fd25bc5185822c6de3fad33118cf708c4f56
+depth: skim
+rationale: Hub-only checker rule with tests and a measured zero effect on committed content; read the two exemptions (ו qamats, names).
+implementation: _prefix_vowels_ok checks each prefix letter's vowel against the next letter (b+); _split_known passes the stem, except before a name.
+deviations: ו is exempt from the qamats/segol rules, and names from the whole next-letter check; both are not in the ticket text, reasons on the blackboard.
+limitations: Patach without the article dagesh stays accepted by design; a wrong prefix vowel before a cast name still passes.
+files:
+  hebrew/wordlist.py: The b+ next-letter rule in _prefix_vowels_ok / _split_known.
+  tools/test_checker.py: Tests for each rule and exception; the old hiriq-before-ב assertion is now a refusal.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: No code review yet; the workflow's review step follows implement.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 9c4a3aa1a11e351f0bb0b585ff58b28a8fda3aef
+    base: 8de7fd25bc5185822c6de3fad33118cf708c4f56
+    detail: Ran 280 tests, OK.
+```
