@@ -196,3 +196,10 @@ kaikki French findings: simple tenses are single forms; compound tenses are only
 - Owner approved all six points as built; no changes to `verbs.json`, the tools or the docs.
 - Re-run: `python -m unittest discover tools` 185 OK; `tools.schema validate` french 0 errors, german 0 errors; `tools.checker french` 0 problems; no `review` text in verbs.json.
 - Hub work was already committed and pushed (`751be9e`). TowerOfLLM-French `e5bfa98 Verbs: conjugation tables` pushed to origin/main.
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: Context: content-generation run gotchas (push preflight, mid-run code, audit unreviewed) and French verb approvals

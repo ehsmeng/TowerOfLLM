@@ -209,3 +209,10 @@ TowerOfLLM-French main == origin/main. 1,000 entries, 10,587 sentences (99 ahead
 Total cost about $64: pilot $4.84, 101–1,000 $52.29, regenerating 125/184 $0.25, repair runs $6.08, trials ~$1.
 Hub PRs: #14 (tools/repair.py) and #15 (checker fix for whole apostrophe words), both merged. Context `french/content-generation` updated with the costs and the owner's editorial decisions.
 Follow-ups for later tickets: verb tables, audio, book PDF (out of scope). Audit additions were not themselves reviewed by the reviewer pass.
+
+## Retro
+
+status: processed
+skill: retro/done-ticket
+result: knowledge-pr
+title: Context: content-generation run gotchas (push preflight, mid-run code, audit unreviewed) and French verb approvals
