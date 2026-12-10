@@ -101,7 +101,7 @@ from tools.frequency import load_language_module
 from tools.generate import (DEFAULT_MODEL, POS, PRICES, PROMPT_DEFAULTS, REPO, GenExample,
                             Generator,
                             _entry_dict, batch_people, existing_entries, known_block,
-                            lang_review, load_grammar, prompts_for, uses_form, vocab_block)
+                            lang_ready, lang_review, load_grammar, prompts_for, uses_form, vocab_block)
 from tools.repo import add_repo_args, check_push, commit, require_repo
 from tools.repo import push as push_repo
 from tools.schema import (GRAMMAR_ID_RE, MAX_AHEAD_PER_MEANING, MAX_GRAMMAR_EXAMPLES,
@@ -1225,6 +1225,7 @@ def main(argv: list[str] | None = None) -> int:
     paths = LanguagePaths(a.lang, repo)
     words = load_json(WordList, paths.words)
     lang = load_language_module(a.lang)
+    lang_ready(lang)
     t = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     gen = Generator(a.model, a.effort,
                     REPO / "cache" / "repair" / f"{a.lang.name}-{a.mode}-{t}-{a.model}.jsonl")

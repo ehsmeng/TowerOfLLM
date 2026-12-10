@@ -277,6 +277,13 @@ class Hebrew(unittest.TestCase):
         self.assertEqual(bad(self.v, "וּבַבַּיִת", 7, self.he), [])
         self.assertEqual(bad(self.v, "וּבַבַּיִת", 6, self.he), ["בַּיִת"])
 
+    def test_prefix_needs_a_vowel_it_can_take(self):
+        self.assertEqual(self.toks("הִבַּיִת"), ["הִבַּיִת"])       # ה takes the article vowels only
+        self.assertEqual(self.toks("בֻּבַּיִת"), ["בֻּבַּיִת"])     # qubuts: never a prefix vowel
+        self.assertEqual(self.toks("לִבַּיִת"), ["לְ", "בַּיִת"])   # hiriq ל is a real prefix vowel
+        self.assertEqual(self.toks("מִלִּי"), ["מִ", "לִי"])
+        self.assertEqual(self.toks("מַלִּי"), ["מַלִּי"])
+
     def test_whole_form_wins(self):
         self.assertEqual(self.toks("שֶׁלִּי"), ["שֶׁלִּי"])       # "my", not שֶׁ + לִי
         self.assertEqual(self.toks("וְהַיּוֹם"), ["וְ", "הַיּוֹם"])
@@ -309,6 +316,19 @@ class Hebrew(unittest.TestCase):
         self.assertEqual(d, [("בְּבַיִת", "בַּבַּיִת")])
         self.assertEqual(self.he.niqqud_diffs("כָּל הַיּוֹם", "כׇּל הַ\ue001יּוֹם"), [])
         self.assertEqual(self.he.niqqud_diffs("לְמַרִי", "לְ\ue001מֶרִי"), [])   # names skipped
+        self.assertEqual(self.he.niqqud_diffs("לָמַרִי", "לְ\ue001מֶרִי"), [])   # prefix too (nakdan unreliable)
+        self.assertEqual(self.toks("לֻמַרִי"), ["לֻמַרִי"])                    # but never an impossible vowel
+
+    def test_translit_syllables(self):
+        ct = self.he.check_translit
+        self.assertEqual(ct("רוּחַ", "rúakh"), [])                 # furtive patach: two syllables
+        self.assertEqual(ct("רוּחַ", "ruakh"), ["'ruakh': mark the stressed syllable (á é í ó ú)"])
+        self.assertEqual(ct("בַּיִת", "báyit"), [])
+        self.assertEqual(ct("כֵּן", "ken"), [])
+        self.assertEqual(ct("בֵּית", "beit"), [])                  # diphthong: one syllable
+        self.assertEqual(ct("כְּדֵי", "kdei"), [])
+        self.assertEqual(ct("אֲנִי", "aní"), [])
+        self.assertEqual(ct("בֵּית", "béit"), ["'béit': one syllable, no stress mark"])
 
 
 if __name__ == "__main__":

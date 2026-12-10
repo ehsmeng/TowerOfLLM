@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from tools.checker import Vocabulary
 from tools.generate import (GenBatch, GenConcept, GenEntry, GenExample, GenMeaning,
@@ -389,6 +390,30 @@ class LangReview(unittest.TestCase):
         self.assertEqual(lang_review([Sentence(text="a", en="x")], object()), 0)
 
 
+class LangReady(unittest.TestCase):
+    """lang_ready: the optional check_ready hook stops a run before any API call."""
+    def test_exits_with_the_hooks_message(self):
+        from tools.generate import lang_ready
+
+        class Lang:
+            @staticmethod
+            def check_ready():
+                return "no nakdan"
+        with self.assertRaises(SystemExit) as cm:
+            lang_ready(Lang)
+        self.assertEqual(cm.exception.code, "no nakdan")
+
+    def test_ready_or_no_hook(self):
+        from tools.generate import lang_ready
+
+        class Lang:
+            @staticmethod
+            def check_ready():
+                return None
+        lang_ready(Lang)
+        lang_ready(object())
+
+
 class Translit(unittest.TestCase):
     """fill_translit: one extra call, only for a language with a TRANSLIT prompt."""
     class Gen:
@@ -433,6 +458,23 @@ class Translit(unittest.TestCase):
         gen = self.Gen()
         self.assertEqual(fill_translit(gen, self.entries(), object(), 3, "t"), [])
         self.assertEqual(gen.prompts, [])
+
+    def test_backfill_only_entries_without_one(self):
+        import tempfile
+        from tools.generate import backfill_translit
+        from tools.schema import Entry, load_json
+        es = self.entries()
+        es[1].translit = "ze"
+        lang = type("L", (), {"TRANSLIT": "x"})
+        gen = self.Gen({"items": [{"order": 1, "translit": "aní"}]})
+        with tempfile.TemporaryDirectory() as d:
+            have = {e.order: (Path(d) / f"{e.order}.json", e) for e in es}
+            self.assertEqual(backfill_translit(gen, have, [1, 2], lang, 1, "t"), (1, []))
+            self.assertEqual(load_json(Entry, have[1][0]).translit, "aní")
+            self.assertFalse(have[2][0].exists())                 # already had one: untouched
+        self.assertEqual(len(gen.prompts), 1)
+        self.assertNotIn("זֶה", gen.prompts[0])
+        self.assertEqual(backfill_translit(self.Gen(), have, [1, 2], object(), 1, "t"), (0, []))
 
 
 if __name__ == "__main__":

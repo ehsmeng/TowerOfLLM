@@ -343,6 +343,35 @@ def _known(token: str) -> bool:
 
 _LEAD = re.compile(f"[{LETTERS}][{POINTS}]*")
 
+PATACH, QAMATS_, SEGOL, TSERE, HIRIQ = "\u05b7", "\u05b8", "\u05b6", "\u05b5", "\u05b4"
+SHIN_DOT, SIN_DOT = "\u05c1", "\u05c2"
+_ARTICLE = {PATACH, QAMATS_, SEGOL}                 # the article, also hidden in ב כ ל
+# The vowels a prefix letter can carry (DAGESH alone: the shuruk וּ). A token
+# whose leading letters have any other vowel is not split: הָבַּיִת and
+# בִּבַּיִת stay one unknown word.
+PREFIX_VOWELS = {
+    "ו": {SHVA, DAGESH, PATACH, QAMATS_, HIRIQ, SEGOL},
+    "ה": _ARTICLE,
+    "ב": {SHVA, HIRIQ, TSERE} | _ARTICLE,
+    "כ": {SHVA, HIRIQ, TSERE} | _ARTICLE,
+    "ל": {SHVA, HIRIQ, TSERE} | _ARTICLE,
+    "מ": {HIRIQ, TSERE},
+    "ש": {SEGOL},
+}
+
+
+def _prefix_vowels_ok(prefix: str) -> bool:
+    """Each letter of a pointed prefix carries one vowel it can take."""
+    for m in _LEAD.finditer(form_key(prefix)):
+        letter, pts = m.group()[0], m.group()[1:]
+        if letter == "ו" and pts == DAGESH:
+            vowel = DAGESH
+        else:
+            vowel = "".join(c for c in pts if c not in (DAGESH, SHIN_DOT, SIN_DOT))
+        if vowel not in PREFIX_VOWELS.get(letter, ()):
+            return False
+    return True
+
 
 def _split_known(token: str) -> list[str]:
     if _known(token):
@@ -356,7 +385,7 @@ def _split_known(token: str) -> list[str]:
             pos = m.end()
         else:
             bare = strip_points(token[:pos])
-            if bare in PREFIXES and pos < len(token):
+            if bare in PREFIXES and pos < len(token) and _prefix_vowels_ok(token[:pos]):
                 rest = _split_known(_stem(token[pos:]))
                 if _known(rest[-1]):
                     return [PREFIXES[bare]] + rest
@@ -441,12 +470,25 @@ def _is_name(word: str) -> bool:
 
 def niqqud_diffs(text: str, pointed: str) -> list[tuple[str, str]]:
     """(word as written, nakdan's pointing) for each word where they differ.
-    Names are skipped: foreign names have no standard pointing (the nakdan
-    writes מַיְיק, אָן for מַייק, אַן) and match every pointing anyway."""
+    Names are skipped, prefixes included: foreign names have no standard
+    pointing (the nakdan writes מַיְיק, אָן for מַייק, אַן) and match every
+    pointing anyway, and the nakdan's own pointing of the name shifts the
+    prefix vowel it expects (לָטוֹנִי, מְמָּארִי on 1-100: all false flags).
+    The checker's PREFIX_VOWELS still rejects a vowel no prefix can take."""
     a, b = _words(unicodedata.normalize("NFC", text).translate(GERESH)), _words(pointed)
     if len(a) != len(b):
         return [(text, pointed.replace(SEG, ""))]
     return [(x, y) for x, y in zip(a, b) if form_key(x) != form_key(y) and not _is_name(x)]
+
+
+def check_ready() -> str | None:
+    """Hook for tools.generate and tools.repair, run before any API call:
+    why ``review_texts`` can't run here (no nakdan venv), or None."""
+    py = nakdan_python()
+    if Path(py).exists():
+        return None
+    return (f"{py}: no nakdan venv, needed for the niqqud check; see hebrew/nakdan.py for "
+            f"setup (or set HEBREW_NAKDAN_PYTHON)")
 
 
 def review_texts(texts: list[str]) -> list[list[str]]:
@@ -564,7 +606,10 @@ def check_translit(form: str, translit: str) -> list[str]:
     out = []
     for word in translit.split():
         n = sum(ch in _ACUTE for ch in word)
-        vowels = len(re.findall(f"[aeiou{_ACUTE}]+", word))
+        # Each vowel letter is a syllable (rúakh, with its furtive patach, has
+        # two), except a diphthong ending in an unaccented i before a
+        # consonant or the word's end (beit, kdei).
+        vowels = len(re.findall(f"[aeiou{_ACUTE}](?:i(?![aeiou{_ACUTE}]))?", word))
         if n > 1:
             out.append(f"{word!r}: more than one stress mark")
         elif n == 0 and vowels > 1:
