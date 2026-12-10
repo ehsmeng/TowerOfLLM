@@ -26,3 +26,14 @@ sweeps this file and files a ticket per entry.
 - evidence: coga/recurring/digest/ticket.md:6
 
 `coga/recurring/digest/ticket.md` (lines 6-7, 22-34, 49-52) and its sibling `spool.md` describe a `coga digest` consumer command and a Done-ticket spool fed by `coga.notification.notify`. The installed CLI has no `digest` subcommand ("No such command"), and the package ships no digest recurring template or spool code. The packaged `recurring/autoclose-merged` template still says done events spool "when `recurring/digest/` is installed". Only Coga's implementation can say whether digest was removed or renamed and what the retirement path is for clients that still carry the template. Locally, Dream PR #4 proposes removing the template.
+
+## Follow-up to the 2026-11-30 onboarding and digest entries
+
+- id: 2026-12-10-follow-up-to-the-2026-11-30-onboarding-and-digest-entries
+- repo: TowerOfLLM
+- date: 2026-12-10
+- class: stale
+- target: coga/upstream-coga.md
+- evidence: coga/workflows/build/onboarding.md:1
+
+Corrections to two earlier entries, without rewriting them. (1) The onboarding entry says the local `coga/workflows/build/onboarding.md` maps to the packaged `templates/coga/bootstrap/workflows/build/onboarding.md`. In installed coga 0.4.1 no such bootstrap file exists. The twin is the init-copied `templates/coga/workflows/build/onboarding.md`, so the question is whether `coga init` copies `workflows/` once and never refreshes it, not whether a local copy shadows a bundled one. The substance holds: the local copy still hard-codes `coga/contexts/product/vision/SKILL.md` and carries the `create_task` / `marketing/coga-ticket-creates` bare-draft text. The local `coga/recurring/dream/ticket.md` (12.6 KB) still lags the packaged template (43 KB). (2) The digest entry's "Dream PR #4 proposes removing the template" has landed (d846001), and the installed `coga/internals/spool-merge` context says the digest spool no longer exists. The packaged `recurring/autoclose-merged` template and the seeded `coga/coga.toml` notification comment still say outcome events "spool into the daily digest", so the upstream drift remains.

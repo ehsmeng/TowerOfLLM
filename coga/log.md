@@ -345,3 +345,4 @@
 2026-12-10 11:16 v1 [recurring/dream] [human:ehsmeng] launched (operator=claude, agent=claude)
 2026-12-10 11:27 v1 [document-the-python-environment-the-full-test-suit] [human:ehsmeng] created (status=draft)
 2026-12-10 11:27 v1 [capture-the-add-a-language-procedure-in-a-new-lang] [human:ehsmeng] created (status=draft)
+2026-12-10 11:27 v1 [recurring/dream] [agent:claude] slack: Dream 2026-12-10: validate-drift 1 warn (resolved), 5 knowledge PRs (#20-#24) + 8 direct deletes, 4 drift/stale PRs (#16-#19), 2 gap drafts, 1 upstream entry; orphan cleanup no-op.
