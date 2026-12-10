@@ -6,6 +6,7 @@ contexts:
   - french/content-generation
   - german/content-generation
   - course/repos
+  - hebrew/word-list
 workflow:
   name: code/with-review
   steps:
@@ -37,7 +38,10 @@ Depends on hebrew/build-the-hebrew-word-list-with-niqqud (learning order signed 
 - Every Hebrew sentence and headword is fully pointed (niqqud), in the spelling convention the word-list ticket settled.
 - Niqqud check: run the same local nakdan over every generated sentence; where the LLM's pointing and the nakdan's disagree, flag it for review (check_text or a repair-pass rule). Do not trust LLM niqqud unchecked.
 - Known-words rule (tools.checker): match tokens after prefix-clitic splitting and niqqud normalization (strip cantillation, NFC, consistent mark order), so the rule works on pointed text.
-- Headword transliteration if the word-list ticket decided to keep it.
+- Headword transliteration: decided (owner, 2026-12-10) as an optional
+  `translit` field on the entry, filled by this ticket (romanization on the
+  headword only, not on sentences); add it to `tools/schema.py` and
+  `docs/format.md`.
 - Owner reviews the 1-100 output before the book and audio tickets start.
 
 ## Context
