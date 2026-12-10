@@ -138,6 +138,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 ## Dev
 
 pr: https://github.com/ehsmeng/TowerOfLLM/pull/26
+merged: 2026-12-10 by owner (merge commit ae56e5b)
 branch: hebrew-content
 
 ## Plan (owner-approved 2026-12-10)
@@ -308,23 +309,3 @@ checks:
     base: adc9fe2f9634218c42382fd5b79ba1a9afea53a7
     detail: Identical hashes at implement time; the review fixes do not touch prompt code.
 ```
-
-## Recipe Failure
-
-Recipe: `open-pr`
-Exit: 2
-Task: `hebrew/generate-hebrew-content-for-entries-1-100`
-Recorded: 2026-12-10T15:28:02+00:00
-
-    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
-    PR presentation: review kind must be independent, self, or none.
-
-## Recipe Failure
-
-Recipe: `open-pr`
-Exit: 2
-Task: `hebrew/generate-hebrew-content-for-entries-1-100`
-Recorded: 2026-12-10T15:28:14+00:00
-
-    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
-    PR presentation: reviewer must be a compact identity.
