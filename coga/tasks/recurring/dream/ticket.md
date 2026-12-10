@@ -255,3 +255,46 @@ Result: 1 issue(s): 0 direct fix, 1 PR proposal, 0 human-needed.
 
 - `generate-german-audio-files`: `large-blackboard` (warn) - blackboard region is 38.9 KiB (warning threshold 32.0 KiB); it is included in launch prompts. Consider summarizing old notes.
   Remediation: Propose the `coga/blackboard` bloated-blackboard remedy: promote a file-form task to directory form (a task that already has `<slug>/ticket.md` keeps its directory), move dated evidence into sibling attachments, move abandoned designs into the single `## Superseded designs` section (it does not count toward the size), move material several tickets cite into an unattached context, and leave the current handoff, worklist and verification on the blackboard with a pointer to each. Keep `## Dev` and `## Blockers` in place under the `coga/blackboard` contract; CLI readers do not follow attachment links for that state. Move, do not delete.
+
+## Findings
+
+Phase 2 (knowledge scan): shards k1, k2, k3 complete → `reported`. Phase 3
+(contract audit): shard c1 complete → `reported`. 21 shard findings, 19 after
+de-dup (k1+c1 french typography; k1+c1 german/word-list reorder_exempt). Full
+text: `coga/.coga/dream-scans/dream-2026-12-10/*/findings.md` (gitignored, removed after merge).
+
+Extract (Phase 4, all `source: done`):
+- E1 build-the-french-frequency-word-list-in-1990-spell → new `french/word-list` context
+- E2 generate-french-course-content-for-forms-1-1000 → german/content-generation (push preflight, repair-vs-generate concurrency, audit additions unreviewed, venv split)
+- E3 generate-french-verbs-json-for-the-verb-appendix → french/content-generation (falloir #21, pouvoir no imperative, owner label approvals)
+- E4 generate-german-audio-files → course/audio (declined bulk regen, --asr torch reasons, launch facts, Whisper normalisation limit)
+- E5 generate-french-audio-files → course/audio (carrier comparison, reference-voice licences, porting gotchas)
+- E6 render-the-french-book-pdf → course/book-pdf (unit tests overwrite cached German book model)
+- E7 split-course-into-hub-per-language-output-repos → new `course/repos` context
+
+Stale / drift:
+- S1 (k1 stale + c1 drift) french/content-generation §Typography says PDF spacing is a "later ticket" → overlaps Phase 4 (fold into French content retro PR)
+- S2 (k1 stale + c1 drift) german/word-list says ja/nein exemption applies in every language; French has `reorder_exempt = []` → overlaps Phase 4 (fold into french/word-list retro PR)
+- S3 (k2 stale) course/audio: homophones also accepted on sentence lines since 2026-12-07 → context part overlaps Phase 4 audio PR; `tools/audio.py` load_homophones docstring + `french/homophones.txt` header go to a Phase 6 PR
+- S4 (k3 stale) coga/context.md describes a German-only repo
+- S5 (k3 stale) autonomy workflows' report step posts to a notification channel this repo doesn't configure
+- D3 (c1) README Repos section lists only German (+ typo "creatomg")
+- D4 (c1) docs/format.md: French "later", reorder_exempt "any language", German spelling as universal
+- D5 (c1) docs/format.md layout omits tools/repair.py, en_spelling.txt; cites retired `write-sentence-checker`
+- X1 (k3 gap, reclassified drift: unshipped scope of the done digest autofix) `.gitattributes` still has `**/spool.md merge=union`
+
+Gap (Phase 6 → draft tickets):
+- G1 no documented Python environment for the full test suite (.venv is audio-only, lacks anthropic)
+- G2 no home for the "add a language behind hooks, prove German unchanged" procedure (course/new-language)
+
+owner: coga:
+- U1 coga/upstream-coga.md entries need follow-up: onboarding twin path is `templates/coga/workflows/...`, digest removed locally (d846001) but packaged autoclose-merged still says "spool into the daily digest"
+
+Phase 1 note: the `large-blackboard` warning on generate-german-audio-files is resolved by its Phase 4 deletion.
+
+## Dream Skill: cleanup-orphan-markers
+
+Generated: 2026-12-10T10:26:51+00:00
+Task: `recurring/dream`
+
+Result: no-op. No cleanup-eligible processed done tickets still have task directories.
