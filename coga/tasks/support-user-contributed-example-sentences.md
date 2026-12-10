@@ -18,7 +18,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 agent: claude
 ---
 
@@ -141,3 +141,73 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Decisions (owner, 2026-12-09, build session)
+- Contributors send a small TOML snippet, never JSON: top-level optional `name`,
+  then `[[suggestion]]` blocks with `word` (form or book number), `sentence`,
+  optional `english`. Owner runs `tools.contrib add` per mail: appends to the
+  entry's first meaning on `contributions`, one commit per mail; their English
+  is kept in `notes`, `en` is a placeholder until review writes ours.
+- Validator drops three generator policies: 10 per meaning, ahead/regular mix,
+  max 2 ahead per meaning (generator keeps all three). Contributed sentences are
+  identified by diffing against main; no marker field.
+- Review writes the safe fixes as one commit on `contributions` (our `en`,
+  printed `review`, `ahead: true`, meaning moves). Reported for the owner: new
+  meanings (applied via `--apply FILE`), restatements, >2 new words, form
+  missing, English mismatch.
+- Agent interpretation: contributed sentences never introduce a grammar concept
+  (no grammar_notes); a concept worth noting goes into the printed review.
+
+## Built (build step, 2026-12-09; uncommitted in hub, README uncommitted in TowerOfLLM-German)
+- `tools/schema.py`: `Sentence.contributor` (optional, non-empty trimmed);
+  validator no longer enforces 10/meaning, ahead-mix, 2-ahead (constants kept
+  for generate/repair). JSON Schema maxItems dropped. `docs/format.md` updated.
+- `tools/checker.py`: `--contributions [--base main]`; `contributed()` = entry
+  sentences whose text is not in the same entry at merge-base(main, HEAD);
+  verdict regular / ahead (1-2 later forms) / report (3+ or not in word list).
+- `tools/audio.py run`: `--entries 12,345` filter, `--redo` (deletes those mp3s
+  first). Release doesn't use --redo (deletes once, so a rerun resumes).
+- `tools/contrib.py`: `add MAIL.toml`, `review` (+ `--apply FILE`, `--again`),
+  `release`, `thanks`. Details in its docstring. Review stamps
+  `reviewed by <model>` in notes; release refuses unreviewed / pending `en`.
+- Tests: `tools/test_contrib.py` (+ schema test in test_generate, audio test);
+  235 pass.
+- Course README "Suggest a sentence" section: mail address is a placeholder
+  `EMAIL-TBD` (owner to fill).
+
+## Scratch round (2026-12-09)
+Scratch clone + local bare origin under the session scratchpad
+(/tmp/claude-1000/s/172028717076/scratchpad: German/, origin.git, mail/).
+Five mails: clean (Zeit), ahead (Haus, Jonas Weber), new meaning (mal
+"times", also ahead), English mismatch (schon), move (sein "his"), plus a
+3-later-forms sentence and a restatement. Review cost ~$0.05 total.
+Release (scratch, --push to the local bare origin) finished rc=0: merge, 5 mp3s
+re-recorded in 803 s (0 fallback lines), THANKS.md, PDF, validate+checker,
+main and contributions pushed, contributions == main afterwards.
+Outputs for the owner: scratchpad/review-report.md (both review runs),
+German/THANKS.md, German/audio/00066 sein.mp3 (old copy in old-audio/),
+German/first 1000 german words.pdf (contributed `mal` sentence on its page).
+
+## Owner answers (2026-12-10) and what changed
+- Mail: tower.of.llm.<language>@engene.se. How-to lives in CONTRIBUTING.md
+  in each course repo (German and French); README has a short pointer;
+  THANKS.md generated in both (empty). Owner rule: the PDF never says how
+  to contribute (it must be possible to switch contributions off by editing
+  GitHub only); a names-only thanks line in the PDF is fine.
+- PDF: credits page gets "Thanks. ... Thank you to A and B." when the book
+  has credited sentences (`contributors` in the model, sorted by count).
+- Restatement = same sentence word for word except a swapped name/number;
+  anything else (other subject, pronoun, verb, context) is a new sentence.
+  The scratch `schon` drop would no longer be proposed. Prompt tightened.
+- Protection: `Sentence.from_reader()` = contributor set or the
+  tools/contrib.py review stamp in notes (covers anonymous ones).
+  `repair flags` skips them; `generate --force` refuses to delete entries
+  holding them. Only `repair flags` touched existing sentences: it walks
+  every sentence with a printed `review`, which a contributed sentence can have.
+- German PDF re-render with current template: owner ok.
+- 238 tests pass.
+
+## Still open for finalize
+- Update german/content-generation + course/audio contexts with the release
+  procedure; commit hub changes, both course READMEs, CONTRIBUTING.md and
+  THANKS.md.

@@ -321,3 +321,4 @@
 2026-12-09 20:15 v1 [support-user-contributed-example-sentences] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-09 20:15 v1 [support-user-contributed-example-sentences] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-09 20:15 v1 [support-user-contributed-example-sentences] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-10 11:02 v1 [support-user-contributed-example-sentences] [agent:claude] advanced to step 2 (review) → ehsmeng
