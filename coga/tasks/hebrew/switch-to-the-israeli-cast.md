@@ -277,11 +277,11 @@ files:
   tools/test_generate.py: Hebrew prompt suggests exactly the six people and lists the new cities.
 review:
   reviewer: claude(self)
-  kind: code-review skill (default effort), Claude Opus 5.5 subagent
+  kind: self
   status: returned
   head: f9f54b3
   base: 325bc935f5b8c3f7cd74108cde3f869615956aca
-  detail: 4 findings. 3 fixed in 9e8f86e (prompt contradiction, guard message for homographs and mis-pointed words). Pointing enforcement was skipped as a limitation (owner OK). The fix commit was read in the same session, not re-reviewed by the tool.
+  detail: code-review skill (default effort) run by a Claude Opus 5.5 subagent. 4 findings. 3 fixed in 9e8f86e (prompt contradiction, guard message for homographs and mis-pointed words). Pointing enforcement was skipped as a limitation (owner OK). The fix commit was read in the same session, not re-reviewed by the tool.
 checks:
   - command: python -m unittest discover tools
     status: passed
@@ -327,3 +327,13 @@ Recorded: 2026-12-10T19:09:48+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: review kind must be independent, self, or none.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/switch-to-the-israeli-cast`
+Recorded: 2026-12-10T19:09:55+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
