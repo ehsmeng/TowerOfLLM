@@ -126,6 +126,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/29
 branch: docs-test-venv
 
 ## Plan (agreed with owner 2026-12-10)
@@ -173,11 +174,12 @@ locally, 275 tests OK. Audio .venv untouched. No adjacent bugs found.
 
 ```yaml
 title: Document the venv the test suite needs
-author: claude-opus-5-5 (Claude Code, attended implement session; peer-review fixes by claude-opus-5-5)
+author: claude-opus-5-5
+author_evidence: Attended implement session and peer-review fixes both ran on claude-opus-5-5; see Handoff and Peer review notes.
 head: 01a36386ab9bd4dbbc8b4ae64ac714b64f75e595
 base: 7bde7247fef605b126aec2cd2ef1cb09910cb1e2
-review_depth: light
-review_depth_rationale: >-
+depth: skim
+rationale: >-
   Docs, agent contexts and .gitignore only; no code paths change. The review
   receipt covers b6494d7; the final head adds only the review-finding doc fixes.
 implementation: >-
@@ -185,6 +187,7 @@ implementation: >-
   tests instead of making the pinned audio venv a superset (owner agreed;
   audio pins are fragile). No script/make target. Contexts that named a test
   env now point at .venv-tools.
+deviations: None.
 limitations: uv is assumed (already used for the audio venv recipe).
 files:
   coga/context.md: Tests bullet gains env setup (-p 3.11) and the .venv explanation
@@ -192,15 +195,27 @@ files:
   .gitignore: ignore the new .venv-tools directory
   coga/contexts/course/audio/SKILL.md: test command moves from system python3 to .venv-tools
   coga/contexts/german/content-generation/SKILL.md: Environment bullet names .venv-tools and its setup
+review:
+  reviewer: claude-opus-5-5
+  kind: self
+  status: passed
+  head: b6494d7fef208371ceee3464b47638535c838cda
+  base: 7bde7247fef605b126aec2cd2ef1cb09910cb1e2
+  detail: >-
+    /code-review (default effort), same model as author so not independent;
+    returned with 3 important findings, all fixed in 01a3638 (fixes not
+    re-reviewed).
 checks:
   - command: uv venv -p 3.11 <fresh> && uv pip install -p <fresh>/bin/python -r requirements.txt && <fresh>/bin/python -m unittest discover tools
-    result: OK, 275 tests, on final head 01a3638 (fresh venv in scratchpad)
+    status: passed
+    head: 01a36386ab9bd4dbbc8b4ae64ac714b64f75e595
+    base: 7bde7247fef605b126aec2cd2ef1cb09910cb1e2
+    detail: OK, 275 tests, fresh venv in scratchpad.
   - command: .venv-tools/bin/python -m unittest discover tools
-    result: OK, 275 tests on b6494d7
-review: >-
-  /code-review (default effort) by claude-opus-5-5, self-review (not
-  independent), returned; covered b6494d7 vs 7bde724; 3 important findings,
-  all fixed in 01a3638 (fixes not re-reviewed).
+    status: passed
+    head: b6494d7fef208371ceee3464b47638535c838cda
+    base: 7bde7247fef605b126aec2cd2ef1cb09910cb1e2
+    detail: OK, 275 tests.
 ```
 
 ## Recipe Failure
