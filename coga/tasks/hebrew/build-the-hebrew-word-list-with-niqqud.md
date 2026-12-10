@@ -26,7 +26,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -151,3 +151,67 @@ branch: hebrew-word-list
 - Both break on current HF code (2026-09-15 "Sync modeling code" commits): garbled output under transformers 5.2, seg weights unloaded under 4.46. Work with transformers 4.46.3 + pinned revisions menaked d311fbf7c403e50b040440e4859ac78064d025d0, seg 6eb0bfefafd7f1addba10d922c2d637fb7fd4167. Separate venv cache/nakdan-venv (audio .venv has transformers 5.2).
 - Runs on the GTX TITAN X: ~100 sent/s menaked, ~700/s seg. Corpus heb export 2026-12-10: 213,054 sentences, 1,570 near-dupes.
 - Model puts holam on the letter before a mater vav (תֹּום); use mark_matres_lectionis marker and move it (תּוֹם).
+- (owner, 2026-12-10, second round) Spelling variants: hebrew/spelling.txt maps defective -> Academy plene spelling for every pair reaching the top 1,000; lower ranks a known gap. היום (and הלילה, הערב) kept whole like בבקשה/בסדר.
+- (owner, 2026-12-10) Learning order 1-100 in hebrew/order.txt signed off as drafted (10-form opening: אֲנִי זֶה טוֹב לֹא כֵּן הוּא הִיא אַתָּה מָה יֵשׁ; then frequency order).
+
+## Handoff (implement, 2026-12-10)
+- Hub branch hebrew-word-list (1 commit 56d63afa0e8513192d92ff46bf3ea15650ad0b6c, pushed). Course repo TowerOfLLM-Hebrew: first push done (plain `git push -u origin main`): json/words.json (5,000 forms, schema validate 0 errors), README (status in progress, Dicta + Tatoeba credits), LICENSE (CC BY 4.0, copied from French). Note: words.json in the course repo is built from this branch's code, ahead of the hub PR merge.
+- tools/frequency.py: optional hooks SCRIPT, TOKEN_RE, preprocess, NOTES, DIRECTION (neutral defaults; Case note omitted when no capitals). Proof: German and French build() output byte-identical between main and branch (cached exports 2026-12-05).
+- Pre-existing drift, not code: committed German words.json differs from a rebuild (counts; cached deu export newer than the one used); French differs only in notes (Charlie added to names.txt after the build). Untouched.
+- hebrew/: nakdan.py (model runner, own venv cache/nakdan-venv, pins), wordlist.py (combine: points taken per Hebrew letter because the tokenizer rewrites "…"; matres fix; prefix split to canonical forms; standalone stem pointing; WHOLE; spelling map; names matched unpointed), names.txt (screened top 5,000), spelling.txt (19 pairs), order.txt.
+- Sanity check (random halves, 3 seeds): top 100 overlap 95-99/100, top 500 480-484, top 1000 967-975, top 5000 ~4,650.
+- Ticket defaults confirmed by owner (spelling, transliteration placement). Transliteration NOT implemented (decision: entry-level , content ticket).
+- Not done / for follow-ups: GitHub description/homepage/topics of TowerOfLLM-Hebrew (course/repos checklist step 4; owner or later step); spelling variants below rank 1,000; nakdan errors below top 100 unreviewed.
+- Porting lessons for capture-the-add-a-language-procedure: (1) frequency.py assumed Latin + case: now hooks; (2) an external model as a preprocess step needs its own pinned venv + a cache keyed by model revision, keep raw model output so post-processing is cheap to change; (3) HF trust_remote_code models drift: pin revisions, read the code; (4) segmentation in context (model) beats per-token clitic rules for prefix languages, but lexicalized words need a keep-whole list; (5) check spelling-variant pairs before order sign-off since merges move ranks; (6) random-half overlap is a cheap stability check.
+
+## PR
+```yaml
+title: Add the Hebrew word list with niqqud (Dicta nakdan, prefix split, neutral frequency hooks)
+author: claude
+author_evidence: Implement session ran Claude Opus 5.5 (claude-opus-5-5), attended by the owner.
+head: 56d63afa0e8513192d92ff46bf3ea15650ad0b6c
+base: 984b74dcf5b6c6145aa82ede76d093a45f507233
+depth: careful
+rationale: New language pipeline plus hooks in shared tools/frequency.py; German/French unchanged is proven by byte-identical rebuilds, but the Hebrew post-processing (pointing, prefixes) is linguistic and worth a reviewer's read.
+implementation: Neutral optional hooks in tools/frequency.py; hebrew/ inputs point Tatoeba Hebrew with Dicta's menaked model and split prefixes with dictabert-seg (pinned revisions, own venv, cached), map to plene spelling, exclude names, and pin a signed-off 1-100 opening order.
+deviations: Ticket said use Dicta's model locally; current HF revisions are broken, so older revisions are pinned under transformers 4.46.3 in a separate venv. Owner added a spelling map (top 1,000) and keep-whole words (היום etc.).
+limitations: Transliteration only decided (entry-level translit, content ticket), not built. Spelling variants below rank 1,000 and nakdan errors below top 100 not reviewed. Rebuilding the cache needs a GPU (~40 min) or a long CPU run.
+files:
+  README.md: List the Hebrew course repo and hebrew/ inputs.
+  coga/context.md: Repo context mentions the Hebrew proof of concept, its repo, exemptions and the new context topic.
+  coga/contexts/hebrew/word-list/SKILL.md: New context topic with owner decisions, model pins, sanity check and known gaps.
+  docs/format.md: Hebrew layout files, reorder exemptions and spelling convention.
+  hebrew/language.toml: Hebrew config (he, word_count 5000, max_reorder 50, exempt כֵּן/לֹא, book 1-100).
+  hebrew/nakdan-requirements.txt: Pinned venv requirements for the nakdan runner.
+  hebrew/nakdan.py: Runs the pinned Dicta nakdan and segmenter on sentences, raw output with matres marks and prefix offsets.
+  hebrew/names.txt: Proper names and non-vocabulary excluded, screened over the top 5,000.
+  hebrew/order.txt: Signed-off opening learning order.
+  hebrew/spelling.txt: Defective-to-plene spelling map for pairs in the top 1,000.
+  hebrew/wordlist.py: Hebrew hooks (tokenizer, preprocess with cache, matres fix, prefix split, stem pointing, spelling, names).
+  tools/frequency.py: Optional SCRIPT/TOKEN_RE/preprocess/NOTES/DIRECTION hooks with neutral defaults.
+  tools/test_frequency.py: Tests for the new hooks and the Hebrew post-processing.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: No code review yet; the workflow's later steps own review.
+checks:
+  - command: python -m unittest discover tools
+    status: passed
+    head: 56d63afa0e8513192d92ff46bf3ea15650ad0b6c
+    base: 984b74dcf5b6c6145aa82ede76d093a45f507233
+    detail: Ran 249 tests, OK (after rebase onto origin/main).
+  - command: PYTHONPATH=. python <scratch>/basecheck.py + samecheck.py (build german/french with main's and branch's tools/frequency.py, cmp outputs)
+    status: passed
+    head: 56d63afa0e8513192d92ff46bf3ea15650ad0b6c
+    base: 984b74dcf5b6c6145aa82ede76d093a45f507233
+    detail: German and French words.json byte-identical between main and branch builds; tools/frequency.py unchanged since that run.
+  - command: python -m tools.schema validate hebrew --repo ../TowerOfLLM-Hebrew
+    status: passed
+    head: 56d63afa0e8513192d92ff46bf3ea15650ad0b6c
+    base: 984b74dcf5b6c6145aa82ede76d093a45f507233
+    detail: 0 error(s) on the committed Hebrew words.json.
+  - command: python -m pytest
+    status: not-run
+    detail: Repo uses unittest (python -m unittest discover tools), run above.
+```

@@ -359,3 +359,4 @@
 2026-12-10 11:54 v1 [hebrew/build-the-hebrew-word-list-with-niqqud] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-10 11:54 v1 [hebrew/build-the-hebrew-word-list-with-niqqud] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-10 11:54 v1 [hebrew/build-the-hebrew-word-list-with-niqqud] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-10 13:20 v1 [hebrew/build-the-hebrew-word-list-with-niqqud] [agent:claude] advanced to step 2 (peer-review) → codex
