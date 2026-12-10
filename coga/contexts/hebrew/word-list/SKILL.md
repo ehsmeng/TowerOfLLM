@@ -37,6 +37,24 @@ headers. This topic keeps what those files do not say.
   and audio for 1–100 will depend on it. The owner re-confirmed 1–100 after
   the peer-review fixes (2026-12-10) swapped יוֹם to #58 and הַיּוֹם to #70.
 
+## Owner decisions after the 1-100 content review (2026-12-10)
+
+- Cast: Israeli names that are not ordinary Hebrew words: יוֹסִי, דָּנִי,
+  עִידּוֹ (male), רוֹנִית, מָאיָה, לִיאַת (female). Spares: יוֹנָתָן, גִּלְעָד,
+  שִׁמְעוֹן, אֲבִיגַיִל, אֶפְרָת, דּוֹרִית. Every names.txt name is dropped from
+  the word list, so a name that is also a word (איתי, אור, גיל, שירה, שחר,
+  טל, תמר, יעל, …) is rejected; absence from words.json does not prove a
+  name safe. Old Tatoeba names stay in names.txt (they are frequent tokens)
+  but are kept out of the cast.
+- Places: Israeli single-word cities ירושלים, חיפה, אילת, נתניה, טבריה, עכו.
+  No multi-word names (תל אביב, באר שבע, רמת גן hold word-list forms).
+- Existing content is switched by mechanical substitution, not regeneration
+  (hebrew/switch-to-the-israeli-cast).
+- Prefix vowels: adopt the next-letter rule "b+"
+  (hebrew/prefix-vowel-next-letter-rule).
+- The 15 nakdan disagreements left in 1-100 (רוֹצֶה/רוֹצָה, אַתְּ/אֶת, לְךָ,
+  נִרְאֶה, שָׁם, מָה הָיָה …) are nakdan errors; the text is kept.
+
 ## Nakdan and segmenter
 
 - Dicta's `dictabert-large-char-menaked` (niqqud) and `dictabert-seg`

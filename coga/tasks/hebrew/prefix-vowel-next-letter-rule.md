@@ -2,6 +2,8 @@
 title: Prefix vowel next-letter rule
 status: draft
 owner: ehsmeng
+contexts:
+  - hebrew/word-list
 workflow:
   name: code/with-review
   steps:
@@ -30,6 +32,31 @@ step: 1 (implement)
 Follow-up from hebrew/owner-review-and-push-hebrew-1-100-course-content (owner decision 2026-12-10). Add the refined option b ("b+") prefix-vowel rule to hebrew/wordlist.py so a prefix vowel that is legal for its letter but wrong before the next letter (הָבַּיִת, בִּבַּיִת) no longer splits and passes. Hub code only; zero effect on committed 1-100 content; does not gate the book or audio tickets.
 
 ## Context
+
+### Source
+
+Design and measurements: blackboard of
+`coga/tasks/hebrew/owner-review-and-push-hebrew-1-100-course-content.md`,
+"Review brief" section 4. The prototype was scratch only; rebuild it.
+
+### Requirements
+
+- In `_split_known` / `_prefix_vowels_ok` (`hebrew/wordlist.py`), check the
+  prefix vowel against the next letter ("b+"):
+  - patach: always allowed (the nakdan itself drops the article's dagesh,
+    e.g. בַּדָבָר, so do not demand it);
+  - qamats: only before א ע ר ה ח, or before ז (pretonic בָּזֶה, לָזוֹ);
+  - segol: only before ה ח ע;
+  - a vowel copying the next letter's hataf is allowed (לַעֲבוֹדָה,
+    בֶּאֱלוֹהִים);
+  - hiriq (ב כ ל ו): only before a shva or before י (בִּימֵי).
+- Must reject הָבַּיִת and בִּבַּיִת as splits. Lexicon-first still keeps
+  word-list forms whole (בָּשָׂר #673).
+- Expected effect (from the prototype): 0 of 4,177 tokens change in
+  1-100; on corpus segmenter splits ~142 disagreements (0.08%), nearly all
+  segmenter/nakdan errors. Re-measure and report.
+- Tests for each rule and the exceptions. Hub code only, German/French
+  untouched. Does not gate the book or audio tickets.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every

@@ -127,3 +127,11 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Waits for hebrew/switch-to-the-israeli-cast (2026-12-10)
+
+Owner decision at hebrew/owner-review-and-push-hebrew-1-100-course-content:
+the 1-100 content (pushed, TowerOfLLM-Hebrew 6301f06) switches to an Israeli
+cast and Israeli cities, and entry 60 (כְּ) changes. That rewrites ~180
+sentences, so do not start until hebrew/switch-to-the-israeli-cast has
+landed in TowerOfLLM-Hebrew.

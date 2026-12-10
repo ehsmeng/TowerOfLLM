@@ -2,6 +2,9 @@
 title: Switch to the Israeli cast
 status: draft
 owner: ehsmeng
+contexts:
+  - hebrew/word-list
+  - course/repos
 workflow:
   name: code/with-review
   steps:
@@ -30,6 +33,44 @@ step: 1 (implement)
 Follow-up from hebrew/owner-review-and-push-hebrew-1-100-course-content (owner decisions 2026-12-10). Replace the Tatoeba Western cast in the Hebrew 1-100 content with the Israeli cast יוֹסִי, דָּנִי, עִידּוֹ (male) and רוֹנִית, מָאיָה, לִיאַת (female), and the Western places with Israeli single-word cities ירושלים, חיפה, אילת, נתניה, טבריה, עכו, by mechanical substitution (no regeneration). Also fix entry 60 (כְּ). The book (hebrew/render-the-hebrew-1-100-book-pdf-right-to-left) and audio (hebrew/record-hebrew-audio-for-entries-1-100) tickets wait for this one.
 
 ## Context
+
+### Source
+
+Plan: blackboard of `coga/tasks/hebrew/owner-review-and-push-hebrew-1-100-course-content.md`,
+"Review brief" section 1 (entry 60) and section 3 (cast switch), plus "Owner
+decisions". Content was pushed at TowerOfLLM-Hebrew 6301f06.
+
+### Requirements
+
+- `hebrew/names.txt`: keep every old person name (deleting them would put
+  תום, מרי … into words.json). Add `יוסי דני עידו רונית מאיה ליאת` as
+  `person` and `ירושלים חיפה אילת נתניה טבריה עכו` as `place`. No multi-word
+  city (תל אביב, באר שבע, רמת גן contain word-list forms).
+- `hebrew/wordlist.py`: put every old person name in `NOT_CAST` (or add an
+  explicit cast hook; that touches shared `tools/generate.py` and needs the
+  German/French prompt-hash check). Replace `PLACES` with the six cities.
+  Update prompt examples (`extra_rules` תּוֹם/מֶרִי, `clitic_rule` לְתוֹם, the
+  `niqqud_diffs` docstring מַייק).
+- Substitute names in 1-100 with a script, no API calls: Hebrew text, `en`,
+  and grammar explanations; gender for gender (male → יוֹסִי/דָּנִי/עִידּוֹ,
+  female → רוֹנִית/מָאיָה/לִיאַת); distinct old names in one text stay
+  distinct; places likewise (London/Rome/Paris/Tokyo/Berlin/Boston →
+  cities). Scale at review time: 182 of 1,129 texts in 75 entries use a
+  person name; ~154 place mentions. Watch prefix vowels before a changed
+  name (וּ / בִּ rules); ירוּשָׁלַיִם needs the ‑ayim pointing.
+- Add a guard so old names cannot come back (e.g. a check note for a person
+  name outside the cast).
+- Entry 60 (כְּ): remove meanings m2 (כָּזֶה) and m3 (כַּיּוֹם) and their
+  ahead sentences; add a comparison ("like") sentence to m1, e.g.
+  הַסֵּפֶר הַזֶּה כְּבַיִת לִי ("This book is like a home to me"); optionally
+  drop the stilted כְּסֵפֶר, זֶה טוֹב מְאוֹד and note that spoken "like" is
+  usually כְּמוֹ.
+- Verify: `python -m tools.checker hebrew --repo ../TowerOfLLM-Hebrew` 0
+  problems; nakdan review (`repair flags`) shows no new flags beyond the
+  15 accepted ones (or explains each); rebuild the word list and confirm
+  `words.json` is unchanged; unit tests pass; spot-read substituted texts.
+- Unblocks: hebrew/render-the-hebrew-1-100-book-pdf-right-to-left and
+  hebrew/record-hebrew-audio-for-entries-1-100.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
