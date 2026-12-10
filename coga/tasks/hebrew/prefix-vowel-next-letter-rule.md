@@ -1,6 +1,6 @@
 ---
 title: Prefix vowel next-letter rule
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - hebrew/word-list
