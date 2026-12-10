@@ -1,0 +1,26 @@
+# Spelling variants -> course spelling, applied by hebrew/wordlist.py (modernize).
+# "<variant> <course form>", both pointed. The course spelling is the Academy
+# of the Hebrew Language's plene spelling (2017 rules): i before dagesh forte
+# written with yod (איתך, להישאר), not before shva nah (אכפת); consonantal
+# vav/yod doubled (אוויר, עניין, שנייה); 1sg -ay written ־יי (עליי).
+# Reviewed by hand: every pair with a member in the top 1,000 of the
+# 2026-12-10 build (owner, 2026-12-10). Lower ranks are not checked yet.
+מְאֹד מְאוֹד
+הָיְתָה הָיְיתָה
+אִיכְפַּת אִכְפַּת
+לְעִתִּים לְעִיתִּים
+אִתְּךָ אִיתְּךָ
+אִתִּי אִיתִּי
+אִתּוֹ אִיתּוֹ
+אִתָּנוּ אִיתָּנוּ
+אֲוִיר אֲוִויר
+עִנְיָן עִנְיָין
+לְהִשָּׁאֵר לְהִישָּׁאֵר
+צׇהֳרַיִם צׇהֳרַיִים
+יָדַיִם יָדַיִים
+עָלַי עָלַיי
+אֵלַי אֵלַיי
+עֵינַי עֵינַיי
+תׇּכְנִית תׇּוכְנִית
+שְׁנִיָּה שְׁנִיָּיה
+יִתָּכֵן יִיתָּכֵן

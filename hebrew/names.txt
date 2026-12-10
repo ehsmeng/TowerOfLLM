@@ -1,0 +1,105 @@
+# Proper names and other non-vocabulary excluded from the Hebrew word list.
+# "<form> <category>": form unpointed (matches every pointing of that spelling);
+# categories person, place, brand, foreign, other are excluded, country is kept
+# (continents too, as for German). Screened by hand over the top 5,000 forms of
+# the 2026-12-10 build; forms below that range are not screened.
+# A name the segmenter did not split from its prefix (שמרי "that Mary") is
+# listed as written; that also drops the rare homograph (שִׁמְרִי "keep!").
+
+# --- persons (Tatoeba stock characters dominate) ---
+תום person
+טום person
+מרי person
+מארי person
+מריה person
+סאמי person
+סמי person
+יאני person
+זירי person
+פאדיל person
+ג'ון person
+ג'ים person
+ג'יין person
+ג'ק person
+ג'קסון person
+ג'ודי person
+ג'ורג person
+אן person
+דן person           # mostly the name; the verb דָּן is rarer
+לינדה person
+ביל person
+בוב person
+בטי person
+בראון person
+סמית person
+קייט person
+טוני person
+מרקו person
+מייק person
+אליס person
+לוסי person
+אמילי person
+דונלד person
+טראמפ person
+לינקולן person
+קולומבוס person
+יוחנן person
+ישו person
+שתום person         # ש + תום, unsplit
+שטום person         # ש + טום, unsplit
+שמרי person         # ש + מרי, unsplit
+
+# --- places (cities, regions, planets) ---
+בוסטון place
+לונדון place
+פריז place
+רומא place
+טוקיו place
+אוסקה place
+ברלין place
+שיקגו place
+ניו place           # New York
+יורק place
+הוואי place
+הוקאידו place
+פוג'י place
+מאדים place         # planets: proper names (as German)
+
+# --- brands, other, foreign fragments ---
+פייסבוק brand
+גוגל brand
+טוויטר brand
+טטואבה other
+דה foreign          # da Vinci, Rio de Janeiro
+
+# --- countries and continents (kept as vocabulary) ---
+ישראל country
+ארה"ב country
+יפן country
+צרפת country
+גרמניה country
+אוסטרליה country
+סין country
+אמריקה country
+אירופה country
+אסיה country
+אפריקה country
+אנגליה country
+איטליה country
+קנדה country
+ברזיל country
+רוסיה country
+ספרד country
+הודו country
+יוון country
+מצרים country
+איראן country
+בריטניה country
+סקוטלנד country
+הולנד country
+פולין country
+אוקראינה country
+ארמניה country
+אלג'יריה country
+קובה country
+מקסיקו country

@@ -1,0 +1,15 @@
+# Hebrew learning order: forms in learning order from position 1 (see
+# tools/frequency.py step 6). Every move is within max_reorder (50) except
+# כֵּן, which is reorder_exempt. Present tense needs no "to be", so by entry 5
+# the course can say "זֶה טוֹב." / "זֶה לֹא טוֹב." / "כֵּן, זֶה טוֹב."; by 10
+# "מָה זֶה?", "הוּא טוֹב?", "יֵשׁ.". After the opening, frequency order.
+אֲנִי
+זֶה
+טוֹב
+לֹא
+כֵּן
+הוּא
+הִיא
+אַתָּה
+מָה
+יֵשׁ

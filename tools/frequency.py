@@ -7,21 +7,32 @@ repo given as ``--repo``) from a sentence corpus. Language-neutral; the language
     split_clitics(token: str) -> list[str]  # e.g. "geht's" -> ["geht", "es"]
     is_excluded(form: str) -> bool        # proper names and other non-vocabulary
 
-and may define (both optional, default empty):
+and may define (all optional; the defaults fit a cased Latin-script language):
 
     SHORT_WORDS: set[str]                 # one-letter forms that are words (French "a", "à", "y")
     SHARED: dict[str, tuple[str, ...]]    # placeholder token -> forms it counts toward,
                                           # e.g. French "l'" -> ("le", "la"); see step 4b
+    SCRIPT: str = "LATIN"                 # Unicode script name every letter of a form must carry
+    TOKEN_RE: re.Pattern                  # tokenizer (default: letters with internal - ' ’)
+    preprocess(texts: list[str]) -> list[str]
+                                          # rewrite the deduplicated sentences before
+                                          # tokenizing (Hebrew: add niqqud, mark prefixes)
+    NOTES: str                            # extra sentence(s) for the words.json `notes`
+    DIRECTION: str = "ltr"                # writing direction ("rtl" for Hebrew); read by
+                                          # the book/audio tools, not here
 
 Pipeline (each step is documented in the words.json `notes` it writes):
 
 1. Download the export into ``cache/`` (gitignored); record date + sha256.
 2. NFC-normalize; drop near-duplicate sentences (same text after lowercasing and
    removing everything except letters), keeping the first by sentence id.
-3. Tokenize: runs of letters with internal hyphens/apostrophes. Digits and
-   punctuation are never part of a token. Tokens must be all Latin script and at
-   least 2 letters, except ``SHORT_WORDS`` and ``SHARED`` placeholders.
-4. Case folding. A token is *ambiguous* when it opens the sentence or follows
+   Then ``preprocess`` (if defined) rewrites the kept sentences.
+3. Tokenize with ``TOKEN_RE``: by default runs of letters with internal
+   hyphens/apostrophes. Digits and punctuation are never part of a token.
+   Tokens must have all letters in ``SCRIPT`` and at least 2 letters (combining
+   marks such as niqqud are not letters), except ``SHORT_WORDS`` and ``SHARED``
+   placeholders.
+4. Case folding (a no-op for a script without case). A token is *ambiguous* when it opens the sentence or follows
    . ! ? : ; or an opening quote/dash, because a capital there says nothing.
    Unambiguous tokens are counted as written. Each capitalized ambiguous token is
    split between its capitalized and lowercased form in proportion to how often
@@ -143,13 +154,14 @@ def dedupe(sentences: Iterable[tuple[int, str]]) -> tuple[list[str], int]:
 # ---------------------------------------------------------------------------
 
 
-def _is_latin_word(tok: str, lang: ModuleType | None = None) -> bool:
+def _is_word(tok: str, lang: ModuleType | None = None) -> bool:
     if lang is not None and tok in getattr(lang, "SHARED", {}):
         return True
     letters = [ch for ch in tok if ch.isalpha()]
     if len(letters) < 2 and (lang is None or _lower_first(tok) not in getattr(lang, "SHORT_WORDS", ())):
         return False
-    return bool(letters) and all("LATIN" in unicodedata.name(ch, "") for ch in letters)
+    script = getattr(lang, "SCRIPT", "LATIN")
+    return bool(letters) and all(script in unicodedata.name(ch, "") for ch in letters)
 
 
 def _lower_first(tok: str) -> str:
@@ -160,13 +172,13 @@ def tokens(text: str, lang: ModuleType) -> Iterator[tuple[str, bool]]:
     """Yield (token, ambiguous_case) for one sentence, after clitic splitting
     and spelling modernization."""
     prev_end = None
-    for m in TOKEN_RE.finditer(text):
+    for m in getattr(lang, "TOKEN_RE", TOKEN_RE).finditer(text):
         gap = text[prev_end:m.start()] if prev_end is not None else ""
         ambiguous = prev_end is None or bool(AMBIGUOUS_GAP_RE.search(gap))
         prev_end = m.end()
         for k, part in enumerate(lang.split_clitics(m.group())):
             part = lang.modernize(part)
-            if _is_latin_word(part, lang):
+            if _is_word(part, lang):
                 yield part, ambiguous and k == 0
 
 
@@ -290,6 +302,8 @@ def build(root: Path, refresh: bool = False) -> WordList:
     lang = load_language_module(root)
     dl = fetch(lang.EXPORT_URL, refresh)
     texts, dropped = dedupe(read_tatoeba(dl.path))
+    if hasattr(lang, "preprocess"):
+        texts = lang.preprocess(texts)
     counts = count_forms(texts, lang)
     ranked = rank(counts.forms)[: cfg.word_count]
     freq = {f: (i, c) for i, (f, c) in enumerate(ranked, 1)}
@@ -307,9 +321,11 @@ def build(root: Path, refresh: bool = False) -> WordList:
         f"{counts.sentences + dropped} sentences, {dropped} near-duplicates dropped "
         f"(same letters after lowercasing), {counts.sentences} counted, {counts.tokens} tokens, "
         f"{len(counts.forms)} candidate forms; top {cfg.word_count} kept. "
-        f"Case: {counts.ambiguous} capitalized tokens at sentence start or after . ! ? : ; quotes "
-        f"were split between capitalized and lowercase form by their mid-sentence ratio "
-        f"(lowercase if never seen mid-sentence). Spelling modernized ({root.name}/wordlist.py). "
+        + (getattr(lang, "NOTES", "").strip() + " " if getattr(lang, "NOTES", "").strip() else "")
+        + (f"Case: {counts.ambiguous} capitalized tokens at sentence start or after . ! ? : ; quotes "
+           f"were split between capitalized and lowercase form by their mid-sentence ratio "
+           f"(lowercase if never seen mid-sentence). " if counts.ambiguous else "")
+        + f"Spelling modernized ({root.name}/wordlist.py). "
         + "".join(f"Placeholder {ph!r} split by count: "
                   + ", ".join(f"{t} {n}" for t, n in d.items()) + ". "
                   for ph, d in counts.shared.items())

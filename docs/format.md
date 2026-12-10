@@ -54,6 +54,9 @@ german/
   spelling.txt                 optional (French): other spelling -> course spelling (wordlist.py, tools/audio.py)
   order.txt                    learning-order reorders applied by tools/frequency.py
 french/ …                      same shape
+hebrew/ …                      same shape, plus:
+  nakdan.py                    niqqud + prefix segmentation with Dicta's models (own venv), run by wordlist.py
+  nakdan-requirements.txt      pinned venv requirements for nakdan.py
 ```
 
 Course repo (TowerOfLLM-German), outputs at the root:
@@ -94,7 +97,7 @@ frequency list). `language.toml` `max_reorder` (50 for German) limits how far
 a word may move: `|order − frequency_rank| ≤ max_reorder`. The exception is
 the forms listed in `language.toml` `reorder_exempt`, which may move earlier
 without limit. Each language decides its own list: German exempts `ja` and
-`nein`; French exempts none (`reorder_exempt = []`).
+`nein`; French exempts none (`reorder_exempt = []`); Hebrew exempts `כֵּן` and `לֹא`.
 
 The reorders live in `<lang>/order.txt`, a short, reviewable list of forms in
 learning order (with `@N` to jump to position N), applied by
@@ -125,7 +128,10 @@ and `essen` can be two different words. The schema stores whatever form it is
 given; the frequency-list ticket owns the folding rule. Spelling and grammar
 follow each language's modern standard: German uses the reformed spelling
 (1996/2006), French the 1990 rectified spelling (`french/spelling.txt`,
-enforced by `STRICT_SPELLING` in `french/wordlist.py`).
+enforced by `STRICT_SPELLING` in `french/wordlist.py`). Hebrew forms carry
+niqqud in plene spelling (ktiv male): the unpointed corpus letters plus
+points, so a form without its niqqud is what a reader sees unpointed
+(`hebrew/wordlist.py`). Prefixes (ו ה ב ל מ כ ש) are forms of their own.
 
 Every inflected form is its own entry (`bin`, `ist`, `war`).
 
