@@ -200,7 +200,13 @@ owner; HEAD 6301f06, 31 commits ahead of origin/main):
   rules; entry 60 still has 4 meanings with sentences. Owner may want to read
   its glosses ("like this, such (כָּזֶה = כְּ + זֶה)").
 
-Open items / follow-ups:
+Open items / follow-ups (filed at open-pr, 2026-12-10, owner-approved; the
+merge of this PR does not discharge them):
+- Draft `hebrew/owner-review-and-push-hebrew-1-100-course-content`: owner
+  review of 1-100 before book and audio, push the course repo, and the owner
+  decisions on Israeli cast names and the next-letter prefix rule (option b).
+- Draft `hebrew/write-the-hebrew-content-generation-context`: the missing
+  `hebrew/content-generation` context (see last bullet below).
 - Owner review of 1-100 before book and audio, then push the course repo
   (`git -C ../TowerOfLLM-Hebrew push`).
 - Verb appendix split out: draft `hebrew/hebrew-verb-appendix` (published).
@@ -301,3 +307,13 @@ checks:
     base: adc9fe2f9634218c42382fd5b79ba1a9afea53a7
     detail: Identical hashes at implement time; the review fixes do not touch prompt code.
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/generate-hebrew-content-for-entries-1-100`
+Recorded: 2026-12-10T15:28:02+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
