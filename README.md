@@ -1,5 +1,5 @@
 # TowerOfLLM
-Using an LLM to generate human language courses by creatomg a
+Using an LLM to generate human language courses by creating a
 frequency-ordered n+1 sentence book, and an audio file per new word
 and its example sentences.
 
@@ -19,11 +19,13 @@ information section talking about it.
 ## Repos
 
 This repo (the hub) holds the language-neutral tools (`tools/`), the task
-coordination (`coga/`), and each language's inputs (`german/language.toml`,
-`order.txt`, `wordlist.py`, `names.txt`). Each course is published in its own
+coordination (`coga/`), and each language's inputs in `<lang>/` (e.g.
+`german/`, `french/`: `language.toml`, `order.txt`, `wordlist.py`,
+`names.txt`, plus optional per-language files). Each course is published in its own
 repo, with its outputs at the root (`json/`, `audio/`, the book PDFs):
 
 - German: [TowerOfLLM-German](https://github.com/ehsmeng/TowerOfLLM-German)
+- French: [TowerOfLLM-French](https://github.com/ehsmeng/TowerOfLLM-French)
 
 Every tool takes the language's input directory and `--repo`, a checkout of
 the course repo, e.g.
