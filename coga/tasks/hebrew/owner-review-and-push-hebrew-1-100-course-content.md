@@ -9,19 +9,38 @@ workflow: autonomy/assist-only
 
 ## Description
 
-Follow-up from hebrew/generate-hebrew-content-for-entries-1-100, whose merge closes that ticket without these. The owner reviews the generated entries 1-100 (100 entries, 917 sentences, 73 concepts, translit on all) in ../TowerOfLLM-Hebrew, which holds 32 local commits not yet pushed (HEAD 6301f06 at handoff), then pushes them (git -C ../TowerOfLLM-Hebrew push). Must happen before the book (hebrew/render-the-hebrew-1-100-book-pdf-right-to-left) and audio (hebrew/record-hebrew-audio-for-entries-1-100) tickets start. Points to read: entry 60 (כְּ) glosses after 11 sentences were dropped for using כָּזֶה / כַּיּוֹם; the 20 nakdan disagreements the repair pass rejected (רוֹצֶה/רוֹצָה etc.). Owner decisions to take here: Israeli cast names (names.txt entries also exclude words like שירה from a word-list rebuild; current cast is Western Tatoeba names), and whether to add the next-letter prefix rule (option b: dagesh/guttural after a hidden article) so legal-but-wrong prefix vowels (הָבַּיִת, בָּשָׂר) stop splitting.
+Follow-up from hebrew/generate-hebrew-content-for-entries-1-100, whose merge closes that ticket without these. The owner reviews the generated entries 1-100 (100 entries, 917 sentences, 73 concepts, translit on all) in ../TowerOfLLM-Hebrew, which holds 32 local commits not yet pushed (HEAD 6301f06 at handoff), then pushes them (git -C ../TowerOfLLM-Hebrew push). Must happen before the book (hebrew/render-the-hebrew-1-100-book-pdf-right-to-left) and audio (hebrew/record-hebrew-audio-for-entries-1-100) tickets start. Points to read: entry 60 (כְּ) glosses after 11 sentences were dropped for using כָּזֶה / כַּיּוֹם; the 20 nakdan disagreements the repair pass rejected (רוֹצֶה/רוֹצָה etc.). Owner decisions: the Israeli cast is decided (see Context, Cast decision); still to take here are whether to change the Western places, and whether to add the next-letter prefix rule (option b: dagesh/guttural after a hidden article) so legal-but-wrong prefix vowels (הָבַּיִת, בָּשָׂר) stop splitting.
 
 ## Context
 
 ### How the steps split
 
-- **agent-produces** (agent, read-only on the course repo): write a review brief on the blackboard, covering (1) the entry 60 (כְּ) glosses that remain after 11 sentences were dropped for using כָּזֶה / כַּיּוֹם; (2) the 20 nakdan disagreements the repair pass rejected (רוֹצֶה/רוֹצָה etc.), each with a recommendation; (3) a draft Israeli cast for `hebrew/names.txt` with its word-list side effects (a name such as שירה is also a common word and would be excluded on a rebuild); (4) the prefix rule, option b, with what it fixes (הָבַּיִת, בָּשָׂר) and what it costs. Do not push, and do not edit course content or `names.txt`.
+- **agent-produces** (agent, read-only on the course repo): write a review brief on the blackboard, covering (1) the entry 60 (כְּ) glosses that remain after 11 sentences were dropped for using כָּזֶה / כַּיּוֹם; (2) the 20 nakdan disagreements the repair pass rejected (רוֹצֶה/רוֹצָה etc.), each with a recommendation; (3) a plan to switch to the Israeli cast decided below: which entries and sentences use the old names, the `names.txt` / `CAST` / `NOT_CAST` changes, and whether the Western places (`PLACES`) should change too (still open for the owner); (4) the prefix rule, option b, with what it fixes (הָבַּיִת, בָּשָׂר) and what it costs. Do not push, and do not edit course content or `names.txt`.
 - **human-owns-and-finishes** (owner): review the entries, decide the cast and prefix rule, then `git -C ../TowerOfLLM-Hebrew push`.
 - **report-to-coga** (agent): confirm the push landed (`git -C ../TowerOfLLM-Hebrew status -sb` shows no "ahead"), record the decisions on the blackboard and in the `hebrew/word-list` context where they are durable, and create follow-up tickets for any implementation work the owner decided on.
 
+### Cast decision (owner, 2026-12-10)
+
+"Cast" means the recurring people in example sentences (`CAST` in `hebrew/wordlist.py`, drawn from the person names in `hebrew/names.txt`). Today they are Tatoeba's Western stock characters (תום, מרי, סאמי, יאני, זירי, פאדיל …). The owner decided to switch to Israeli names that are **not ordinary Hebrew words**. Every name in `names.txt` is excluded from the word list, so a name that is also a word would drop real vocabulary.
+
+- Cast: יוֹסִי, דָּנִי, עִידּוֹ (male); רוֹנִית, מָאיָה, לִיאַת (female).
+- Spare clean names if more are needed: יוֹנָתָן, גִּלְעָד, שִׁמְעוֹן, אֲבִיגַיִל, אֶפְרָת, דּוֹרִית.
+- Rejected because they are words. In `words.json`: איתי, אבי, אור, גיל, שירה, שרה, שחר. Rare words that are outside the 5,000 forms: דנה, אסף, חנה, מיכל, איתן, טל, תמר, יעל, אלון, עדי, אורי, הדס, רותם, ניר, יובל, עומר. Absence from `words.json` alone does not prove a name is safe.
+
+Implementing the switch (names.txt/CAST changes, regenerating sentences that use the old names) is a follow-up ticket, so the book and audio tickets wait for it (see Scope).
+
+### Where the review material lives
+
+- Entry 60: `../TowerOfLLM-Hebrew/json/entries/00060 כְּ.json`. The 11 dropped sentences were never committed. If they are needed, they are only in the generation logs `cache/generate/hebrew-20261210-*.jsonl`.
+- Nakdan disagreements: no list exists on disk. Regenerate it by running `review_texts` / `niqqud_diffs` (`hebrew/wordlist.py`) over the committed Hebrew texts. This needs `cache/nakdan-venv`, plus the GPU wherever the nakdan cache misses. Running the nakdan is allowed in agent-produces, because it writes nothing to the course repo. The source ticket gives two counts: "20 flags" over 1,129 texts, and "15 after names skipped". Report what the rerun actually gives and explain any difference.
+- Provenance (cited, not attached): the blackboard of `coga/tasks/hebrew/generate-hebrew-content-for-entries-1-100.md`, sections Handoff and Peer review, which record the known limitations (lexicon split, legal-but-wrong prefix vowels, names matching any pointing).
+- Cast and prefix code: `hebrew/names.txt`; `PREFIX_VOWELS` and `NOT_CAST` in `hebrew/wordlist.py`.
+
 ### Scope
 
-Implementing the decisions (rewriting `names.txt`, adding the prefix rule, regenerating affected entries) belongs to follow-up tickets, not this one. The book and audio tickets wait on the push.
+- Small fixes to entries are allowed before the push. The owner makes them, alone or in an assist session (`coga launch <slug> --agent claude`), and commits them in the course repo. Run `python -m tools.checker hebrew --repo ../TowerOfLLM-Hebrew` before pushing.
+- Anything that needs regeneration goes to a follow-up ticket, along with any implementation of the decisions (rewriting `names.txt`, adding the prefix rule).
+- Order: push now. Because the cast is changing, the book (`hebrew/render-the-hebrew-1-100-book-pdf-right-to-left`) and audio (`hebrew/record-hebrew-audio-for-entries-1-100`) tickets wait until the cast follow-up lands, because a new cast means new sentences and new audio. report-to-coga records this dependency on the follow-up ticket and on the blackboards of the book and audio tickets.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
