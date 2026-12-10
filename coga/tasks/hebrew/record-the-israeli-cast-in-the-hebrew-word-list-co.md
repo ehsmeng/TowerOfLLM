@@ -2,12 +2,24 @@
 title: Record the Israeli cast in the hebrew word-list context
 status: draft
 owner: ehsmeng
-workflow: null
+contexts:
+  - hebrew/word-list
+workflow: code/with-review
 ---
 
 ## Description
 
 Follow-up from hebrew/switch-to-the-israeli-cast. Update the hebrew/word-list context: the cast lives in hebrew/wordlist.py as PEOPLE / CITIES (unpointed -> pointed), PLACES and NOT_CAST are derived from them, and check_text flags any person or place outside the cast ('name outside the cast, or a word not in the list'), so old Tatoeba names and words spelled like them (דן, תום) are rejected. The Hebrew prompt overrides the shared 'names always pass' line. Known limitation: cast pointing is not enforced. Do this after the PR for hebrew/switch-to-the-israeli-cast is merged.
+
+### Requirements
+
+- Edit coga/contexts/hebrew/word-list/SKILL.md only; no code changes.
+- Describe the cast as it is in hebrew/wordlist.py on main (PR #27, merge 1b167c8): PEOPLE / CITIES, how PLACES and NOT_CAST derive from them, and that names.txt keeps the old Tatoeba names so they never enter words.json.
+- Describe the check_text guard and its message, and that homographs of old names (דן "judges", עד תום) are now rejected as not in the list.
+- Note the Hebrew extra_rules line that overrides the shared "names always pass" prompt rule (German/French prompts unchanged).
+- Note the known limitation: cast pointing is not enforced (prefixed forms like בִּירוּשָׁלַיִם, מִטְּבֶרְיָה change the pointing).
+- Replace or remove any statement in the context that is now wrong (old cast names, "any name passes").
+- Verify every claim against the code on main before writing it.
 
 ## Context
 
