@@ -1,6 +1,6 @@
 ---
 title: Switch to the Israeli cast
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - hebrew/word-list
