@@ -131,3 +131,9 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: hebrew-cast-context
+
+Plan: rewrite the cast bullets of coga/contexts/hebrew/word-list/SKILL.md into a "Course cast" section verified against hebrew/wordlist.py (PEOPLE, CITIES, PLACES, NOT_CAST, check_text) on main; add the pointing gap to Known gaps.
