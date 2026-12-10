@@ -95,6 +95,10 @@ class TokenRules(unittest.TestCase):
     def test_hyphen_compound_is_one_token(self):
         self.assertEqual([t.text for t in tokenize("Die E-Mail.")], ["Die", "E-Mail"])
 
+    def test_language_tokenizer_hook(self):
+        he = load_language_module(REPO / "hebrew")
+        self.assertEqual([t.text for t in tokenize("סֵפֶר טוֹב.", he)], ["סֵפֶר", "טוֹב"])
+
 
 class LanguageLevel(unittest.TestCase):
     """Runs on the example split the way the real course is: inputs in a hub

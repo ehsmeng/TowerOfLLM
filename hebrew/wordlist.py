@@ -171,8 +171,14 @@ def split_clitics(token: str) -> list[str]:
         return [token]
     prefix, stem = token.split(SEG, 1)
     stem = stem.replace(SEG, "")
-    if strip_points(prefix + stem) in WHOLE:
-        return [prefix + stem]
+    # A fixed expression stays whole, also behind further prefixes (וְהַיּוֹם
+    # -> וְ הַיּוֹם): try each letter of the prefix as the expression's start.
+    starts = [m.start() for m in re.finditer(f"[{LETTERS}]", prefix)]
+    for k, i in enumerate(starts):
+        if strip_points(prefix[i:] + stem) in WHOLE:
+            outer = _prefix_units(prefix[:i]) if k else []
+            if outer is not None:
+                return outer + [_stem(prefix[i:] + stem) if k else prefix + stem]
     units = _prefix_units(prefix)
     if units is None:
         return [prefix + stem]
@@ -214,13 +220,33 @@ def _cache_path() -> Path:
     return REPO / "cache" / "hebrew-nakdan" / f"{nakdan.MENAKED[1][:12]}-{nakdan.SEG[1][:12]}.tsv"
 
 
+def _cache_lines(path: Path) -> list[str]:
+    """Complete lines only: a last line without its newline (an interrupted
+    write) is dropped and recomputed. Split on "\n" alone, since sentences
+    may hold other characters str.splitlines() breaks on (U+2028, U+0085)."""
+    if not path.exists():
+        return []
+    return path.read_text(encoding="utf-8").split("\n")[:-1]
+
+
 def _read_cache(path: Path) -> dict[str, tuple[str, list[int]]]:
     out: dict[str, tuple[str, list[int]]] = {}
-    if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            text, pointed, bounds = line.split("\t")
-            out[text] = (pointed, [int(b) for b in bounds.split(",") if b])
+    for line in _cache_lines(path):
+        text, pointed, bounds = line.split("\t")
+        out[text] = (pointed, [int(b) for b in bounds.split(",") if b])
     return out
+
+
+# Hebrew geresh/gershayim count as the ASCII ' and " the corpus mostly uses.
+GERESH = str.maketrans({"׳": "'", "״": '"'})
+
+
+def _combine_or_skip(text: str, pointed: str, bounds: list[int]) -> str:
+    try:
+        return combine(text, pointed, bounds).translate(GERESH)
+    except ValueError as e:
+        print(f"hebrew: skipping sentence: {e}", file=sys.stderr)
+        return ""
 
 
 def nakdan_python() -> str:
@@ -246,10 +272,14 @@ def preprocess(texts: list[str]) -> list[str]:
             src, dst = Path(tmp) / "in.txt", Path(tmp) / "out.tsv"
             src.write_text("".join(s + "\n" for s in missing), encoding="utf-8")
             subprocess.run([py, str(HERE / "nakdan.py"), str(src), str(dst)], check=True)
-            with path.open("a", encoding="utf-8") as fh:
-                fh.write(dst.read_text(encoding="utf-8"))
+            # Rewrite the whole cache and rename it into place, so an
+            # interrupted run never leaves a half-written file.
+            kept = "".join(line + "\n" for line in _cache_lines(path))
+            new = path.with_suffix(".tmp")
+            new.write_text(kept + dst.read_text(encoding="utf-8"), encoding="utf-8")
+            os.replace(new, path)
         cache = _read_cache(path)
-    return [combine(t, *cache[t]) for t in clean]
+    return [_combine_or_skip(t, *cache[t]) for t in clean]
 
 
 # ---------------------------------------------------------------------------
@@ -269,7 +299,7 @@ def _load_names() -> dict[str, str]:
         if not line:
             continue
         form, cat = line.split()
-        form = strip_points(unicodedata.normalize("NFC", form))
+        form = strip_points(unicodedata.normalize("NFC", form)).translate(GERESH)
         if cat not in EXCLUDED_CATEGORIES | {"country"}:
             raise ValueError(f"names.txt:{n}: unknown category '{cat}'")
         if form in out:
@@ -283,4 +313,4 @@ EXCLUDED = {f for f, c in NAMES.items() if c in EXCLUDED_CATEGORIES}
 
 
 def is_excluded(form: str) -> bool:
-    return strip_points(form) in EXCLUDED
+    return strip_points(form).translate(GERESH) in EXCLUDED

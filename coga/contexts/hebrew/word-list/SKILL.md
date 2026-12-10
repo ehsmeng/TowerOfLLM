@@ -26,13 +26,16 @@ headers. This topic keeps what those files do not say.
 - Prefixes ו ה ב ל מ כ ש are split off and each counts toward one canonical
   pointed form (וְ הַ בְּ לְ מִ כְּ שֶׁ); multi-letter כְּשֶׁ, מִשֶּׁ … stay one
   form. Pronominal suffixes stay (לִי, שֶׁלִּי). בבקשה, בסדר, היום, הלילה,
-  הערב are kept whole (`WHOLE`).
+  הערב are kept whole (`WHOLE`), also behind another prefix (וְהַיּוֹם ->
+  וְ + הַיּוֹם).
+- Hebrew geresh/gershayim (׳ ״) count as the ASCII ' " the corpus mostly uses.
 - Transliteration: one romanization per headword, not per sentence, as an
   optional `translit` field on the entry, filled by content generation. Not
   in `words.json`; not built yet (content ticket).
 - `reorder_exempt = ["כֵּן", "לֹא"]` (like German ja/nein).
 - The opening order (10 forms in `hebrew/order.txt`) was signed off; content
-  and audio for 1–100 will depend on it.
+  and audio for 1–100 will depend on it. The owner re-confirmed 1–100 after
+  the peer-review fixes (2026-12-10) swapped יוֹם to #58 and הַיּוֹם to #70.
 
 ## Nakdan and segmenter
 
@@ -47,7 +50,9 @@ headers. This topic keeps what those files do not say.
   a pin changes the cache file name, so the whole corpus is re-pointed
   (~40 min on the GTX TITAN X).
 - `cache/hebrew-nakdan/<revisions>.tsv` keeps the raw model output per
-  sentence, so post-processing changes rebuild without the GPU.
+  sentence, so post-processing changes rebuild without the GPU (~30 s). A
+  sentence whose pointed letters no longer match its input is skipped with a
+  warning rather than stopping the build.
 
 ## Sanity check (2026-12-10 build)
 
@@ -64,3 +69,6 @@ overlap 95–99, top 500 480–484, top 1,000 967–975, top 5,000 ~4,650.
 - Tatoeba register: formal אֵינֶנִּי (#32) and אָנוּ (#38) rank high.
 - Names are screened only to rank 5,000 (`names.txt` header). A name glued to
   an unsplit prefix (שמרי "that Mary") has to be listed as written.
+- `nakdan.seg_boundaries` lines up segmenter words with a free substring
+  search; if the segmenter normalizes a word, a boundary could land in a later
+  word. Not seen in the data; untested beyond the top 100.

@@ -118,6 +118,28 @@ class HebrewHooks(unittest.TestCase):
         tok = nfc("הַ" + self.he.SEG + "יּוֹם")
         self.assertEqual(self.he.split_clitics(tok), [nfc("הַיּוֹם")])
 
+    def test_whole_words_behind_another_prefix(self):
+        sp = lambda t: self.he.split_clitics(nfc(t.replace("|", self.he.SEG)))
+        self.assertEqual(sp("וְהַ|יּוֹם"), [nfc("וְ"), nfc("הַיּוֹם")])
+        self.assertEqual(sp("וּבְ|בַקָּשָׁה"), [nfc("וְ"), nfc("בְּבַקָּשָׁה")])
+        self.assertEqual(sp("וְהַ|סֵּפֶר"), [nfc("וְ"), nfc("הַ"), nfc("סֵפֶר")])
+
+    def test_hebrew_geresh_counts_as_ascii(self):
+        self.assertEqual(self.he._combine_or_skip("צה״ל", "צַהַ״ל", []), nfc('צַהַ"ל'))
+        self.assertTrue(self.he.is_excluded("ג׳ון"))       # names.txt has ג'ון
+
+    def test_bad_nakdan_output_skips_the_sentence(self):
+        import contextlib, io
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.he._combine_or_skip("ספר", "סֵפֶל", []), "")
+
+    def test_cache_lines(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "c.tsv"
+            path.write_text("a\u2028b\tx\t1\nc\td\t\npartial\tli", encoding="utf-8")
+            self.assertEqual(self.he._read_cache(path), {"a\u2028b": ("x", [1]), "c": ("d", [])})
+
     def test_spelling_map_to_plene(self):
         self.assertEqual(self.he.modernize(nfc("מְאֹד")), nfc("מְאוֹד"))
         self.assertEqual(self.he.modernize(nfc("מְאוֹד")), nfc("מְאוֹד"))
