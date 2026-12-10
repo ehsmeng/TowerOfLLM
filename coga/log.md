@@ -392,3 +392,4 @@
 2026-12-10 19:00 v1 [hebrew/owner-review-and-push-hebrew-1-100-course-content] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-10 19:00 v1 [hebrew/owner-review-and-push-hebrew-1-100-course-content] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-10 19:00 v1 [hebrew/owner-review-and-push-hebrew-1-100-course-content] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-10 19:08 v1 [hebrew/owner-review-and-push-hebrew-1-100-course-content] [agent:claude] advanced to step 2 (human-owns-and-finishes) → ehsmeng — Review brief on the blackboard: entry 60 fix, 15 nakdan flags all keep, cast substitution plan, places open, prefix rule b+.

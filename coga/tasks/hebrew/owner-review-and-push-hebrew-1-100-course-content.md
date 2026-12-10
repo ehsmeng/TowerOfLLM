@@ -16,7 +16,7 @@ workflow:
   - name: report-to-coga
     skills: []
     assignee: agent
-step: 1 (agent-produces)
+step: 2 (human-owns-and-finishes)
 agent: claude
 ---
 
@@ -142,3 +142,192 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Review brief (agent-produces, 2026-12-10)
+
+Course repo untouched: `../TowerOfLLM-Hebrew` HEAD 6301f06, ahead 32,
+checker 0 problems. Scratch scripts (not durable) were in the session
+scratchpad: names scan, nakdan rerun, option-b prototype + corpus test.
+
+### Decisions for the owner (summary)
+
+1. Entry 60: drop the כָּזֶה and כַּיּוֹם meanings and add one "like"
+   sentence (hand fix, before the push). Recommended.
+2. Nakdan flags: keep all 15 as written. One optional change (בַּיָּדַיִים).
+   Nothing blocks the push.
+3. Cast switch: keep the old names in names.txt, add the six new names and
+   put the old names in NOT_CAST. Then substitute names in existing text
+   with a script (no API cost) rather than regenerate. Places: open; I
+   recommend Israeli single-word cities.
+4. Prefix rule: adopt a refined option b ("b+", below), not the literal
+   dagesh-after-article version. Zero effect on 1-100, so it does not gate
+   the push.
+
+### 1. Entry 60 (כְּ)
+
+Now: translation "like, as"; 4 meanings, 6 sentences (4 ahead):
+- m1 "like, as" (כְּ): כְּסֵפֶר, זֶה טוֹב מְאוֹד ("As a book, it's very
+  good"); אֲנִי רוֹצֶה אֶת זֶה כְּסֵפֶר ("I want it as a book", added by
+  repair audit). Both show "as (in the role of)". **No sentence shows
+  "like" (comparison)**, the main meaning. The first is stilted Hebrew.
+- m2 "like this, such (כָּזֶה = כְּ + זֶה)", base כָּזֶה, 1 ahead sentence.
+- m3 "nowadays, at present (כַּיּוֹם)", base כַּיּוֹם, 1 ahead sentence.
+- m4 "about, approximately", 2 ahead sentences (כְּשָׁעָה, כְּשָׁנָה). Fine.
+
+Problem: כָּזֶה (#291) and כַּיּוֹם (#3853) are word-list forms of their
+own. The checker treats them that way, which is why 11 sentences were
+dropped (generation log `cache/generate/hebrew-20261210-142907-*.jsonl`,
+label "51-60 dropped": 9 כָּזֶה sentences, 2 כַּיּוֹם sentences and 2
+grammar examples). Meanings 2–3 survive only as one ahead sentence each, and
+the gloss "כָּזֶה = כְּ + זֶה" teaches a split that the course itself does
+not make. When the 1-1000 book reaches #291, כָּזֶה would be taught twice.
+Attempt 3 also tried "כְּכׇל", which is its own form (#2601) and fails the
+same way. Everyday "like" is כְּמוֹ (#118).
+Recommendation (owner hand fix, then rerun the checker):
+- Remove m2 and m3 (and their 2 ahead sentences).
+- Add a comparison sentence to m1. Checker-tested at order 60 (passes; not
+  nakdan-checked): הַסֵּפֶר הַזֶּה כְּבַיִת לִי. "This book is like a
+  home to me."
+- Optional: drop or rewrite the stilted כְּסֵפֶר, זֶה טוֹב מְאוֹד, and add a
+  gloss note that spoken "like" is usually כְּמוֹ.
+- Alternative: keep m2/m3 as "related forms" with a note. I advise against
+  it: their base is another entry's headword.
+
+### 2. Nakdan disagreements (rerun)
+
+`niqqud_diffs` over all 1,129 committed texts (917 sentences + 212 grammar
+examples). Every text was already in the nakdan cache, so no GPU was needed.
+Result: **15 flagged texts**, 1 word each (13 distinct sentences; 2 grammar
+examples repeat sentences).
+Why the counts differ: the handoff's "15 after names skipped" matches this
+run. The peer review's "20 flags" was most likely counted during the
+dropped prefix-before-name experiment, which added exactly 5 flags
+(לָטוֹנִי, מְמָּארִי, לַסְמִי …): 15 + 5 = 20. I did not reproduce that
+run, so this is an inference.
+
+| Where | Text has | Nakdan | Verdict |
+|---|---|---|---|
+| 36 m1s2, 55 m1s1, 86 m1s7, 88 m1s2, 97 m3s1, grammar infinitive.le | רוֹצֶה | רוֹצָה | Keep: all are "(man speaking)". The nakdan defaults to the feminine after unpointed אני |
+| 24 m1s8, 27 m1s8 | אַתְּ | אֶת | Keep: "you (to a woman)"; the nakdan misreads it as the object marker |
+| 29 m1s4 | לְךָ | לָךָ | Keep: לָךָ is the pausal form; the course form is לְךָ (#29) |
+| 76 m2s2, grammar politeness.bevakasha | לְךָ | לֵךְ | Keep: לֵךְ ("go!") makes no sense here |
+| 83 m1s7 | נִרְאֶה | נִרְאָה | Keep: "looks" (present); the nakdan reads the past |
+| 96 m1s5 | שָׁם | שֵׁם | Keep: "over there"; the nakdan reads "name" |
+| 22 m2s1 | מָה הָיָה | מֶה | Keep: the classical rule gives מֶה before a guttural with qamats, but the course form is מָה (#9) and Israelis say "ma haya"; מֶה would also fail the checker |
+| 12 m2s1 | בְּיָדַיִים | בַּיָּדַיִים | Optional change: "אוֹכֵל בַּיָּדַיִים" (with the hands) is the more idiomatic phrase; both are correct. This sentence uses סָמִי, so the cast switch rewrites it anyway |
+
+All 15 rejections by the repair pass hold up. No owner action is needed
+before the push.
+
+### 3. Israeli cast switch (plan for the follow-up ticket)
+
+How the cast works now: `tools/generate.py prompts_for` suggests every
+`person` in names.txt minus `NOT_CAST`, drawing 6 per batch
+(NAMES_PER_BATCH). `wordlist.CAST` is not that list: it holds every person
+and place the *checker accepts*. The two names are easy to confuse.
+
+Old-name use in 1-100 (from a token scan via `_split_known` + `_name`):
+- **182 of 1,129 texts use a person name; 75 of 100 entries are affected.**
+  Most frequent: דן 25, ג'ון 22, מייק 21, סמי 14, תום 14, טוני 14, קייט 12,
+  מארי 11, בוב 11, זירי 9, טום 6, מרי 6, לינדה 6, אן 5, מרקו 5; and 1–4 each
+  for אמילי, לוסי, ג'ודי, ביל, יאני, פאדיל, בטי, ג'ק, מריה.
+- Grammar explanations that name them: present.no_copula,
+  question.intonation (מייק); prefix.ve, yesh.possession (ג'ון, מארי);
+  possession.shel, reported_speech.tense (דן). The English `en` fields name
+  them too ("I'm Mike").
+- Hub prompt text: `extra_rules` ("names included (תּוֹם, מֶרִי)"),
+  `clitic_rule` ("לְתוֹם"), and the `niqqud_diffs` docstring (מַייק).
+
+names.txt / NOT_CAST changes:
+- **Keep every old person name in names.txt.** They are frequent Tatoeba
+  tokens, so deleting them would put תום, מרי and others into words.json on
+  the next rebuild.
+- Add `יוסי דני עידו רונית מאיה ליאת` as `person` (unpointed). Checked: none
+  is in words.json; each occurs 0–2 times in the raw corpus, so a rebuild
+  should leave words.json unchanged. The follow-up should rebuild and
+  confirm.
+- Leave the spares (יונתן, גלעד, שמעון, אביגיל, אפרת, דורית) out for now:
+  any `person` in names.txt joins the draw unless it is in NOT_CAST.
+- Move all old person names into `NOT_CAST`, about 40 names. This touches
+  Hebrew code only. A cleaner alternative is an explicit people list hook
+  read by `prompts_for`; that touches the shared tools/generate.py and
+  needs the German/French prompt-hash check again.
+- Add a guard so old names cannot come back. For example, the follow-up's
+  scan, or a `check_text` note for a person name that is outside the
+  suggested cast.
+
+How to update the 182 texts. Recommendation: **mechanical substitution**
+(Hebrew text + `en` + explanations), gender for gender (old male →
+יוֹסִי/דָּנִי/עִידּוֹ, old female → רוֹנִית/מָאיָה/לִיאַת), with distinct
+old names in one text kept distinct. Then run the checker, the nakdan
+review (`repair flags`) and a spot read.
+- Cost: no API spend, and the reviewed content is kept.
+- Risk: the vowel of a prefix before the name can change (וּ / בִּ rules).
+  The prefix-vowel check and the nakdan flags catch those.
+- Alternative: regenerate 1-100 (about $11). That gives fresh sentences
+  written for the new cast, but discards this review.
+
+Places (owner, still open). Today PLACES = לונדון, פריז, רומא, ברלין,
+טוקיו, בוסטון: about 154 mentions (לונדון 50, רומא 46, פריז 22, טוקיו 20,
+ברלין 10, בוסטון 6).
+- (A) Keep them. No work.
+- (B) **Recommended:** Israeli single-word cities, for one consistent
+  world: ירושלים, חיפה, אילת, נתניה, טבריה, עכו (also clean: הרצליה,
+  אשדוד, צפת, נצרת). None is in words.json or names.txt, so each needs a
+  names.txt `place` line. **Avoid multi-word names**: תל אביב, באר שבע and
+  רמת גן contain the forms אָבִיב #1047, שֶׁבַע #998, גַּן #867 (and
+  בְּאֵר, רָמַת), and a names.txt line would drop that vocabulary.
+  Substitution is the same script; cost is the same as for names.
+  ירוּשָׁלַיִם adds the irregular ‑ayim pointing.
+
+### 4. Prefix rule, option b
+
+What it targets: a prefix whose vowel is legal for that letter but wrong
+before the next letter, so the token splits and passes when it should fail:
+- הָבַּיִת: an article qamats before a non-guttural.
+- בִּבַּיִת: hiriq not before a shva.
+- בָּשָׂר → בְּ + שָׂר: an article qamats before שׂ.
+
+Correction: בָּשָׂר is a word-list form (#673), so the lexicon-first split
+already keeps it whole. The real exposure is a wrong prefix vowel on a known
+stem, or a word beyond the 5,000 forms.
+
+Measured (prototype in scratch, not committed):
+- **1-100: 0 of 4,177 tokens change** under any variant. The committed
+  content contains no such error, so the rule is preventive only.
+- Corpus test: 175,584 segmenter-split tokens whose parts are all forms, and
+  which lexicon-first would not keep whole. The segmenter's split was used as
+  the reference.
+  - Literal b (article patach needs a dagesh, qamats needs א ע ר, segol
+    needs ה ח ע): 2,018 disagreements. Largest groups:
+    - בָּזֶה (457): pretonic qamats, a real בְּ + זֶה, and not a form.
+    - לַעֲבוֹדָה, בֶּאֱלוֹהִים and similar: the prefix copies a hataf vowel;
+      there is no article.
+    - בַּדָבָר, לַסֶרֶט: the nakdan itself omits the article's dagesh, so
+      generated text agreeing with it would fail.
+  - **Refined b+**:
+    - Patach is free.
+    - Qamats only before א ע ר ה ח, or before ז (בָּזֶה, לָזוֹ).
+    - Segol only before ה ח ע.
+    - A vowel copying the next letter's hataf is allowed.
+    - Hiriq (ב כ ל ו) only before a shva or before י (בִּימֵי).
+    - Result: 142 disagreements (0.08%). Spot check: nearly all are
+      segmenter or nakdan errors that b+ rightly refuses to split: הֶרְגֵּל
+      "habit", הָמוּם "stunned", בָּגִיר "adult", בָּכֵן "well", בִּמָקוֹם.
+      It still fixes הָבַּיִת and בִּבַּיִת.
+- Cost:
+  - About 20 lines in `_split_known` / `_prefix_vowels_ok` (it needs the
+    next letter, so it is not just a table), plus tests.
+  - A small exception list (pretonic qamats before ז) that may grow.
+  - Patach + no dagesh (בָּבַּיִת-like typos with patach) stays uncaught,
+    deliberately, because the nakdan drops that dagesh itself.
+  - Hub code only. Not German/French. No content regeneration.
+- Recommendation: adopt b+ in a follow-up. It does not gate the push.
+
+### Proposed follow-ups (created at report-to-coga only if the owner agrees)
+
+- hebrew/switch-to-the-israeli-cast: names.txt + NOT_CAST (+ PLACES if B),
+  prompt examples, substitution script over 1-100, checker + nakdan review,
+  word-list rebuild to confirm words.json is unchanged. Book and audio
+  tickets wait for it.
+- hebrew/prefix-vowel-next-letter-rule: b+ in hebrew/wordlist.py with tests.
