@@ -1,6 +1,6 @@
 ---
 title: Generate the Hebrew verb appendix
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - hebrew/content-generation
@@ -17,7 +17,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 agent: claude
 ---
 
@@ -262,6 +261,7 @@ for 1b/2), re-validate, commit in TowerOfLLM-Hebrew ("Verbs: conjugation tables"
 
 ## Dev
 branch: hebrew-verb-exceptions
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/34
 
 ## Handoff: build -> review (2026-12-11)
 Deliverable: ../TowerOfLLM-Hebrew/json/verbs.json, 20 verbs, **untracked, not committed**; schema validate
@@ -283,3 +283,13 @@ review logs, decisions). **Total API cost $11.47.**
   unchanged except יָכוֹל 8442 -> 8962.
 - **Finalize (agent):** after owner review, hub PR for the code above; commit verbs.json in
   TowerOfLLM-Hebrew ("Verbs: conjugation tables"); push only when the owner says so.
+
+## Finalize (2026-12-11)
+- Review feedback: none beyond the decisions above (blackboard unchanged after the review step, no comments on
+  the review page); the owner's bump to finalize is taken as approval.
+- Hub branch `hebrew-verb-exceptions` rebased on main (34edb6a): 298 tests OK. schema validate 0 errors,
+  checker 0 problems.
+- TowerOfLLM-Hebrew: verbs.json committed locally, 2c24f76 "Verbs: conjugation tables" (ahead 1, **not pushed**).
+- Total API cost: **$11.47**.
+- Hub PR opened (owner OK): https://github.com/ehsmeng/TowerOfLLM/pull/34. Course push held by owner: push
+  TowerOfLLM-Hebrew 2c24f76 once PR #34 is merged and the owner says so.
