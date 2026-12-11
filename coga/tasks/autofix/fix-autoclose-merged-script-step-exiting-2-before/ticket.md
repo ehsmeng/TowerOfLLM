@@ -24,7 +24,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 3 (pr)
+step: 4 (review)
 ---
 
 ## Description
@@ -163,6 +163,19 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 pr: https://github.com/ehsmeng/TowerOfLLM/pull/36
 branch: autoclose-agent-run
+
+## PR step (2026-12-11)
+
+- First `coga open-pr` refused: state sync 6d95ff1 had already put the
+  branch's `ticket.md`/`ticket.py` on main byte-identically (overlap). Rebased
+  onto origin/main (clean), pushed with force-with-lease. New head e0420b8;
+  feature diff is now `.gitattributes` + `sweep.md` (both still == package).
+- Re-ran on e0420b8: `coga validate`, cmp vs package, unittest (305 OK).
+- Fixed `## PR` YAML for the open-pr schema (quoted colon values; review
+  `kind: self`, `status: passed`). Review head stays 2d30bc8, so the PR shows
+  it as historical/stale. That is accurate.
+- Opened PR #36. Follow-up still owed, not discharged by this merge:
+  `autofix/adopt-the-packaged-script-backed-skill-update-temp` (draft).
 
 ## Diagnosis (2026-12-11)
 
