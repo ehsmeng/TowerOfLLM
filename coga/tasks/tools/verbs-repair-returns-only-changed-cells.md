@@ -322,7 +322,7 @@ files:
   hebrew/wordlist.py: Repair prompt asks for patches instead of the whole verb.
 review:
   reviewer: claude (claude-opus-5-5, /code-review default effort)
-  kind: self-review
+  kind: self
   status: returned
   head: 85ade0ed8343bbde74f35b56364abb0c578469e3
   base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
@@ -357,3 +357,13 @@ Recorded: 2026-12-11T13:12:24+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: review kind must be independent, self, or none.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `tools/verbs-repair-returns-only-changed-cells`
+Recorded: 2026-12-11T13:12:30+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
