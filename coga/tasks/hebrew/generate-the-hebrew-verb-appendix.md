@@ -131,3 +131,14 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build (2026-12-11)
+- PR #33 (hooks) merged 2026-12-11 08:28Z; this step runs on main.
+- Run: `tools.verbs.run(...)` called directly (same args as the CLI default: top 20, claude-opus-5-5,
+  effort high, retries 2, review on, repair rounds 2) instead of `python -m tools.verbs`, because the
+  CLI commits verbs.json at once and the ticket says to commit only after owner review. Commit later with
+  the CLI's message ("Verbs: conjugation tables").
+- Resumable: per-verb cache in cache/verbs/hebrew/{gen,review,repair}/; rerunning the same command
+  skips finished verbs. Log: cache/verbs/hebrew/logs/run1.log.
+- Trial outputs from hebrew/hebrew-verb-appendix (cache/dev/he-trial, הָיָה + דִּיבֵּר) not reused:
+  their repair format differs (extra first_review round); all 20 are generated fresh.
