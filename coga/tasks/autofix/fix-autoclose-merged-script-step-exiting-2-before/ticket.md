@@ -233,7 +233,7 @@ head: e0420b8704f9d68119b8b262de6362835f6ae364
 base: acdd51a06a6a362ee9dbd37796124fb6930127f2
 depth: skim
 rationale: Three files copied byte-for-byte from the installed coga 0.4.1 package plus one .gitattributes line the package's operations.md requires; no project code.
-implementation: Replaces the stale local autoclose-merged template (unsupported `autonomy: auto`, no ticket.py, so coga 0.4.1 needed an agent and a TTY and exited 2) with the packaged ticket.md + ticket.py and workflows/autoclose-merged/sweep.md. ticket.py runs the autoclose recipe through run_recipe (records stderr on failure) and bumps on success.
+implementation: "Replaces the stale local autoclose-merged template (unsupported `autonomy: auto`, no ticket.py, so coga 0.4.1 needed an agent and a TTY and exited 2) with the packaged ticket.md + ticket.py and workflows/autoclose-merged/sweep.md. ticket.py runs the autoclose recipe through run_recipe (records stderr on failure) and bumps on success."
 deviations: The implement step chose an agent-run form (67aad31); self-qa replaced it with the packaged template at the owner's direction after confirming disposal is in the recipe either way. The agent-run text from 67aad31 is already on main via state sync 2a05b72, so this PR's ticket.md diff is agent-run -> packaged.
 limitations: The original exit-2 stderr was not reproduced; the no-TTY cause is inferred from coga 0.4.1 source. No live recurring run was forced; first real run is the 2026-12-12 08:00 period. skill-update carries the same drift and is not fixed here.
 files:
@@ -290,3 +290,13 @@ Recorded: 2026-12-11T14:17:03+00:00
       in "<unicode string>", line 8, column 90:
          ...  template (unsupported `autonomy: auto`, no ticket.py, so coga 0 ... 
                                              ^
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `autofix/fix-autoclose-merged-script-step-exiting-2-before`
+Recorded: 2026-12-11T14:17:17+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
