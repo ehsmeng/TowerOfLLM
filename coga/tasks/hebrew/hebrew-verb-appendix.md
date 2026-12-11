@@ -385,3 +385,16 @@ checks:
     base: cff5a7161c5e4f13174b0a2bf2c9a9f5742590fd
     detail: From the trial cache, no API calls; verbs.json identical, checks and schema pass, 0 kaikki mismatches, 0 open flags.
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/hebrew-verb-appendix`
+Recorded: 2026-12-11T08:24:18+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid YAML under ## PR: mapping values are not allowed here
+      in "<unicode string>", line 8, column 376:
+         ... four Hebrew prompts. Peer review: verb pages without a canonical ... 
+                                             ^
