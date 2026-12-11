@@ -24,7 +24,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -194,31 +194,50 @@ Measured (scratch script, all 5,000 forms bound):
 For retro: the `hebrew/word-list` context could note the two exemptions
 above under "Known gaps" (וָ free; prefix before a name unchecked).
 
+## Peer review (2026-12-11)
+
+`/code-review` (default effort, Claude Opus 5.5) **returned**, covering
+head 14b6d2d (the implement commit rebased onto main 5f368e0). Not
+independent: the same model implemented the change. Two findings:
+1. Pretonic qamats (לָלֶכֶת, לָדַעַת, כָּכָה, לָכֵן) no longer split:
+   **dismissed**. All are word-list forms (#88, #200, #1074, #760), so
+   lexicon-first keeps them whole; checked with the full 5,000 forms bound:
+   וְלָלֶכֶת -> וְ + לָלֶכֶת.
+2. וֶ (segol) passed before any letter (וֶבַּיִת -> וְ + בַּיִת):
+   **fixed** in d6c7e96 with owner approval in session. Only qamats on ו is
+   exempt now; the segol rule applies to ו (the hataf rule still passes
+   וֶאֱ). Re-measured: 0 course tokens affected; 22 corpus וֶ tokens newly
+   unsplit, all stem-initial ו (וֶרֶד, וֶקְטוֹר, וֶתֶק …), rightly whole.
+   Test added. Fix commit self-reviewed only (not re-run through /code-review).
+No terminal/rendered surface involved; tests cover it.
+
 ## PR
 
 ```yaml
 title: Check Hebrew prefix vowels against the next letter
 author: claude
-author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch.
-head: 9c4a3aa1a11e351f0bb0b585ff58b28a8fda3aef
-base: 8de7fd25bc5185822c6de3fad33118cf708c4f56
+author_evidence: Implement and peer-review sessions ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch.
+head: d6c7e9683b29479ef08b0f0db70d5093fe2d640a
+base: 5f368e04b9e3dc8c9c1c5f6b2454d4e397037dec
 depth: skim
 rationale: Hub-only checker rule with tests and a measured zero effect on committed content; read the two exemptions (ו qamats, names).
 implementation: _prefix_vowels_ok checks each prefix letter's vowel against the next letter (b+); _split_known passes the stem, except before a name.
-deviations: ו is exempt from the qamats/segol rules, and names from the whole next-letter check; both are not in the ticket text, reasons on the blackboard.
-limitations: Patach without the article dagesh stays accepted by design; a wrong prefix vowel before a cast name still passes.
+deviations: The qamats on ו is exempt from the next-letter rule, and names from the whole check; neither is in the ticket text, owner confirmed both, reasons on the blackboard.
+limitations: Patach without the article dagesh stays accepted by design; a wrong prefix vowel before a cast name still passes; a pretonic qamats on a form outside the word list does not split.
 files:
   hebrew/wordlist.py: The b+ next-letter rule in _prefix_vowels_ok / _split_known.
   tools/test_checker.py: Tests for each rule and exception; the old hiriq-before-ב assertion is now a refusal.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: No code review yet; the workflow's review step follows implement.
+  reviewer: claude (/code-review, default effort)
+  kind: self-review
+  status: returned
+  head: 14b6d2d
+  base: 5f368e04b9e3dc8c9c1c5f6b2454d4e397037dec
+  detail: Two findings; one dismissed (lexicon-first keeps pretonic qamats forms whole), one fixed in d6c7e96 (segol rule on ו). The fix commit was self-reviewed, not re-run through the tool.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 9c4a3aa1a11e351f0bb0b585ff58b28a8fda3aef
-    base: 8de7fd25bc5185822c6de3fad33118cf708c4f56
+    head: d6c7e9683b29479ef08b0f0db70d5093fe2d640a
+    base: 5f368e04b9e3dc8c9c1c5f6b2454d4e397037dec
     detail: Ran 280 tests, OK.
 ```
