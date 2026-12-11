@@ -146,6 +146,11 @@ class VerbLang:
     gen_model: type = None                                       # None: GenVerb
     participles: Callable[..., dict[str, str]] = None            # gen verb -> {kind: form}; None: GenVerb's two
     verb_note: Callable[..., str] = lambda g: ""                 # gen verb -> text put before a verb's notes
+    # Per-verb exceptions (Hebrew: the biblical imperative of רָצָה). `tense_label(base, tense)`
+    # replaces a tense's printed label for that verb; `verb_hint(base)` is appended to the
+    # generate, retry, review and repair prompts of that verb. Defaults: none, prompts unchanged.
+    tense_label: Callable[[str, str], Optional[str]] = lambda base, tense: None
+    verb_hint: Callable[[str], str] = lambda base: ""
     # Lemmatizer for word-list forms without an entry: (kaikki index verbs) -> (form -> lemma);
     # None: simplemma for `code`. `lemmatizer_name` replaces "simplemma <version>" in report and notes.
     lemmatizer: Optional[Callable[[dict], Callable[[str], str]]] = None
@@ -645,7 +650,7 @@ def to_verb(g: GenVerb, rk: Ranked, notes: str, lang: VerbLang) -> Verb:
     for t in g.tenses:
         ex = {e.person: e for e in t.examples}
         tenses.append(VerbTense(
-            tense=t.tense, label=lang.labels[t.tense],
+            tense=t.tense, label=lang.tense_label(rk.base, t.tense) or lang.labels[t.tense],
             forms={f.person: unicodedata.normalize("NFC", f.form) for f in t.forms},
             examples={f.person: Example(unicodedata.normalize("NFC", lang.normalize_text(ex[f.person].text)),
                                         ex[f.person].en)
@@ -727,9 +732,15 @@ def retry_prompt(prev: GenVerb, problems: list[str], lang: VerbLang) -> str:
             + "\n- ".join(problems))
 
 
+def hinted(prompt: str, base: str, lang: VerbLang) -> str:
+    """`prompt` plus the language's note for this verb, if any."""
+    hint = lang.verb_hint(base)
+    return f"{prompt}\n\nNote for this verb: {hint}" if hint else prompt
+
+
 def generate_verb(gen, rk: Ranked, p: dict | None, retries: int, lang: VerbLang,
                   verbs: dict | None = None) -> tuple[GenVerb, list[str], tuple[int, int]]:
-    g: GenVerb = normalize_verb(gen.call(lang.prompts["gen"], gen_prompt(rk), lang.model,
+    g: GenVerb = normalize_verb(gen.call(lang.prompts["gen"], hinted(gen_prompt(rk), rk.base, lang), lang.model,
                                          f"verb {rk.base}"), lang)
     for attempt in range(retries + 1):
         problems = check_verb(g, rk.base, lang, p)
@@ -740,7 +751,7 @@ def generate_verb(gen, rk: Ranked, p: dict | None, retries: int, lang: VerbLang,
             if problems:
                 raise RuntimeError(f"{rk.base}: still failing after {retries} retries: {problems}")
             break
-        g = normalize_verb(gen.call(lang.prompts["gen"], retry_prompt(g, problems + mismatch, lang),
+        g = normalize_verb(gen.call(lang.prompts["gen"], hinted(retry_prompt(g, problems + mismatch, lang), rk.base, lang),
                                     lang.model, f"verb {rk.base} retry {attempt + 1}"), lang)
     return g, mismatch, (checked, missing)
 
@@ -749,7 +760,7 @@ def review_verb(gen, g: GenVerb, lang: VerbLang, label: str = "",
                 prev: GenVerb | None = None) -> VerbReview:
     """The reviewer's issues, plus `lang.review_texts` comments on example sentences that
     are new or changed since `prev` (a comment the repair dismissed is not raised again)."""
-    rv = gen.call(lang.prompts["review"], "Review this verb:\n" + g.model_dump_json(indent=1),
+    rv = gen.call(lang.prompts["review"], hinted("Review this verb:\n" + g.model_dump_json(indent=1), g.base, lang),
                   VerbReview, f"review {g.base}{label}")
     if lang.review_texts is not None:
         rv.issues += text_issues(g, lang, prev)
@@ -809,7 +820,7 @@ def repair_verb(gen, g: GenVerb, first: VerbReview, p: dict | None, rounds: int,
         base_mismatch = set(crosscheck(g, p, lang, verbs)[0])
         problems: list[str] = []
         for attempt in range(retries + 1):
-            out: GenRepair = gen.call(lang.prompts["repair"], repair_prompt(g, issues, problems),
+            out: GenRepair = gen.call(lang.prompts["repair"], hinted(repair_prompt(g, issues, problems), g.base, lang),
                                       repair_model(lang),
                                       f"repair {g.base} r{n}" + (f" retry {attempt}" if attempt else ""))
             normalize_verb(out.verb, lang)
