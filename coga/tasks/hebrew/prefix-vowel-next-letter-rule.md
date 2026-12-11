@@ -233,7 +233,7 @@ files:
   tools/test_checker.py: Tests for each rule and exception; the old hiriq-before-ב assertion is now a refusal.
 review:
   reviewer: claude (/code-review, default effort)
-  kind: self-review
+  kind: self
   status: returned
   head: 14b6d2d
   base: 5f368e04b9e3dc8c9c1c5f6b2454d4e397037dec
@@ -255,3 +255,13 @@ Recorded: 2026-12-11T06:13:29+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: review kind must be independent, self, or none.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/prefix-vowel-next-letter-rule`
+Recorded: 2026-12-11T06:13:34+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
