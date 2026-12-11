@@ -212,6 +212,7 @@ ordinary ticket.
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
 ## Dev
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/33
 branch: hebrew-verb-appendix
 
 ## Handoff (implement, 2026-12-11)
