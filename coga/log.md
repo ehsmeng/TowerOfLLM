@@ -503,3 +503,4 @@
 2026-12-11 09:29 v1 [hebrew/generate-the-hebrew-verb-appendix] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-11 09:29 v1 [hebrew/generate-the-hebrew-verb-appendix] [human:ehsmeng] launched (operator=claude, agent=claude)
 2026-12-11 09:52 v1 [tools/verbs-repair-returns-only-changed-cells] [human:ehsmeng] created (status=draft)
+2026-12-11 13:10 v1 [hebrew/generate-the-hebrew-verb-appendix] [agent:claude] advanced to step 2 (review) → ehsmeng — verbs.json (20 verbs, $11.47) ready for owner review: https://claude.ai/artifact/UEwk1qPbWXuhnTSeCWov3b
