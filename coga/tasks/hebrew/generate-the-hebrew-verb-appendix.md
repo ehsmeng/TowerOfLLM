@@ -2,14 +2,34 @@
 title: Generate the Hebrew verb appendix
 status: draft
 owner: ehsmeng
-workflow: null
+contexts:
+- hebrew/content-generation
+- hebrew/word-list
+workflow: build/agent-then-review
 ---
 
 ## Description
+Run the Hebrew verb appendix built by hebrew/hebrew-verb-appendix (which must
+be merged first): `python -m tools.verbs hebrew --repo ../TowerOfLLM-Hebrew`
+for the top 20 verbs (`DEFAULT_TOP`). This is split from that ticket so the
+paid run happens only after the hooks and prompts have passed peer review.
 
-
+Done when `json/verbs.json` holds the top 20 verbs, every form and example is
+fully pointed and passes the nakdan `review_texts` check (or each remaining
+flag is listed on the blackboard for the owner), `python -m tools.schema
+validate hebrew --repo ../TowerOfLLM-Hebrew` passes, the actual API cost is
+reported on the blackboard (no cap), and the owner has reviewed it. Commit in
+TowerOfLLM-Hebrew after owner review; push only when the owner says so.
 
 ## Context
+The run is long and spends API credit, so it is resumable: model output is
+cached under `cache/verbs/hebrew/`, and `cache/verbs/hebrew/report.md` holds
+the ranking and kaikki mismatches. For the review, put the open flags, the
+ranking and points for the owner to judge on the blackboard. Owner decisions
+on tenses, the 10 person rows, the present tense and no translit are in
+hebrew/hebrew-verb-appendix's Description. LLM calls use
+`TOWER_ANTHROPIC_KEY`.
+
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
