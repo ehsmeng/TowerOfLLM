@@ -11,7 +11,7 @@ Local Coga templates drifted from the coga 0.4.1 packaged copies (resources/temp
 
 - coga/recurring/dream/ticket.md still pins the removed autonomy: interactive key and describes the old single-pass scan (packaged: sharded scans, agent capability preflight, Phase 4 deletes only eligible tickets). Diff is whole-file.
 - coga/workflows/build/onboarding.md differs substantially from the packaged copy.
-- coga/recurring/_rem/ticket.md (placeholder) still advertises autonomy: auto, which 0.4.1 removed; a template is deterministic only through a sibling ticket.py.
+- coga/recurring/_rem/ticket.md (placeholder) still advertises autonomy: auto, which 0.4.1 removed; a template becomes script-backed only through a sibling ticket.py.
 
 Decide per file: adopt the packaged copy byte-identical, or keep a deliberate local adaptation and say why. Check that any adopted template needs no other repo setup first.
 
@@ -39,8 +39,10 @@ Twins: `recurring/dream/ticket.md`, `workflows/build/onboarding.md`. There is
   `coga run delete-task`, and Phase 4 deletes only *eligible* done tickets.
   All four recipes are registered in 0.4.1 (`coga run <recipe> --help`
   works). It also reads `bootstrap/dream/...` skills from the package, so it
-  needs no local skills. Still verify nothing in `coga/coga.toml` (e.g. the
-  dream schedule, agent config for subagent sharding) needs changing.
+  needs no local skills. Check repo setup, not just `coga/coga.toml` (which
+  has only the `dream` alias): the packaged agent capability preflight needs
+  the git common dir, a remote, and `gh`; it also assumes the scheduler runs
+  Dream last in a sweep.
 - **build/onboarding** — packaged resolves `<contexts-dir>` from
   `[layout] contexts`, creates starter drafts with an explicit `--workflow`
   (`code/design-then-implement` or `draft-for-human`, both bundled), and
@@ -50,9 +52,10 @@ Twins: `recurring/dream/ticket.md`, `workflows/build/onboarding.md`. There is
   keep the drift.
 - **_rem** — inert (`_`-prefixed dirs are skipped by `coga recurring`) but
   advertises the removed `autonomy:` key and its `script`/`auto`/`interactive`
-  modes. Options: delete it (it has no upstream twin), or remove the
-  `autonomy` line and its comment and say that a template becomes
-  script-backed via a sibling `ticket.py` (as `recurring/skill-update/` and
+  modes, and its body says to replace the "assignee" (also a removed key).
+  Nothing depends on it (other tickets mention it in prose only). Options: delete it (it has no upstream twin), or remove the
+  `autonomy` line, its comment and the "assignee" mention, and say that a
+  template becomes script-backed via a sibling `ticket.py` (as `recurring/skill-update/` and
   `recurring/autoclose-merged/` now do). Decide and justify in the PR.
 
 ### Related
