@@ -1,6 +1,6 @@
 ---
 title: Write the Hebrew content-generation context
-status: active
+status: in_progress
 owner: ehsmeng
 workflow:
   name: direct/body
