@@ -124,3 +124,12 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: adopt-packaged-skill-update
+
+Plan (agreed with owner): copy packaged `recurring/skill-update/ticket.md`,
+`recurring/skill-update/ticket.py`, `workflows/skill-update/run.md` from coga
+0.4.1 byte-identical. Drift in dream / build/onboarding / _rem is out of scope,
+filed as autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp.
