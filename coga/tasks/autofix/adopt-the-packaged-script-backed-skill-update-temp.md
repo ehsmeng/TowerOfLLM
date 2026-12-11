@@ -154,41 +154,49 @@ as draft autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp.
 
 ```yaml
 title: "chore(coga): adopt packaged script-backed skill-update template"
-author: claude-opus-5-5 (Claude Code, attended launch)
+author: claude
+author_evidence: Implement and self-qa sessions ran Claude Code (claude-opus-5-5), attended launch; see Handoff (implement).
 head: 37e1dfb8204938550fa5fc2969ec661619dd303c
 base: 448bbe96dce0faacb827cf7057fefbd472630f79
-review_depth: light
-review_depth_rationale: files copied byte-identical from the installed coga 0.4.1 package; no hub code changed
-implementation: replace local skill-update template (removed autonomy key, no ticket.py) with packaged copies
-deviations: none
+depth: light
+rationale: Files copied byte-identical from the installed coga 0.4.1 package; no hub code changed.
+implementation: Replace the local skill-update template (removed autonomy key, no ticket.py) with packaged copies so unattended runs need no agent or TTY.
+deviations: None.
 limitations: >-
-  no live recurring run exercised (next fire Mon 2026-12-14 09:00).
-  ticket.md and ticket.py already reached main via coga state sync 5ba44e1
-  ("Sync coga state before checkout return", the pre-review state-publication
-  hazard), byte-identical to the branch; after rebasing onto main the PR diff
-  is only coga/workflows/skill-update/run.md. Until it merges, main has the new
-  ticket.py with the old run.md prose; behavior is unaffected (prose only).
+  No live recurring run exercised (next fire Mon 2026-12-14 09:00).
+  ticket.md and ticket.py already reached main via coga state sync 5ba44e1,
+  byte-identical to the branch; after rebasing onto main the PR diff is only
+  run.md. Until it merges, main has the new ticket.py with the old run.md
+  prose; behavior is unaffected (prose only).
 files:
-  coga/workflows/skill-update/run.md: packaged workflow prose matching the script-backed ticket.py
-  coga/recurring/skill-update/ticket.md: (already on main via 5ba44e1) packaged template; drops removed autonomy key
-  coga/recurring/skill-update/ticket.py: (already on main via 5ba44e1) script half so unattended runs need no agent/TTY
+  coga/workflows/skill-update/run.md: Packaged workflow prose matching the script-backed ticket.py.
 review:
-  - tool: /code-review (Claude Code skill, default effort), forked agent
-    independence: self-review (same model/session family as the author)
-    status: returned
-    reviewed: diff main...0e268d3 (base 017d318); rebase to 37e1dfb changed no file bytes (cmp 3/3 vs package)
-    result: no findings
-  - tool: "/simplify (4 agents: reuse, simplification, efficiency, altitude)"
-    independence: self-review
-    status: returned
-    result: no edits; prose-duplication/upstream-history notes skipped (would break byte-identity)
+  reviewer: claude
+  kind: self
+  status: passed
+  head: 0e268d3bbc9e2ed46741c8550131e4de315a8407
+  base: 017d318a958a286ec0583f6d1fc76948988be11b
+  detail: >-
+    /code-review (forked agent, default effort) returned with no findings;
+    /simplify (4 agents) returned with no edits. Same model family as author,
+    so self-review. Reviewed pre-rebase 0e268d3; rebase to 37e1dfb changed no
+    file bytes (cmp 3/3 vs package).
 checks:
-  - command: cmp <package>/<f> coga/<f> for the three files
-    result: identical (3/3) at 37e1dfb
+  - command: for f in recurring/skill-update/ticket.md recurring/skill-update/ticket.py workflows/skill-update/run.md; do cmp "$PKG/$f" "coga/$f"; done
+    status: passed
+    head: 37e1dfb8204938550fa5fc2969ec661619dd303c
+    base: 448bbe96dce0faacb827cf7057fefbd472630f79
+    detail: Identical 3/3 against coga 0.4.1 resources/templates/coga.
   - command: coga validate --json
-    result: ok_count 21, issues 0 at 37e1dfb
+    status: passed
+    head: 37e1dfb8204938550fa5fc2969ec661619dd303c
+    base: 448bbe96dce0faacb827cf7057fefbd472630f79
+    detail: ok_count 21, issues 0.
   - command: .venv-tools/bin/python -m unittest discover tools
-    result: Ran 305 tests, OK at 37e1dfb
+    status: passed
+    head: 37e1dfb8204938550fa5fc2969ec661619dd303c
+    base: 448bbe96dce0faacb827cf7057fefbd472630f79
+    detail: Ran 305 tests, OK.
 ```
 
 ## Self-QA
@@ -233,3 +241,13 @@ Recorded: 2026-12-11T14:47:26+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: review must be a mapping.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `autofix/adopt-the-packaged-script-backed-skill-update-temp`
+Recorded: 2026-12-11T14:47:50+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: depth must be merge, skim, or deep.
