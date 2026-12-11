@@ -23,7 +23,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (self-qa)
+step: 3 (pr)
 agent: claude
 ---
 
@@ -155,23 +155,58 @@ as draft autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp.
 ```yaml
 title: "chore(coga): adopt packaged script-backed skill-update template"
 author: claude-opus-5-5 (Claude Code, attended launch)
-head: 0e268d3bbc9e2ed46741c8550131e4de315a8407
-base: 017d318a958a286ec0583f6d1fc76948988be11b
+head: 37e1dfb8204938550fa5fc2969ec661619dd303c
+base: 448bbe96dce0faacb827cf7057fefbd472630f79
 review_depth: light
-review_depth_rationale: three files copied byte-identical from the installed package; no hub code changed
+review_depth_rationale: files copied byte-identical from the installed coga 0.4.1 package; no hub code changed
 implementation: replace local skill-update template (removed autonomy key, no ticket.py) with packaged copies
 deviations: none
-limitations: no live recurring run exercised; next scheduled fire Mon 2026-12-14 09:00
+limitations: >-
+  no live recurring run exercised (next fire Mon 2026-12-14 09:00).
+  ticket.md and ticket.py already reached main via coga state sync 5ba44e1
+  ("Sync coga state before checkout return", the pre-review state-publication
+  hazard), byte-identical to the branch; after rebasing onto main the PR diff
+  is only coga/workflows/skill-update/run.md. Until it merges, main has the new
+  ticket.py with the old run.md prose; behavior is unaffected (prose only).
 files:
-  coga/recurring/skill-update/ticket.md: packaged template; drops removed autonomy key
-  coga/recurring/skill-update/ticket.py: script half so unattended runs need no agent/TTY
-  coga/workflows/skill-update/run.md: packaged workflow prose matching ticket.py
+  coga/workflows/skill-update/run.md: packaged workflow prose matching the script-backed ticket.py
+  coga/recurring/skill-update/ticket.md: (already on main via 5ba44e1) packaged template; drops removed autonomy key
+  coga/recurring/skill-update/ticket.py: (already on main via 5ba44e1) script half so unattended runs need no agent/TTY
+review:
+  - tool: /code-review (Claude Code skill, default effort), forked agent
+    independence: self-review (same model/session family as the author)
+    status: returned
+    reviewed: diff main...0e268d3 (base 017d318); rebase to 37e1dfb changed no file bytes (cmp 3/3 vs package)
+    result: no findings
+  - tool: /simplify (4 agents: reuse, simplification, efficiency, altitude)
+    independence: self-review
+    status: returned
+    result: no edits; prose-duplication/upstream-history notes skipped (would break byte-identity)
 checks:
   - command: cmp <package>/<f> coga/<f> for the three files
-    result: identical (3/3)
+    result: identical (3/3) at 37e1dfb
   - command: coga validate --json
-    result: ok_count 21, issues 0
+    result: ok_count 21, issues 0 at 37e1dfb
   - command: .venv-tools/bin/python -m unittest discover tools
-    result: Ran 305 tests, OK (run on head 0e268d3 tree)
-review: not run — code review is a later workflow step
+    result: Ran 305 tests, OK at 37e1dfb
 ```
+
+## Self-QA
+
+- Review form: `/code-review` skill invoked (forked agent, default effort) on
+  main...adopt-packaged-skill-update — **returned, no findings**. Self-review.
+- `/simplify` ran (4 cleanup agents) — **returned**; no edits. Skipped:
+  run.md/ticket.md duplicate the exit-code contract, and ticket.md carries
+  coga-repo history (skill-creator, clarity) — both upstream template matters,
+  fixing them would break byte-identity. Altitude: replacing whole template is
+  the right depth.
+- Verified independently: byte-identity 3/3 vs coga 0.4.1 package;
+  `skill-update` recipe registered in coga.runner; `COGA_TASK_SLUG` set by
+  launch; `dev/checkout-cleanup/branch-sweep` context is bundled.
+- Reconciliation: main had moved (state sync 5ba44e1 published ticket.md +
+  ticket.py). Rebased onto origin/main 448bbe9 → 37e1dfb, force-pushed with
+  lease; PR diff is now only run.md. Tests 305 OK, validate clean at 37e1dfb.
+- No QA commit (nothing to fix). No TTY-only surface touched.
+- Noted (out of scope, already in draft
+  autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp): dream/ticket.md
+  still has `autonomy: interactive`; parked _rem has `autonomy: auto`.
