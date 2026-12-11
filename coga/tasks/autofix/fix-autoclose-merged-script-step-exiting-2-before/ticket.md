@@ -175,68 +175,96 @@ branch: autoclose-agent-run
 - The stuck 2026-12-11 period task is already `done`: a 13:20 session ran
   `coga run autoclose` by hand (exit 0, nothing to close).
 
-## Decision
+## Decision (revised in self-qa, 2026-12-11)
 
-The owner (ehsmeng) runs this template only by hand from a terminal, so it stays
-agent-run (the smaller fix). The packaged `ticket.py` template was rejected:
-it adds checkout disposal (deletes worktrees and branches) and is only needed
-for unattended runs.
-Plan: remove the stale `autonomy`/`script:` wording from
-`coga/recurring/autoclose-merged/ticket.md`. Rewrite
-`coga/workflows/autoclose-merged/sweep.md` so the agent runs
-`coga run autoclose`, and on a non-zero exit records the command, exit code,
-and stderr on the period blackboard before escalating.
+Adopt coga 0.4.1's packaged script-backed template verbatim (owner ehsmeng
+approved in the self-qa session). The earlier agent-run choice (commit
+67aad31, formerly 8199bfb) rested on avoiding checkout disposal, but reading
+the package showed disposal lives in the recipe itself:
+`run_autoclose_recipe` calls `_dispose_checkouts` (`coga/autoclose.py:1742`),
+so every `coga run autoclose` (hand runs and the earlier agent periods
+included) already disposes under the retire proofs, skipping it off the control
+branch. The packaged `ticket.py` is a thin wrapper: `run_recipe(cfg,
+"autoclose", [])`, which records a failing recipe's stderr on the period
+blackboard, then `coga bump` on success. So it adds no new deletion, needs
+no TTY, and covers the failure-evidence requirement.
 
-## Implement handoff (2026-12-11)
+## Self-QA (2026-12-11)
 
-Done on `autoclose-agent-run` (commit 8199bfb, pushed, rebased on main):
-- `coga/recurring/autoclose-merged/ticket.md`: removed `autonomy: auto` and the
-  `script:` comment. The new comment says the template is agent-run on purpose
-  and needs a terminal; the description now names `coga run autoclose`.
-- `coga/workflows/autoclose-merged/sweep.md`: the agent step runs
-  `coga run autoclose`. Exit 0 → one-line note, then bump. Non-zero → a
-  `## Sweep failure` section on the period blackboard (command, exit code,
-  stderr), no bump, escalate.
+Review form: `/code-review` (Claude, default effort, forked subagent) — self-review
+by the same model family, not independent. Two passes, both **returned**:
+1. On 8199bfb (agent-run form): 2 important + 3 nits + 2 pre-existing. Main
+   ones: the step text hid the recipe's checkout disposal / `retires.md` /
+   control-branch behaviour; an agent-only template still fails every no-TTY
+   run. These drove the switch to the packaged template (above), which also
+   resolves the nits (conflicting skill contract, duplicate stderr record,
+   `--interactive`) and pre-existing items (`run_when_inactive`, stale digest
+   prose).
+2. On 2d30bc8 (packaged form): **no findings**.
 
-Acceptance mapping: the period task was already cleaned up by hand (done
-13:20). Quiet day exits 0 and bumps (verified by the 13:20 run and the
-earlier periods). Failure evidence now comes from the workflow instruction.
-Not reproduced: the exact exit-2 stderr (see Diagnosis).
-Limitation: a no-TTY / cron sweep still cannot run this template; that is the
-owner's accepted tradeoff.
+`/simplify` (4 parallel agents: reuse, simplification, efficiency, altitude)
+ran on 2d30bc8: no in-diff fixes. All changed files are byte-identical to the
+package (`cmp`), `.gitattributes` included. Skipped: the efficiency note about
+`ticket.py`'s `coga bump` subprocess (deliberate upstream; once a day).
+Out of scope, not changed — same version drift elsewhere (altitude agent):
+- `coga/recurring/skill-update/ticket.md` + `coga/workflows/skill-update/run.md`:
+  same `autonomy: auto` / no `ticket.py` defect; next fires Mon 2026-12-14
+  and would fail the same way unattended. Candidate follow-up ticket.
+- Lower cost prose drift: `coga/recurring/dream/ticket.md`,
+  `coga/workflows/build/onboarding.md`, placeholder `coga/recurring/_rem/ticket.md`.
+
+Verification on 2d30bc8: `coga validate` all good (19 tasks); `coga recurring
+list` loads the template; coga's interpreter imports `coga.runner.run_recipe`,
+`coga.config.load_config`, `coga.cli`; 0.4.1 dispatches a template `ticket.py`
+(`recurring.py:473`, `launch_script.py`); `.venv-tools` unittest: 305 OK.
+Not run: a live `coga recurring launch autoclose-merged` (forced period, Slack,
+possible closures/disposal). The first real test is the scheduled 2026-12-12
+08:00 period. Today's stuck period was already closed by hand (done 13:20).
+Branch name `autoclose-agent-run` kept despite the change of approach (cosmetic).
 
 ## PR
 
 ```yaml
-title: Keep autoclose-merged agent-run and drop stale script-step wording
+title: Adopt the packaged script-backed autoclose-merged template
 author: claude
-author_evidence: Implement session ran as Claude (claude-opus-5-5), attended by ehsmeng.
-head: 8199bfb3d453915374e55eeb5d03ed5c02e3640b
-base: c2e9295ada27e9fd5afc233f131cfe2e9286280b
+author_evidence: Implement (67aad31) and self-qa (2d30bc8) sessions ran as Claude (claude-opus-5-5), attended by ehsmeng.
+head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
+base: d045c55263e9d39a38235cb30883e1eb3fcb1248
 depth: skim
-rationale: Two Coga template/workflow prose files, no code; the behaviour change is the agent's instructions.
-implementation: Removes the unsupported `autonomy`/`script:` claims and makes the workflow step tell the agent to run `coga run autoclose` and record failures on the period blackboard.
-deviations: Chose the agent-run form over adopting the packaged ticket.py template, at the owner's direction (manual runs only; avoids new checkout disposal).
-limitations: The exit-2 run was not reproduced (a forced recurring launch has Slack/git/autofix side effects); the no-TTY cause is inferred from coga 0.4.1 source. Unattended runs still cannot run this template.
+rationale: Three files copied byte-for-byte from the installed coga 0.4.1 package plus one .gitattributes line the package's operations.md requires; no project code.
+implementation: Replaces the stale local autoclose-merged template (unsupported `autonomy: auto`, no ticket.py, so coga 0.4.1 needed an agent and a TTY and exited 2) with the packaged ticket.md + ticket.py and workflows/autoclose-merged/sweep.md. ticket.py runs the autoclose recipe through run_recipe (records stderr on failure) and bumps on success.
+deviations: The implement step chose an agent-run form (67aad31); self-qa replaced it with the packaged template at the owner's direction after confirming disposal is in the recipe either way. The agent-run text from 67aad31 is already on main via state sync 2a05b72, so this PR's ticket.md diff is agent-run -> packaged.
+limitations: The original exit-2 stderr was not reproduced; the no-TTY cause is inferred from coga 0.4.1 source. No live recurring run was forced; first real run is the 2026-12-12 08:00 period. skill-update carries the same drift and is not fixed here.
 files:
-  coga/recurring/autoclose-merged/ticket.md: Drop stale autonomy/script-step claims; say the template is agent-run and needs a terminal.
-  coga/workflows/autoclose-merged/sweep.md: Agent step runs `coga run autoclose` and records the command, exit code, and stderr on failure.
+  coga/.gitattributes: Add `**/retires.md merge=union` for the autoclose retire worklist (matches the packaged .gitattributes).
+  coga/recurring/autoclose-merged/ticket.md: Packaged template text; adds run_when_inactive and documents checkout disposal and the retires.md worklist.
+  coga/recurring/autoclose-merged/ticket.py: New; packaged deterministic half (run_recipe autoclose, then coga bump).
+  coga/workflows/autoclose-merged/sweep.md: Packaged script-backed workflow text.
 review:
-  kind: none
-  status: not-run
-  detail: No code review has run yet; the workflow's later review step owns it.
+  kind: /code-review (Claude forked subagent, default effort)
+  independence: self-review (same model family as author)
+  status: returned
+  head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
+  base: d045c55263e9d39a38235cb30883e1eb3fcb1248
+  detail: No findings on this head. An earlier pass on the superseded agent-run commit returned findings that this head resolves by adopting the package.
 checks:
   - command: coga validate
     status: passed
-    head: 8199bfb3d453915374e55eeb5d03ed5c02e3640b
-    base: c2e9295ada27e9fd5afc233f131cfe2e9286280b
-    detail: "All good (19 tasks checked). Run on the identical uncommitted tree just before the commit."
+    head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
+    detail: All good (19 tasks checked).
   - command: coga recurring list
     status: passed
-    head: 8199bfb3d453915374e55eeb5d03ed5c02e3640b
-    base: c2e9295ada27e9fd5afc233f131cfe2e9286280b
-    detail: Template loads with its schedule; frontmatter parses (schedule, schedule_comment, title, workflow).
+    head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
+    detail: autoclose-merged template loads with its schedule.
+  - command: cmp against coga 0.4.1 packaged templates
+    status: passed
+    head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
+    detail: ticket.md, ticket.py, sweep.md and .gitattributes byte-identical.
   - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
+    detail: Ran 305 tests, OK (no tools/ code touched).
+  - command: coga recurring launch autoclose-merged
     status: not-run
-    detail: The change touches no tools/ code; only Coga template prose.
+    detail: Would force a period with Slack posts and possible closures/disposal; deferred to the scheduled 2026-12-12 08:00 run.
 ```
