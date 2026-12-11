@@ -241,6 +241,12 @@ Findings and disposition:
   `ls-remote` is an upstream nicety).
 - No code edits from the QA pass; only the rebase and a reworded commit message.
 
+## Follow-ups filed (pr step, 2026-12-11)
+
+Obligations the merge will not discharge, filed as drafts:
+- `autofix/fix-stale-autonomy-auto-comment-in-coga-toml` — coga.toml comment (owner edit).
+- `autofix/record-dream-phase-5-bare-file-ticket-gap-upstream` — Dream Phase 5 upstream gap.
+
 Checks at head c76794b (base 7b7c7d4): cmp of both files vs packaged — identical;
 `_rem` absent; `coga validate` — All good (21 tasks); unittest — Ran 305, OK.
 No terminal-only surfaces touched (Markdown templates only).
@@ -285,3 +291,13 @@ checks:
     base: 7b7c7d4fa02bc83e6d8cd7eaa2939df12f6d1d1c
     detail: Ran 305 tests, OK (no Python touched).
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp`
+Recorded: 2026-12-11T15:03:15+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
