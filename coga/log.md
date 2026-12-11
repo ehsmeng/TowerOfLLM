@@ -488,3 +488,4 @@
 2026-12-11 08:29 v1 [hebrew/hebrew-verb-appendix] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-11 08:29 v1 [hebrew/hebrew-verb-appendix] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-11 08:29 v1 [hebrew/hebrew-verb-appendix] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-11 09:03 v1 [hebrew/hebrew-verb-appendix] [human:ehsmeng] advanced to step 2 (peer-review) → codex

@@ -25,7 +25,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -211,25 +211,144 @@ ordinary ticket.
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
-
 ## Dev
 branch: hebrew-verb-appendix
 
-## Decisions (owner, 2026-12-11, in session)
-- Infinitive goes in `participles` as {"infinitive": ...} (no schema change; PDF ticket labels it).
-- Future אַתֶּן/הֵן and imperative אַתֶּן: modern masculine-plural form (תִּהְיוּ, הֱיוּ), with a
-  note on the formal -נָה form; the kaikki cross-check accepts both.
-- Present אֲנִי / אֲנַחְנוּ: both genders in the cell, "רוֹצֶה / רוֹצָה" (owner chose this over
-  masculine-only); checks treat "a / b" as alternatives for one word.
+## Handoff (implement, 2026-12-11)
+Pushed `hebrew-verb-appendix` @ b7fb7d0 (one commit on origin/main fbbf515). No PR yet.
 
-## Findings
-- kaikki Hebrew (cache/kaikki/hebrew/, 60 MB, 3,720 verb records): pointed forms tagged
-  tense/person/gender/number, infinitive tagged `error-unrecognized-form` (sometimes
-  `infinitive`); spelling is ktiv haser (דִּבֵּר) vs the course's plene (דִּיבֵּר); fem. plural
-  future/imperative only as formal -נָה; present has no person tags. Page titles are
-  unpointed and can hold two verbs (רצה = רָצָה / רִצָּה), so the index is keyed on pointed forms.
-- Compare under a loose key (drop unpointed ו/י, holam male -> holam, shuruk -> qubuts).
-- Baseline on main (before the change): German/French prompt + request-schema hashes in
-  cache/dev/hashes-before.json; French re-run from cache reproduces verbs.json byte for
-  byte (date pinned to 2026-12-06). German cache has only shares.json (no gen/review/
-  repair), so German tables cannot be re-run from cache without paid regeneration.
+What changed:
+- `tools/verbs.py`: new optional `VerbLang` hooks, all defaulting to the old behaviour:
+  `lemmatizer` + `lemmatizer_name` (report/notes text), `index_key` (lookup and crosscheck
+  comparison key; verbs renamed back to course spelling by `course_names`), `index_form`
+  (non-verb words in `build_index`), paradigm `"headword"` (index id; kept by
+  `merge_paradigm`), `gen_model` + `participles` + `verb_note` (with `repair_model`
+  wrapping a non-default model), `kaikki_only` (+ `drop_unindexed`, "Not ranked" report
+  section), `bind_words`, `review_texts` + `check_ready` (`text_issues`: comments become
+  reviewer warnings, only on example sentences new or changed since the reviewed verb).
+- `hebrew/wordlist.py`: `VERBS` + `verb_key`, `verb_paradigm`, `verb_cells`,
+  `verb_expected_cells`, `verb_keep`, `verb_lemmatizer`, tokenizer hooks, `verb_check_forms`,
+  `HebrewGenVerb` (base, translation, binyan, infinitive, tenses), four prompts, notes.
+- `tools/test_verbs.py`: +14 tests (Hebrew tables, key, paradigm, expected cells, readings
+  by key + drop, uses_form, check_verb, crosscheck haser/plene, to_verb, request schemas
+  build, nakdan-comment handling) and pins of the French prompts and every German/French
+  request schema.
+
+Decisions (owner, 2026-12-11, in session):
+- Infinitive in `participles` as {"infinitive": ...} (no schema change; PDF ticket labels it).
+- Future אַתֶּן/הֵן and imperative אַתֶּן: modern masculine-plural form (תִּהְיוּ, הֱיוּ);
+  the formal -נָה form only in the notes; the cross-check accepts both.
+- Present אֲנִי / אֲנַחְנוּ: both genders in one cell, masculine first ("רוֹצֶה / רוֹצָה");
+  checks treat "a / b" as alternatives for one word.
+- יֵשׁ and צָרִיךְ (entry-tagged VERB, no kaikki verb paradigm) are not ranked
+  (`kaikki_only`); listed in report.md under "Not ranked".
+Decisions by the agent (owner may reverse):
+- הָיָה has no present tense in the table (`_NO_PRESENT`; modern Hebrew has no present of
+  "to be", kaikki's הוֹוֶה is literary); `present` is optional like `imperative`.
+- `verb_keep`: index a kaikki verb page only with a conjugation table or a headword naming
+  its binyan ("nif'al construction"). Without it, form pages (לדבר "To-infinitive of
+  דיבר", יכלה, בוא) became rival "verbs" and took ~45% of every infinitive's count.
+- Nakdan comments are raised only on new/changed sentences, as in `tools.repair`. The
+  first trial re-raised dismissed flags each round: one wasted repair round per verb and
+  9 bogus "open" flags.
+
+Findings:
+- kaikki Hebrew (cache/kaikki/hebrew/, 60 MB): pointed forms tagged tense/person/gender/
+  number; infinitive tagged `error-unrecognized-form` (sometimes `infinitive`); defective
+  pointing (דִּבֵּר) vs the course's plene (דִּיבֵּר); fem. plural future/imperative only
+  formal -נָה; present without persons; "-" for a missing form; page titles unpointed and
+  shared by homographs (רצה = רָצָה / רִצָּה), so verbs are indexed by the key of the
+  pointed canonical form. 2,310 verbs indexed.
+- `verb_key`: form_key, holam male / shuruk onto the previous letter, unpointed mid-word
+  ו/י dropped. Trial: 0 kaikki mismatches over 25 + 35 cells (infinitive included).
+
+Verification (criterion 2, German/French unchanged):
+- Prompt + request-schema hashes (GenShares, GenVerb, VerbReview, GenRepair) identical to
+  main for German and French (script cache/dev/hashes.py; now also pinned in tests).
+- French: re-run from cache/verbs/french (date pinned 2026-12-06) reproduces the committed
+  verbs.json byte for byte, on main and on the branch; report.md identical to main's.
+- German: cache/verbs/german has only shares.json (no gen/review/repair), so a cache re-run
+  of the tables is impossible without paid regeneration. Instead both main's and the
+  branch's code ran from the same cache seeded with the committed tables: verbs.json and
+  report.md byte-identical between main and branch. (Neither equals the committed file: German
+  counts and entries changed after it was built, e.g. sein 248605 vs 249176.)
+- Full suite: 294 tests OK (.venv-tools).
+
+Criterion 3 (Hebrew; nothing committed to TowerOfLLM-Hebrew):
+- `--rank-only` top 20: הָיָה 18603, יָכוֹל 8442, עָשָׂה 7422, רָצָה 7011, יָדַע 5565,
+  הָלַךְ 4362, אָמַר 4333, אָהַב 4251, חָשַׁב 4061, בָּא 3978, רָאָה 3616, דִּיבֵּר 3029,
+  נָתַן 2524, הִגִּיעַ 2445, אָכַל 1857, קָרָא 1729, יָצָא 1701, קָרָה 1551, לָמַד 1541,
+  מָצָא 1538. Next: נִרְאָה 1522, קִיבֵּל 1474, נִיסָּה 1467, עָזַר 1452, הִתְחִיל 1451.
+  Shares cached in cache/verbs/hebrew/shares.json.
+- Trial (cache/dev/he_trial.py; output cache/dev/he-trial/verbs.json + report.json, not
+  in the course repo): הָיָה and דִּיבֵּר. Checks pass, schema validation clean, 0 kaikki
+  mismatches, 0 open review flags after one repair round each. The reviewer's real error
+  (בְּשָׁבוּעַ הַבָּא -> בַּשָּׁבוּעַ הַבָּא) was fixed. 9 nakdan disagreements remain, each
+  dismissed with a reason, all known nakdan-error classes: imperative הֱיֵה/הֲיִי/הֱיוּ read
+  as past הָיָה/הָיוּ, אַתְּ-row דִּיבַּרְתְּ read as masculine, דַּבְּרִי read as the noun
+  דִּבְרִי, definite בַּמְּסִיבָּה/בַּחוּפְשָׁה read as indefinite, טֶלֶפוֹן segol vs tsere.
+- API cost: rank-only $0.19 + $0.01 + $0.01 (reruns after the index fixes); trial $0.79
+  (first run, with the re-raise bug) + $0.28 (repairs rerun after the fix). Total ~$1.28.
+
+Notes for the next steps / sibling hebrew/generate-the-hebrew-verb-appendix:
+- The CLI's `--only` limits only `--force` regeneration; a plain run generates all top-N
+  verbs and commits verbs.json. The trial therefore used cache/dev/he_trial.py.
+- Base validation: a verb whose 3ms past is not a words.json form keeps its key spelling
+  (e.g. הִגִּד) and would fail schema validation if it reached the top 20. Not the case now.
+- The "simplemma ... disagreement" lines in the Hebrew report.md still say "simplemma" in
+  each line (the heading uses the hook name); cosmetic.
+- The PDF ticket must label `participles.infinitive` and render "a / b" present cells.
+
+## PR
+```yaml
+title: Add Hebrew verb appendix hooks to tools.verbs
+author: claude
+author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch; this handoff.
+head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
+base: fbbf51561725a451783e54caaa0892698dcff903
+depth: deep
+rationale: Large change to the shared verb pipeline (new hooks threaded through readings, index build, crosscheck, review and repair). German/French unchanged by hash pins and byte-identical re-runs, but the Hebrew linguistic choices (verb_key, keep rule, no present for הָיָה) deserve a reader. No code review has run yet.
+implementation: Optional VerbLang hooks in tools/verbs.py (lemmatizer, index_key/index_form, paradigm headword, gen_model/participles/verb_note with repair_model, kaikki_only, bind_words, review_texts/check_ready); Hebrew VERBS in hebrew/wordlist.py with kaikki paradigm parsing, defective/plene comparison key, owner-decided table layout and four Hebrew prompts.
+deviations: Agent decisions beyond the ticket, recorded on the blackboard for the owner — no present tense for הָיָה; verb_keep rule for kaikki form pages; nakdan comments only on new or changed sentences.
+limitations: German tables could not be re-run from cache (no gen/review/repair cache exists); German was verified main-vs-branch on a seeded cache instead. Trial covered two verbs (הָיָה, דִּיבֵּר) only; the full top-20 run is the sibling ticket.
+files:
+  tools/verbs.py: Optional language hooks with default-preserving behaviour; Hebrew needs them.
+  hebrew/wordlist.py: Hebrew VERBS hook dict, kaikki parsing, comparison key, checks, prompts.
+  tools/test_verbs.py: Hebrew tests and pins of German/French prompts and request schemas.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: The implement step does not review; review belongs to a later workflow step.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
+    base: fbbf51561725a451783e54caaa0892698dcff903
+    detail: Ran 294 tests, OK (run on the rebased head).
+  - command: .venv-tools/bin/python cache/dev/hashes.py | diff - cache/dev/hashes-before.json
+    status: passed
+    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
+    base: fbbf51561725a451783e54caaa0892698dcff903
+    detail: German and French prompt and request-schema SHA-256 identical to main (b4d77f3 baseline; same code as base).
+  - command: .venv-tools/bin/python cache/dev/repro.py french ../TowerOfLLM-French 2026-12-06 claude-opus-5-5
+    status: passed
+    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
+    base: fbbf51561725a451783e54caaa0892698dcff903
+    detail: French verbs.json reproduced byte for byte from cache/verbs/french; run on the committed tree (pre-rebase 8921a84 has the identical code tree).
+  - command: cache/dev/repro.py german on main-tree vs branch-tree with a seeded cache (cache/dev/seed_de.py)
+    status: passed
+    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
+    base: fbbf51561725a451783e54caaa0892698dcff903
+    detail: German verbs.json and report.md byte-identical between main and branch code; the real German gen cache does not exist.
+  - command: .venv-tools/bin/python -m tools.verbs hebrew --repo ../TowerOfLLM-Hebrew --rank-only
+    status: passed
+    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
+    base: fbbf51561725a451783e54caaa0892698dcff903
+    detail: Plausible top 20 (blackboard); יֵשׁ and צָרִיךְ listed as not ranked. Re-run on this head from cached shares, no API calls, same ranking.
+  - command: .venv-tools/bin/python cache/dev/he_trial.py הָיָה,דִּיבֵּר
+    status: passed
+    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
+    base: fbbf51561725a451783e54caaa0892698dcff903
+    detail: Checks and schema pass, 0 kaikki mismatches, 0 open flags; 9 dismissed nakdan disagreements (known error classes). Paid runs preceded the final docstring/test edits; re-run on this head from the trial cache (no API calls) with the same results.
+```
