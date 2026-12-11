@@ -33,6 +33,8 @@ Done when:
 - `coga/context.md` lists `hebrew/content-generation` in the focused-contexts
   line (the one naming `french/content-generation`).
 - Shipped on a branch as one PR against main. Don't commit to main directly.
+  The owner reviews and merges it; run `coga mark done` once the PR is
+  merged.
 
 ## Context
 
@@ -91,8 +93,15 @@ Check `coga status` for the current state.
   - The nakdan is often wrong on unpointed-ambiguous text (רוֹצֶה/רוֹצָה after
     אֲנִי, אַתְּ/אֶת, לְךָ/לֵךְ). On 1-100 the repair model rejected those flags
     and fixed 2 real errors (בְּרַכֶּבֶת -> בָּרַכֶּבֶת, כְּעֵת).
-  - `review_texts` runs only on new output. A rerun over all 1,129 existing
-    texts gives the already-rejected flags again.
+  - `review_texts` runs only on new output. The numbers differ by source:
+    - The repair flags pass rejected 15.
+    - A later rerun of `niqqud_diffs` over all 1,129 texts (917 sentences +
+      212 grammar examples) gave 20 flags at implement time and 15 flagged
+      texts in the owner-review brief. That brief counted after names were
+      skipped and grammar examples that repeat sentences were dropped.
+    - The owner kept all 15 as written.
+    Verify against the two source blackboards and state each number with
+    what it counts.
 - Cast names are skipped in the nakdan comparison: foreign names had no
   standard pointing (24 of 26 pilot flags were names). Comparing the prefix
   before a name was tried and dropped (owner): its 5 new flags were all
@@ -114,19 +123,26 @@ Check `coga status` for the current state.
   - `check_translit` enforces the syllable and stress rules: each vowel
     letter counts as a syllable, except an unaccented i-diphthong (beit,
     kdei); rúakh is two syllables.
-- Prefix split: lexicon first. A whole known form wins; otherwise peel
-  ו ה ב ל מ כ ש / כש … and point the stem.
+- Prefix split (`split_clitics`, via `bind_words`): lexicon first. A whole
+  known form wins; otherwise peel ו ה ב ל מ כ ש / כש … and point the stem.
   - `PREFIX_VOWELS` limits each prefix letter to vowels it can take.
   - The b+ next-letter rule (`_fits_next`) now rejects legal-but-wrong
     vowels (הָבַּיִת, בִּבַּיִת). For the rule and its exemptions, link to
-    `hebrew/word-list`. Check in the code which earlier limits (e.g. בָּשָׂר)
-    b+ closed, and state the remaining ones.
+    `hebrew/word-list`.
+  - Don't repeat the בָּשָׂר example from the source ticket's `limitations:`
+    line and peer-review finding 1. It was never a real limit: בָּשָׂר is a
+    word-list form (#673), so the lexicon-first split always kept it whole.
+    The owner-review ticket and hebrew/prefix-vowel-next-letter-rule correct
+    this. Don't write "b+ fixed בָּשָׂר". The real remaining exposure is a
+    wrong vowel on a known stem, or a word outside the list. Confirm it
+    against `_fits_next` / `PREFIX_VOWELS`.
 - Whole forms such as כָּזֶה (#291), כַּיּוֹם (#3853) and כְּכׇל (#2601) are
   word-list forms of their own, never כְּ + stem. Sentences using them before
   their rank are dropped: 11 in entry 60 on 1-100. A gloss must not teach
   the split ("כָּזֶה = כְּ + זֶה"). Entry 60 was fixed in
   hebrew/switch-to-the-israeli-cast. Everyday "like" is כְּמוֹ (#118).
-- Cost for 1-100: about $10.9 including repair, about $1.1 per 10 words.
+- Cost for 1-100 (run of 2026-12-10; date it in the context, prices drift):
+  about $10.9 including repair, about $1.1 per 10 words.
   - generate: pilot 1-10 $0.65, 11-100 $7.69.
   - repair: grain $0.42 (nothing to apply), flags $0.94 (fix 29, drop 2,
     reject 15), audit $0.75 (8 additions), flags again $0.05, notes $0.39.
