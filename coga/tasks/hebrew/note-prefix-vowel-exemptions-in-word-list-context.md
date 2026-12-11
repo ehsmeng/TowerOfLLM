@@ -181,6 +181,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 branch: hebrew/note-prefix-vowel-exemptions
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/31
 
 Edited both bullets in `coga/contexts/hebrew/word-list/SKILL.md`: the
 "Prefix vowels" decision now states b+ (restricted vowels qamats/segol/hiriq on
