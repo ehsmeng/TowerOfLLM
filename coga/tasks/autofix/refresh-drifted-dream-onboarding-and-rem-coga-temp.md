@@ -180,3 +180,14 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: refresh-coga-templates
+
+Plan (owner-approved 2026-12-11): adopt packaged coga 0.4.1 `recurring/dream/ticket.md`
+and `workflows/build/onboarding.md` byte-identical; delete `recurring/_rem/` (no
+packaged twin; 0.4.1 init no longer ships it). Dream preflight prerequisites
+verified here: git common dir writable, `git ls-remote origin main` ok, `gh auth
+status` ok; recipes validate-drift / cleanup-orphan-markers / delete-task /
+publish-state all registered.
