@@ -9,6 +9,12 @@ workflow: null
 
 coga/coga.toml lines 10-13 still describe a permission-skip policy for `autonomy: auto` launches. coga 0.4.1 removed the `autonomy` key, so the comment points at config that no longer exists. Found by /simplify during self-QA of autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp. Agents may not edit coga.toml, so the owner has to make the change: reword or drop the comment to match how 0.4.1 handles skip-permissions.
 
+### No new tickets (owner rule)
+
+This ticket must not spawn new tickets: no `coga create` or `coga ticket`, at any
+step. Any work that would become a follow-up ticket is done here, as part of this
+ticket, overriding the packaged code skills' rule to file open items as drafts.
+
 ## Context
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.

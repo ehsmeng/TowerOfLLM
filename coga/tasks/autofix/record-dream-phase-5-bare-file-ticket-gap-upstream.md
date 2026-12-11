@@ -9,6 +9,12 @@ workflow: null
 
 The packaged coga 0.4.1 Dream template (coga/recurring/dream/ticket.md, Phase 5 cleanup gate, around line 451) assumes directory tickets (<dir>/ticket.md), so bare-file .md tickets can never match. The recipe behind it, dream_cleanup_orphan_markers.py (lines 132-135), scans directories only in the same way and currently always ends human-needed (line 284). Found by /code-review during self-QA of autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp. It was left unfixed there to keep the template byte-identical to the packaged copy. Append an entry to coga/upstream-coga.md, and report it upstream if appropriate.
 
+### No new tickets (owner rule)
+
+This ticket must not spawn new tickets: no `coga create` or `coga ticket`, at any
+step. Any work that would become a follow-up ticket is done here, as part of this
+ticket, overriding the packaged code skills' rule to file open items as drafts.
+
 ## Context
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
