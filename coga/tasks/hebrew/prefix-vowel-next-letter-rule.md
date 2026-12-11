@@ -1,6 +1,6 @@
 ---
 title: Prefix vowel next-letter rule
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - hebrew/word-list
@@ -24,7 +24,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 agent: claude
 ---
 
