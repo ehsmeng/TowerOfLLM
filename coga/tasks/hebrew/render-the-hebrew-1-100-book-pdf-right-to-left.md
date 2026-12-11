@@ -139,6 +139,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/40
 branch: hebrew-rtl-book
 
 ## Plan (owner decisions, 2026-12-11)
@@ -244,10 +245,10 @@ files:
 review:
   reviewer: claude
   kind: self
-  status: returned
+  status: passed
   head: 501e364
   base: a73fcede204e5dc34f759ff5f9655fe7ae5ce358
-  detail: Claude Opus 5.5 via /code-review at default effort; same model family as the implementer, so not independent. 4 findings, all latent for book 1; 1, 3, 4 fixed in ae56d51, 2 accepted by the owner as a recorded limitation. ae56d51 and ba6f5aa (docs only) postdate the tool review and were self-checked.
+  detail: Claude Opus 5.5 via /code-review at default effort (tool returned); same model family as the implementer, so not independent. 4 findings, all latent for book 1; 1, 3, 4 fixed in ae56d51, 2 accepted by the owner as a recorded limitation. ae56d51 and ba6f5aa (docs only) postdate the tool review and were self-checked.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
