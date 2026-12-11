@@ -210,3 +210,16 @@ checks:
 - Noted (out of scope, already in draft
   autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp): dream/ticket.md
   still has `autonomy: interactive`; parked _rem has `autonomy: auto`.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `autofix/adopt-the-packaged-script-backed-skill-update-temp`
+Recorded: 2026-12-11T14:47:13+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid YAML under ## PR: mapping values are not allowed here
+      in "<unicode string>", line 26, column 30:
+          - tool: /simplify (4 agents: reuse, simplification, efficie ... 
+                                     ^
