@@ -1,6 +1,6 @@
 ---
 title: Fix autoclose-merged script step exiting 2 before the sweep runs
-status: in_progress
+status: done
 owner: ehsmeng
 agent: claude
 workflow:
@@ -24,7 +24,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 ---
 
 ## Description
