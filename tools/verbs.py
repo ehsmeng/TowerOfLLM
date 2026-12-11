@@ -318,7 +318,8 @@ def build_index(lang: VerbLang) -> dict:
             p = lang.make_paradigm(word, rec.get("forms") or [])
             if not lang.keep_verb(rec, p):
                 continue
-            word = lang.headword(p.get("headword") or word)
+            # with index_key, a page without a canonical form is still named by a key
+            word = lang.headword(p.get("headword") or lang.lookup_key(word))
             if WORD_RE.match(word):
                 p["forms"] = sorted(set(p["forms"]) | {word})
             verbs[word] = merge_paradigm(verbs[word], p) if word in verbs else p

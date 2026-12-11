@@ -595,6 +595,29 @@ class HebrewTables(unittest.TestCase):
         self.assertNotEqual(HE.index_key("רוֹצֶה"), HE.index_key("רוֹצָה"))   # pointing still counts
         self.assertNotEqual(HE.index_key("רָצָה"), HE.index_key("רִצָּה"))
 
+    def test_index_ids_are_keys(self):
+        """A verb page without a canonical form (an alt-of page) is indexed by its title's key,
+        so lookups by key find it."""
+        import json, tempfile
+        from pathlib import Path
+        from unittest import mock
+        from tools.verbs import VerbLang, build_index
+        alt = {"pos": "verb", "word": "תירגם", "lang_code": "he",
+               "head_templates": [{"expansion": "תירגם • (tirgém) (pi'el construction)"}],
+               "forms": [{"form": "tirgém", "tags": ["romanization"]}],
+               "senses": [{"glosses": ["excessive spelling of תרגם."]}]}
+        full = {"pos": "verb", "word": "דיבר", "lang_code": "he", "forms": DIBER_FORMS,
+                "senses": [{"glosses": ["to speak"]}]}
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "k.jsonl"
+            src.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in (alt, full)) + "\n",
+                           encoding="utf-8")
+            with mock.patch.object(VerbLang, "kaikki_path", Path(src)), \
+                    mock.patch.object(VerbLang, "index_path", Path(d) / "idx.json"):
+                verbs = build_index(HE)["verbs"]
+        self.assertEqual(set(verbs), {HE.index_key("תירגם"), HE.index_key("דִּבֵּר")})
+        self.assertTrue(all(HE.index_key(v) == v for v in verbs))
+
     def test_kaikki_paradigm(self):
         p = HE.make_paradigm("דיבר", DIBER_FORMS)
         self.assertEqual(p["headword"], HE.index_key("דִּבֵּר"))
