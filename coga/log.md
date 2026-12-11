@@ -502,3 +502,4 @@
 2026-12-11 09:29 v1 [hebrew/generate-the-hebrew-verb-appendix] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-11 09:29 v1 [hebrew/generate-the-hebrew-verb-appendix] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-11 09:29 v1 [hebrew/generate-the-hebrew-verb-appendix] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-11 09:52 v1 [tools/verbs-repair-returns-only-changed-cells] [human:ehsmeng] created (status=draft)
