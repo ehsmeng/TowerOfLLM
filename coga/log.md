@@ -556,3 +556,4 @@
 2026-12-11 15:42 v1 [autofix/adopt-the-packaged-script-backed-skill-update-temp] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-11 15:42 v1 [autofix/adopt-the-packaged-script-backed-skill-update-temp] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-11 15:42 v1 [autofix/adopt-the-packaged-script-backed-skill-update-temp] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-11 15:43 v1 [autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp] [human:ehsmeng] created (status=draft)
