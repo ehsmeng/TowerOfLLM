@@ -221,6 +221,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/35
 branch: verbs-repair-patches
 
 ## Plan (agreed with owner 2026-12-11)
@@ -304,7 +305,7 @@ author: claude
 author_evidence: Implement session ran Claude Code on claude-opus-5-5 (attended by the owner).
 head: cb922f0a67d4d4891a22d562b54d39fafa79d40c
 base: 1a3125309c77def2c8a6f0e1bdd93ffdc4ded263
-depth: careful
+depth: deep
 rationale: Changes the repair request schema and prompts for all three languages and the
   apply/retry logic; German/French outputs are verified unchanged, behaviour change is limited
   to repair being unable to add or drop cells.
