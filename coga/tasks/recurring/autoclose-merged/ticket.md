@@ -1,6 +1,6 @@
 ---
 title: Autoclose merged tickets
-status: in_progress
+status: done
 owner: ehsmeng
 agent: claude
 contexts:
@@ -13,7 +13,6 @@ workflow:
     skills:
     - coga/autoclose/sweep
     assignee: agent
-step: 1 (sweep)
 ---
 
 ## Description
@@ -46,3 +45,7 @@ no merged final-step tickets exits successfully and changes nothing.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Run 2026-12-11
+
+Script step failed (exit 2; see autofix/fix-autoclose-merged-script-step-exiting-2-before), so the agent ran `coga run autoclose` by hand: exit 0, "no tickets bumped". No checkouts touched, no worklist.
