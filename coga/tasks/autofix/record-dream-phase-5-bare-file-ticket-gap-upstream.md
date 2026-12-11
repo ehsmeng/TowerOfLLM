@@ -150,3 +150,8 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Run notes (2026-12-11)
+
+- Re-checked against installed coga 0.4.1: (1) packaged Dream Phase 5 gate (lines 447-455) still says "task directory"; (2) `find_candidates` still iterates only direct children of `tasks/` and reads `<dir>/ticket.md`; (3) `pr_touches_task` still lacks `<slug>.md`. `render_report` still ends with `human-needed`. `list_tasks` / `TaskRef.id_slug` / `ticket_path` exist. Local Dream template is byte-identical to packaged.
+- No point fixed, so the entry was appended verbatim (no fact changes needed) as the last entry of `coga/upstream-coga.md`.
