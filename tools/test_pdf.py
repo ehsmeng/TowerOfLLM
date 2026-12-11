@@ -28,6 +28,12 @@ class Helpers(unittest.TestCase):
         self.assertEqual(smart_quotes("'sein' isn't (\"du\")"), "‘sein’ isn’t (“du”)")
         self.assertEqual(smart_quotes("Wie geht's?"), "Wie geht’s?")
 
+    def test_hebrew_geresh_and_gershayim(self):
+        self.assertEqual(smart_quotes("גִ'ינְס"), "גִ\u05f3ינְס")
+        self.assertEqual(smart_quotes('צה"ל'), "צה\u05f4ל")
+        # Quotes around a Hebrew word in English stay quotes.
+        self.assertEqual(smart_quotes('"שָׁלוֹם" and \'זֶה\''), "“שָׁלוֹם” and ‘זֶה’")
+
     def test_sort_key_folds_umlauts_and_punctuation(self):
         forms = ["über", "Sie", "uns", "sie", "'It's me'", "alle", "ärger"]
         self.assertEqual(sorted(forms, key=sort_key),
@@ -198,6 +204,70 @@ class Model(unittest.TestCase):
             self.skipTest("typst not installed")
         m = build_model(EXAMPLE, self.book, to=2)
         with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "t.pdf"
+            compile_pdf(m, out)
+            self.assertTrue(out.read_bytes().startswith(b"%PDF"))
+
+
+class Direction(unittest.TestCase):
+    """DIRECTION in wordlist.py (default "ltr") and the optional entry `translit`."""
+
+    def setUp(self):
+        self.book = pick_book(load_config(EXAMPLE), None)
+
+    def variant(self, d: str, direction: str | None, translit: str | None = None) -> Path:
+        import shutil
+        from tools.schema import Entry, dump_json, load_json
+        root = Path(d) / "german"
+        shutil.copytree(EXAMPLE, root)
+        if direction is not None:
+            (root / "wordlist.py").write_text(
+                f"EXPORT_URL = ''\nDIRECTION = {direction!r}\n"     # the required hooks, as no-ops
+                "def modernize(t): return t\ndef split_clitics(t): return [t]\n"
+                "def is_excluded(f): return False\n", encoding="utf-8")
+        if translit is not None:
+            p = root / "json" / "entries" / "00001 ich.json"
+            e = load_json(Entry, p)
+            e.translit = translit
+            dump_json(e, p)
+        return root
+
+    def test_ltr_model_has_no_new_keys(self):
+        # LTR book models stay byte-identical to the ones built before RTL support
+        m = build_model(EXAMPLE, self.book, to=2)
+        self.assertNotIn("dir", m["language"])
+        self.assertTrue(all("translit" not in e for e in m["entries"]))
+        with tempfile.TemporaryDirectory() as d:
+            m = build_model(self.variant(d, "ltr"), self.book, to=2)
+            self.assertNotIn("dir", m["language"])
+
+    def test_rtl_and_translit_in_model(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = build_model(self.variant(d, "rtl", translit="ikh"), self.book, to=2)
+        self.assertEqual(m["language"]["dir"], "rtl")
+        self.assertEqual([e.get("translit") for e in m["entries"]], ["ikh", None])
+
+    def test_translit_gets_typographic_apostrophes(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = build_model(self.variant(d, None, translit="la'asót"), self.book, to=2)
+        self.assertEqual(m["entries"][0]["translit"], "la’asót")
+        for raw, want in (("ha-'ír", "ha-’ír"), ("'od", "’od")):
+            with tempfile.TemporaryDirectory() as d:
+                m = build_model(self.variant(d, None, translit=raw), self.book, to=2)
+            self.assertEqual(m["entries"][0]["translit"], want)
+
+    def test_bad_direction_fails_loud(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(BookError, "DIRECTION"):
+                build_model(self.variant(d, "ttb"), self.book, to=2)
+
+    def test_compile_rtl(self):
+        try:
+            import typst  # noqa: F401
+        except ImportError:
+            self.skipTest("typst not installed")
+        with tempfile.TemporaryDirectory() as d:
+            m = build_model(self.variant(d, "rtl", translit="ikh"), self.book, to=2)
             out = Path(d) / "t.pdf"
             compile_pdf(m, out)
             self.assertTrue(out.read_bytes().startswith(b"%PDF"))

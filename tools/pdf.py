@@ -37,7 +37,15 @@ Typography is done in the book model, not in the data:
   line never starts with ``?``. It runs on sentences, examples, grammar titles
   and explanations (which quote target-language text), never on translations;
 - the word index sorts with diacritics and ligatures folded (é -> e,
-  œ -> oe, ß -> ss).
+  œ -> oe, ß -> ss; Hebrew niqqud is dropped the same way).
+
+Right-to-left languages: ``DIRECTION = "rtl"`` in ``wordlist.py`` (default
+``"ltr"``) puts ``language.dir`` in the model. The book stays an English
+left-to-right book; the template sets target-language text right to left,
+swaps the target | English columns (target text flush right) and isolates
+target words quoted inside English lines. An entry's ``translit`` is printed
+under its headword. Both keys are left out of the model when unset, so LTR
+book models are unchanged.
 
 Problems that make the book wrong (missing entries, a concept introduced
 outside the range it is referenced from) fail loud; softer inconsistencies are
@@ -100,10 +108,15 @@ SMART_KEYS = {"text", "en", "review", "explanation", "title", "subtitle", "gloss
 # `typeset_text` hook runs on these. Translations (`en`, `gloss`, ...) are not.
 TARGET_KEYS = {"text", "explanation", "title"}
 OPEN_CTX = r"(^|[\s(\[{\u2014\u2013/-])"
+# Hebrew writes geresh and gershayim as ASCII ' and " (ג'ינס, צה"ל); between two
+# Hebrew-script characters they become \u05f3 and \u05f4, not English quotes.
+HEBREW_MARK_RE = re.compile(r"(?<=[\u0590-\u05ff])(['\"])(?=[\u0590-\u05ff])")
 
 
 def smart_quotes(s: str) -> str:
-    """Straight quotes -> typographic: 'x' -> \u2018x\u2019, isn't -> isn\u2019t, "x" -> \u201cx\u201d."""
+    """Straight quotes -> typographic: 'x' -> \u2018x\u2019, isn't -> isn\u2019t, "x" -> \u201cx\u201d.
+    Between Hebrew letters they are geresh and gershayim instead."""
+    s = HEBREW_MARK_RE.sub(lambda m: "\u05f3" if m.group(1) == "'" else "\u05f4", s)
     s = re.sub(OPEN_CTX + "'", "\\1\u2018", s).replace("'", "\u2019")
     s = re.sub(OPEN_CTX + '"', "\\1\u201c", s).replace('"', "\u201d")
     return s
@@ -118,6 +131,8 @@ def typeset_strings(obj, key: str | None = None, hook=None):
         return {k: typeset_strings(v, k, hook) for k, v in obj.items()}
     if isinstance(obj, list):
         return [typeset_strings(v, key, hook) for v in obj]
+    if isinstance(obj, str) and key == "translit":    # ayin/aleph mark, never an opening quote
+        return obj.replace("'", "\u2019")
     if isinstance(obj, str) and key in SMART_KEYS:
         if hook and key in TARGET_KEYS:
             obj = hook(obj)
@@ -182,6 +197,9 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
     grammar = load_json(Grammar, paths.grammar)
     lang = load_language_module(root) if paths.wordlist.exists() else None
     vocab = Vocabulary.for_language(words, lang)
+    direction = getattr(lang, "DIRECTION", "ltr")
+    if direction not in ("ltr", "rtl"):
+        raise BookError(f"DIRECTION must be 'ltr' or 'rtl', not {direction!r}")
     m = Model()
 
     first = book.first
@@ -290,6 +308,7 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
                              "review": review_flags(mn.notes)})
         out_entries.append({
             "order": e.order, "form": e.form, "base": e.base, "translation": e.translation,
+            **({"translit": e.translit} if e.translit else {}),
             "frequency_rank": w.frequency_rank, "count": f"{w.count:,}",
             "review": review_flags(e.notes), "meanings": meanings,
             "grammar": by_entry.get(e.order, []),
@@ -324,7 +343,9 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
 
     return typeset_strings(hook=getattr(lang, "typeset_text", None), obj={
         "language": {"code": cfg.code, "name": cfg.name, "native_name": cfg.native_name,
-                     "source": cfg.source, "source_url": cfg.source_url},
+                     "source": cfg.source, "source_url": cfg.source_url,
+                     # only when rtl: LTR book models stay as they were
+                     **({"dir": direction} if direction != "ltr" else {})},
         "book": {"id": book.id, "title": book.title, "subtitle": book.subtitle,
                  "first": first, "last": last, "planned_last": book.last, "pilot": pilot},
         "built": date.today().isoformat(),

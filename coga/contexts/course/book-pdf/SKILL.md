@@ -71,6 +71,42 @@ written to and committed at that repo's root (`--push` to publish); pilots
   the German book changes at its next render (1,142 → 1,140 pages); the
   committed German PDF still has the old layout.
 
+## Right-to-left books (owner, 2026-12-11)
+
+- Direction is the `DIRECTION` hook in `<lang>/wordlist.py` (default
+  `"ltr"`); `build_model` puts `language.dir` in the model only when it is
+  `"rtl"`, and an entry's `translit` only when set, so LTR models stay
+  byte-identical.
+- The book frame stays an English LTR book (left binding, number left of the
+  headword, English headings and indexes). Declined: mirroring the whole book.
+- Target | English pairs and the verb tables mirror for RTL: target text flush
+  with the right margin, English flush left (verb tables: sentence | form |
+  person, all right-aligned). Declined: Hebrew in the left column.
+- `translit` prints under the headword before the translation (`aní · I`),
+  for any language whose entries have one.
+- A right-to-left phrase inside English text (glosses, morph, explanations,
+  plain strings in the data) is boxed by a show rule, so digits and `+` next
+  to it don't join its run. Spaces and `...` keep words in one phrase; `, / =
+  +` split phrases, so a Hebrew list in English reads left to right. A Hebrew
+  sentence quoted with an internal comma (`מִי שֶׁרוֹצֶה, יָכוֹל`) therefore
+  shows its two halves left to right; fixing that would need markup in the
+  data. The box cannot wrap: accepted (owner, 2026-12-11), since book 1's
+  longest quoted phrase is 6 words, about a third of a line. Boxing each word
+  instead would reverse the word order; a phrase long enough to overflow
+  needs a breakable isolation instead.
+- Geresh and gershayim are written `'` / `"` in the data (`ג'ינס`, `צה"ל`);
+  `smart_quotes` turns a quote between Hebrew-script characters into ׳ / ״,
+  which keeps the word one phrase. A `translit` apostrophe (ayin, aleph) is
+  always ’, never an opening quote.
+- Fonts: Noto Serif Hebrew and Noto Sans Hebrew (OFL, vendored), listed after
+  EB Garamond / Source Sans 3, so they supply only Hebrew letters and niqqud;
+  punctuation in Hebrew lines stays EB Garamond. SBL Hebrew was rejected (not
+  an open license). Dagesh, shin/sin dots and hataf vowels were checked by eye
+  at 400 dpi.
+- A Hebrew verb has no participles; its `participles.infinitive` prints as
+  "infinitive <form>". Present cells written "a / b" (אֲנִי, אֲנַחְנוּ) fit
+  the 31 mm form column on one line (longest: מְדַבְּרִים / מְדַבְּרוֹת).
+
 ## Verifying a template change (2026-12-06)
 
 - "German unchanged" means: rebuild the German book model
@@ -89,5 +125,6 @@ written to and committed at that repo's root (`--push` to publish); pilots
 Full 1–1,000 book (2026-11-29): 1,142 pages, 11.8 MB, ~6 s, 0.8 GB peak RAM.
 French 1–1,000 (2026-12-06): 1,176 pages, 12.5 MB, ~8 s; four pages per verb
 (ten tenses), as for German.
+Hebrew 1–100 (2026-12-11): 172 pages, ~1 s.
 Build time and size are not a constraint at this scale. The full PDF is
 tracked in git in the course repo (TowerOfLLM-German, TowerOfLLM-French), not in the hub.
