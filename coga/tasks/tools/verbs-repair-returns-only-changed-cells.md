@@ -323,7 +323,7 @@ files:
 review:
   reviewer: claude-opus-5-5
   kind: self
-  status: returned
+  status: passed
   head: 85ade0ed8343bbde74f35b56364abb0c578469e3
   base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
   detail: Same agent family as the implementer, so not independent. Returned 4 nits, no must-fix.
@@ -377,3 +377,13 @@ Recorded: 2026-12-11T13:12:36+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: invalid status 'returned'.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `tools/verbs-repair-returns-only-changed-cells`
+Recorded: 2026-12-11T13:12:55+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: depth must be merge, skim, or deep.
