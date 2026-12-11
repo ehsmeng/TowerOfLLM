@@ -1,0 +1,149 @@
+---
+name: hebrew/content-generation
+description: Hebrew hooks, niqqud review loop, translit style, prefix-split limits and cost for generating and repairing Hebrew course content with tools.generate and tools.repair.
+---
+
+# Hebrew content generation
+
+Shared setup (API key, model and effort, reviewer limits, learning-order and
+known-words rules, resumable runs, the repair order grain → flags → audit →
+notes) is in `german/content-generation`; it applies to Hebrew unless this
+page says otherwise. The word list, the cast and places, `names.txt`, the
+prefix vowel rule and its exemptions, and the nakdan model pins are in
+`hebrew/word-list`; this page does not repeat them. Commands:
+
+    python -m tools.generate hebrew --repo ../TowerOfLLM-Hebrew --from 101 --to 200 --model claude-opus-5-5
+    python -m tools.repair flags hebrew --repo ../TowerOfLLM-Hebrew --from 101 --to 200
+    python -m tools.checker hebrew --repo ../TowerOfLLM-Hebrew
+    python -m tools.schema validate hebrew --repo ../TowerOfLLM-Hebrew
+
+## Hooks
+
+All Hebrew behaviour sits in optional hooks in `hebrew/wordlist.py`. German
+and French define none of them, so their prompts and request schemas are
+unchanged (prompt hashes checked 2026-12-10).
+
+- `bind_words`: called by `Vocabulary.for_language` with the word-list forms.
+  It keeps module-level state (`_FORMS`), so use one word list per process.
+  Without it (the corpus build) nothing is split against the lexicon.
+- `split_clitics`, `modernize`, `check_text` (Latin letters, an unpointed
+  word, a name outside the cast), `normalize_text` (NFC, no cantillation,
+  meteg or bidi controls, ASCII geresh/gershayim, single spaces).
+- `review_texts` + `check_ready`: the niqqud review (below).
+- `PROMPT` (Hebrew rule text for the shared prompt keys, incl.
+  `extra_rules` and `review_rules`), `TRANSLIT` (system prompt for the
+  translit call) and `check_translit`.
+- Tool side, in `tools.generate`: `lang_ready` (calls `check_ready`),
+  `lang_review` (calls `review_texts`, appends to `review`), `fill_translit`
+  and `backfill_translit`. `tools.repair` imports `lang_ready` and
+  `lang_review`.
+- Matching key (`form_key`): NFC, cantillation and meteg removed, qamats
+  qatan counted as qamats (כָּל = כׇּל), Hebrew geresh as ASCII.
+
+## Niqqud review loop
+
+- The model's pointing is never trusted alone. `review_texts` points every
+  new sentence and grammar example again with the nakdan (`preprocess`,
+  cached under `cache/hebrew-nakdan/`) and `niqqud_diffs` compares word by
+  word under `form_key`. Each disagreement becomes a `review` comment
+  ("Niqqud: the nakdan points …"), a flag, not a violation, so a wrong
+  nakdan can be overruled.
+- In generate it runs after the reviewer. In repair it runs on every
+  rewrite: flags fixes, audit additions, notes examples, grain merges. A
+  rewrite the nakdan disagrees with is reported under `re-flagged`; run
+  `repair flags` again until no flags are left (1-100 needed two passes).
+- The nakdan is often wrong on unpointed-ambiguous text: רוֹצֶה/רוֹצָה after
+  אֲנִי, אַתְּ/אֶת, לְךָ/לֵךְ, נִרְאֶה/נִרְאָה, שָׁם/שֵׁם, עִם/עַם. Reject those. On
+  1-100 the repair model rejected them and fixed the 2 real errors
+  (בְּרַכֶּבֶת → בָּרַכֶּבֶת, כְּעֵת).
+- `review_texts` runs only on new output. Numbers on 1-100 (2026-12-10),
+  each counting something different:
+  - First `repair flags` pass: fix 29, drop 2, reject 15 (decisions on
+    flagged texts). The second pass rejected 2 flags on audit additions.
+  - Rerun of `niqqud_diffs` over all 1,129 texts (917 sentences + 212
+    grammar examples) at implement time: 20 flags, most likely taken during
+    the dropped prefix-before-name experiment (15 + 5; inferred, not
+    reproduced).
+  - Same rerun in the owner-review brief, names skipped: 15 flagged texts,
+    one word each (13 distinct sentences; 2 grammar examples repeat them).
+    All 15 are nakdan errors; the owner kept them as written (2026-12-10).
+  - After the cast switch, over 1,127 texts: 21 = the 15 kept + 6 new of
+    the same classes (incl. כְּבַיִת → כַּבַּיִת, "like a home" is
+    indefinite). Reviewed by hand, not through `repair flags`.
+- Cast names are skipped in the comparison (`_is_name`), prefixes included:
+  foreign names had no standard pointing (24 of 26 pilot flags were names).
+  Comparing the prefix before a name was tried and dropped (owner,
+  2026-12-10): its 5 new flags were all nakdan errors (לָטוֹנִי, מְמָּארִי,
+  לַסְמִי). A word spelled like a cast name passes as the name. The cast
+  itself: `hebrew/word-list`.
+- `check_ready`, via `lang_ready`, runs in generate (`run`,
+  `run_fill_ahead`) and in repair `main` before any API call, so a missing
+  nakdan stops the run before credit is spent. It needs the nakdan venv
+  (`cache/nakdan-venv`, or `HEBREW_NAKDAN_PYTHON`) even when every text is
+  already in the nakdan cache.
+
+## Transliteration
+
+- One per headword (`Entry.translit`), not per sentence. `fill_translit`
+  fills it with a separate small call per batch, not through the generation
+  schema, so the German and French request schemas stay identical.
+  `backfill_translit` fills kept entries that lack one (on a rerun of the
+  range), without regenerating them. A translit that fails after the
+  retries is dropped and reported; rerun the range to fill it.
+- Style (owner, 2026-12-10): modern Israeli; kh for ח and soft כ, ts for צ;
+  ' only for a glottal stop between vowels; a prefix form ends in a hyphen
+  (ha-, be-); lowercase; stress marked with an acute accent on every word of
+  two or more syllables (aní, éfo, ha-yóm). Full rules: `TRANSLIT`.
+- `check_translit` enforces the letters and the stress rule: each vowel
+  letter counts as a syllable, except an unaccented i-diphthong before a
+  consonant or the word's end (beit, kdei); rúakh is two syllables.
+
+## Prefix split
+
+- `split_clitics` (lexicon-first, via `bind_words`): a whole known form or
+  cast name wins; otherwise peel a prefix from `PREFIXES` (ו ה ב ל מ כ ש,
+  or כש מש לכש בש לש), point the stem as it stands alone (`_stem`) and
+  repeat on it.
+- `PREFIX_VOWELS` limits each prefix letter to vowels it can take; the b+
+  next-letter rule (`_fits_next`) then rejects legal-but-wrong vowels
+  (הָבַּיִת, בִּבַּיִת). Rule and exemptions: `hebrew/word-list`.
+- Remaining exposure: a wrong vowel on a known stem that the rules allow
+  (patach is free, so a missing article dagesh passes; qamats on ו is free;
+  מ and ש have no next-letter check; a prefix before a cast name skips
+  it), and a word outside the 5,000 forms, which fails as unknown.
+- Whole forms are never prefix + stem: כָּזֶה (#291), כַּיּוֹם (#3853),
+  כְּכׇל (#2601). A sentence using one before its rank fails the known-words
+  rule and is dropped (11 sentences in entry 60 כְּ on 1-100). A gloss must
+  not teach the split ("כָּזֶה = כְּ + זֶה"). Everyday "like" is כְּמוֹ
+  (#118). Entry 60 was fixed in hebrew/switch-to-the-israeli-cast.
+
+## Cost
+
+1-100 (Opus 5.5, 2026-12-10; prices drift): about $10.9 including repair,
+about $1.1 per 10 words (French ~$0.48).
+
+| Pass | Cost | Result |
+|---|---|---|
+| generate 1-10 (pilot) | $0.65 | |
+| generate 11-100 | $7.69 | |
+| repair grain | $0.42 | nothing to apply |
+| repair flags | $0.94 | fix 29, drop 2, reject 15 |
+| repair audit | $0.75 | 20 audited, 8 additions |
+| repair flags again | $0.05 | 2 rejected |
+| repair notes | $0.39 | fix 5 |
+
+Result: 100 entries, 917 sentences (25 ahead), 73 concepts, translit on all
+100, no review comments and no REVIEW notes left.
+
+## Course repo practice
+
+Commit locally and push only after the owner has reviewed the range (1-100:
+pushed 2026-12-10 after review, HEAD 6301f06; the cast switch followed as
+238fc67).
+
+## Open (2026-12-11)
+
+- Verb appendix: draft hebrew/hebrew-verb-appendix.
+- Book PDF and audio for 1-100: drafts
+  hebrew/render-the-hebrew-1-100-book-pdf-right-to-left and
+  hebrew/record-hebrew-audio-for-entries-1-100.
