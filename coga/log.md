@@ -469,3 +469,4 @@
 2026-12-11 07:51 v1 [hebrew/note-prefix-vowel-exemptions-in-word-list-context] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-11 07:51 v1 [hebrew/note-prefix-vowel-exemptions-in-word-list-context] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-11 07:51 v1 [hebrew/note-prefix-vowel-exemptions-in-word-list-context] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-11 07:52 v1 [hebrew/note-prefix-vowel-exemptions-in-word-list-context] [agent:claude] task done — word-list context states b+ and both exemptions; PR #31

@@ -1,6 +1,6 @@
 ---
 title: Note prefix-vowel exemptions in word-list context
-status: in_progress
+status: done
 owner: ehsmeng
 workflow:
   name: direct/body
@@ -9,7 +9,6 @@ workflow:
     skills:
     - direct/body
     assignee: agent
-step: 1 (execute)
 agent: claude
 ---
 
@@ -178,3 +177,13 @@ ordinary ticket.
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
+
+## Dev
+branch: hebrew/note-prefix-vowel-exemptions
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/31
+
+Edited both bullets in `coga/contexts/hebrew/word-list/SKILL.md`: the
+"Prefix vowels" decision now states b+ (restricted vowels qamats/segol/hiriq on
+ו ה ב כ ל, the letter conditions, hataf copy, rejection) plus the ו-qamats
+exemption; the "Cast pointing" known gap adds the names.txt person/place
+exemption (לָיוֹסִי passes; per-letter check still applies). No code changes.
