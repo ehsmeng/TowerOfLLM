@@ -6,8 +6,8 @@ import unicodedata
 import unittest
 
 from tools.schema import Entry, Meaning, Verbs, WordList, WordListItem, from_dict, to_dict
-from tools.verbs import (OTHER, REPO, GenExample, GenForm, GenTense, GenVerb, GenRepair,
-                         RepairAction, Repair, ReviewIssue, VerbReview, candidates, check_verb,
+from tools.verbs import (OTHER, REPO, CellPatch, GenExample, GenForm, GenTense, GenVerb, GenRepair,
+                         RepairAction, Repair, apply_patches, ReviewIssue, VerbReview, candidates, check_verb,
                          count_note, crosscheck, load_verb_lang, paradigm, rank, readings,
                          repair_verb, review_verb, to_verb, uses_form)
 
@@ -211,25 +211,38 @@ class FakeGen:
         return (self.repairs if schema is GenRepair else self.reviews).pop(0)
 
 
-def fixed(v, text="Du bist da.", en="You are here."):
-    v = v.model_copy(deep=True)
-    ex = next(e for e in v.tenses[0].examples if e.person == "du")
-    ex.text, ex.en = text, en
-    return v
+ACT = [RepairAction(tense="praesens", person="du", action="fixed", reason="r")]
+
+
+def fixed(text="Du bist da.", en="You are here.", tense="praesens", person="du", **cell):
+    """A repair that patches one cell (default: the praesens du example)."""
+    return GenRepair(patches=[CellPatch(tense=tense, person=person, text=text, en=en, **cell)],
+                     fields=[], actions=ACT)
 
 
 class RepairPass(unittest.TestCase):
-    def act(self, a="fixed"):
-        return [RepairAction(tense="praesens", person="du", action=a, reason="r")]
-
     def test_fix_then_clean(self):
         g = sein_verb()
-        gen = FakeGen([GenRepair(verb=fixed(g), actions=self.act())], [VerbReview(issues=[])])
+        gen = FakeGen([fixed()], [VerbReview(issues=[])])
         r = repair_verb(gen, g, VerbReview(issues=[ISSUE]), None, rounds=2, retries=1, lang=DE)
         self.assertEqual(r.open, [])
         self.assertEqual(r.verb.tenses[0].examples[1].en, "You are here.")
+        self.assertNotEqual(g.tenses[0].examples[1].en, "You are here.")   # g not mutated
         self.assertEqual(gen.labels, ["repair sein r1", "review sein r1"])
+        self.assertEqual(r.rounds[0]["patches"],
+                         [{"tense": "praesens", "person": "du", "text": "Du bist da.",
+                           "en": "You are here."}])
         self.assertEqual(Repair.from_json(r.to_json()).verb, r.verb)
+
+    def test_old_cache_without_patches_loads(self):
+        """A repair cache file written before the patch format (2026-12) still loads."""
+        import json
+        g = sein_verb()
+        old = json.dumps({"verb": g.model_dump(), "open": [],
+                          "rounds": [{"issues": [ISSUE.model_dump()],
+                                      "actions": [a.model_dump() for a in ACT], "rejected": []}]})
+        r = Repair.from_json(old)
+        self.assertEqual((r.verb, r.rounds[0]["actions"][0]["action"]), (g, "fixed"))
 
     def test_no_issues_no_calls(self):
         gen = FakeGen([], [])
@@ -238,29 +251,104 @@ class RepairPass(unittest.TestCase):
 
     def test_bad_repair_retried_then_rejected(self):
         g = sein_verb()
-        bad = fixed(g, text="Du warst da.")          # no longer uses the form "bist"
-        gen = FakeGen([GenRepair(verb=bad, actions=self.act())] * 2, [])
+        before = g.model_copy(deep=True)
+        bad = fixed(text="Du warst da.")             # no longer uses the form "bist"
+        prompts = []
+        gen = FakeGen([bad] * 2, [])
+        call = gen.call
+        gen.call = lambda system, user, schema, label: (prompts.append(user), call(system, user, schema, label))[1]
         r = repair_verb(gen, g, VerbReview(issues=[ISSUE]), None, rounds=2, retries=1, lang=DE)
-        self.assertEqual(r.verb, g)                  # original kept
+        self.assertEqual(r.verb, before)             # original kept, not mutated
+        self.assertEqual(g, before)
         self.assertEqual(r.open, [ISSUE])
         self.assertTrue(r.rounds[0]["rejected"])
+        self.assertEqual(gen.labels, ["repair sein r1", "repair sein r1 retry 1"])
+        self.assertNotIn("previous repair", prompts[0])
+        self.assertIn('"text": "Du warst da."', prompts[1])     # the retry quotes the patches
+        self.assertIn("does not use the form 'bist'", prompts[1])
+
+    def test_retry_fixes_unknown_cell(self):
+        """A patch for a tense or person the verb lacks is a check problem: retried, not raised."""
+        g = sein_verb()
+        gen = FakeGen([fixed(tense="praesens", person="Sie"), fixed()], [VerbReview(issues=[])])
+        r = repair_verb(gen, g, VerbReview(issues=[ISSUE]), None, rounds=1, retries=1, lang=DE)
+        self.assertEqual(gen.labels, ["repair sein r1", "repair sein r1 retry 1", "review sein r1"])
+        self.assertEqual((r.open, r.rounds[0]["rejected"]), ([], []))
+        self.assertEqual(r.verb.tenses[0].examples[1].text, "Du bist da.")
 
     def test_rounds_exhausted_leaves_open(self):
         g = sein_verb()
-        gen = FakeGen([GenRepair(verb=fixed(g), actions=self.act())] * 2,
-                      [VerbReview(issues=[ISSUE])] * 2)
+        gen = FakeGen([fixed()] * 2, [VerbReview(issues=[ISSUE])] * 2)
         r = repair_verb(gen, g, VerbReview(issues=[ISSUE]), None, rounds=2, retries=0, lang=DE)
         self.assertEqual(len(r.rounds), 2)
         self.assertEqual(r.open, [ISSUE])
 
 
 
+class ApplyPatches(unittest.TestCase):
+    def test_cell_and_field(self):
+        from tools.verbs import repair_model
+        g = sein_verb()
+        FieldPatch = GenRepair.model_fields["fields"].annotation.__args__[0]
+        out = GenRepair(patches=[CellPatch(tense="praeteritum", person="ich", form="war",
+                                           en="I was ill.")],
+                        fields=[FieldPatch(field="translation", value="to be; to exist")], actions=[])
+        v, problems = apply_patches(g, out)
+        self.assertEqual(problems, [])
+        self.assertEqual(v.translation, "to be; to exist")
+        self.assertEqual(v.tenses[1].examples[0].en, "I was ill.")
+        self.assertEqual(v.tenses[1].examples[0].text, g.tenses[1].examples[0].text)  # left out: kept
+        self.assertEqual(g.translation, "to be")                                       # a copy
+        self.assertIs(repair_model(DE), GenRepair)
+
+    def test_unknown_tense_and_person(self):
+        g = sein_verb()
+        out = GenRepair(patches=[CellPatch(tense="futur_iii", person="ich", text="x"),
+                                 CellPatch(tense="imperativ", person="ich", text="x")],
+                        fields=[], actions=[])
+        v, problems = apply_patches(g, out)
+        self.assertEqual(len(problems), 2)
+        self.assertIn("no tense 'futur_iii'", problems[0])
+        self.assertIn("no cell for person 'ich'", problems[1])
+        self.assertEqual(v, g)
+
+    def test_duplicate_patches(self):
+        g = sein_verb()
+        FieldPatch = GenRepair.model_fields["fields"].annotation.__args__[0]
+        out = GenRepair(patches=[CellPatch(tense="praeteritum", person="ich", en="A"),
+                                 CellPatch(tense="praeteritum", person="ich", en="B")],
+                        fields=[FieldPatch(field="translation", value="x"),
+                                FieldPatch(field="translation", value="y")], actions=[])
+        v, problems = apply_patches(g, out)
+        self.assertEqual(len(problems), 2)
+        self.assertTrue(all("more than once" in m for m in problems))
+        self.assertEqual(v.tenses[1].examples[0].en, "A")          # the first one, not silently the last
+        self.assertEqual(v.translation, "x")
+
+    def test_base_not_patchable(self):
+        import pydantic
+        from tools.verbs import patch_fields
+        self.assertEqual(patch_fields(GenVerb), ["translation", "present_participle", "past_participle"])
+        with self.assertRaises(pydantic.ValidationError):
+            GenRepair.model_validate({"patches": [], "actions": [],
+                                      "fields": [{"field": "base", "value": "haben"}]})
+
+    def test_patch_that_breaks_checks(self):
+        g = sein_verb()
+        v, problems = apply_patches(g, fixed(form="bis"))   # form no longer in the example
+        self.assertEqual(problems, [])
+        self.assertTrue(any("does not use the form 'bis'" in m for m in check_verb(v, "sein", DE)))
+
+
 class GermanUnchanged(unittest.TestCase):
     def test_prompts_pinned(self):
-        """German prompts are byte-identical to the German-only tools/verbs.py (2026-11-28)."""
+        """German prompts are byte-identical to the German-only tools/verbs.py (2026-11-28),
+        except repair, deliberately changed on 2026-12-11 to ask for patches."""
         import hashlib
         want = {"shares": "1e80d888dc2fdc82", "gen": "bf8cfd8da325d114",
-                "review": "d9d82dc76ca44f78", "repair": "a7c4cbaabf942b57"}
+                "review": "d9d82dc76ca44f78",
+                # 2026-12-11: repair deliberately changed to return patches, not the whole verb
+                "repair": "402fda50cf07464d"}
         got = {k: hashlib.sha256(v.encode()).hexdigest()[:16] for k, v in DE.prompts.items()}
         self.assertEqual(got, want)
 
@@ -500,11 +588,14 @@ if __name__ == "__main__":
 
 
 class FrenchAndSchemasUnchanged(unittest.TestCase):
-    """The Hebrew hooks (2026-12-11) leave the German and French requests as they were."""
+    """The Hebrew hooks (2026-12-11) leave the German and French requests as they were;
+    the repair request alone changed deliberately (patches, 2026-12-11)."""
     def test_french_prompts_pinned(self):
         import hashlib
         want = {"shares": "3e42c3cbbf3ec94e", "gen": "a7466c6ea5aa2b38",
-                "review": "10e3722e5da38076", "repair": "778671a53ec6f4d5"}
+                "review": "10e3722e5da38076",
+                # 2026-12-11: repair deliberately changed to return patches, not the whole verb
+                "repair": "2bc0def84463b5cc"}
         got = {k: hashlib.sha256(v.encode()).hexdigest()[:16] for k, v in FR.prompts.items()}
         self.assertEqual(got, want)
 
@@ -513,7 +604,9 @@ class FrenchAndSchemasUnchanged(unittest.TestCase):
         import json
         from tools.verbs import GenShares, repair_model
         want = {"GenShares": "fbbf39c213e358ef", "GenVerb": "652c33ed10756254",
-                "VerbReview": "ad337c32fcd1f728", "GenRepair": "17dc070c138a113a"}
+                "VerbReview": "ad337c32fcd1f728",
+                # 2026-12-11: GenRepair deliberately changed to cell/field patches (was 17dc070c138a113a)
+                "GenRepair": "b561940363a9a4cf"}
         for lang in (DE, FR):
             got = {name: hashlib.sha256(json.dumps(cls.model_json_schema(), sort_keys=True)
                                         .encode()).hexdigest()[:16]
@@ -761,7 +854,8 @@ class HebrewTables(unittest.TestCase):
         from tools.verbs import repair_model
         props = HE.model.model_json_schema()["properties"]
         self.assertEqual(list(props), ["base", "translation", "binyan", "infinitive", "tenses"])
-        self.assertIn("verb", repair_model(HE).model_json_schema()["properties"])
+        self.assertEqual(list(repair_model(HE).model_json_schema()["properties"]),
+                         ["patches", "fields", "actions"])
 
     def test_repair_model_and_text_review(self):
         """The repair request wraps the Hebrew model; the nakdan hook's comments become
@@ -770,7 +864,9 @@ class HebrewTables(unittest.TestCase):
         from tools.verbs import repair_model, text_issues
         rm = repair_model(HE)
         self.assertIsNot(rm, GenRepair)
-        self.assertIs(rm.model_fields["verb"].annotation, HE.model)
+        fp = rm.model_fields["fields"].annotation.__args__[0]
+        self.assertEqual(fp.model_json_schema()["properties"]["field"]["enum"],
+                         ["translation", "binyan", "infinitive"])
         self.assertIs(repair_model(HE), rm)
         fake = dataclasses.replace(HE, review_texts=lambda texts: [
             ["Niqqud: the nakdan points X."] if t.startswith("הוּא") else [] for t in texts])
@@ -789,7 +885,7 @@ class HebrewTables(unittest.TestCase):
             ["Niqqud: the nakdan points X."] if t.startswith("הוּא") else [] for t in texts])
         g = he_verb()
         first = VerbReview(issues=text_issues_of(g, fake))
-        out = GenRepair.model_construct(verb=g.model_copy(deep=True), actions=[
+        out = GenRepair(patches=[], fields=[], actions=[
             RepairAction(tense=i.tense, person=i.person, action="dismissed", reason="nakdan wrong")
             for i in first.issues])
         from types import SimpleNamespace

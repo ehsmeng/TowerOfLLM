@@ -33,7 +33,9 @@ hook dict in ``<lang>/wordlist.py``, loaded as a ``VerbLang`` (see its fields).
 5. **Review and repair** (default on): a second call flags problems in forms
    or examples. A repair call then acts on every flag: it fixes the example or
    translation (or a form, which must still pass the checks and the kaikki
-   cross-check), or dismisses the flag when it is not a real error. A
+   cross-check), or dismisses the flag when it is not a real error. It returns
+   only patches for the cells and fields it changes (it cannot add or drop a
+   cell or tense), which are applied to a copy of the verb. A
    ``review_texts`` hook (Hebrew: the nakdan's niqqud check) adds its comments
    on new or rewritten example sentences to the reviewer's flags. The
    repaired verb is reviewed again, up to ``--repair-rounds`` times. Flags are
@@ -513,23 +515,82 @@ class RepairAction(BaseModel):
     reason: str
 
 
-class GenRepair(BaseModel):
-    verb: GenVerb
-    actions: list[RepairAction]
+class CellPatch(BaseModel):
+    """New values for one existing table cell; a field left out stays as it is."""
+    tense: str
+    person: str
+    form: Optional[str] = None
+    text: Optional[str] = None       # the example sentence
+    en: Optional[str] = None         # its English translation
 
 
-_REPAIR_MODELS: dict[type, type] = {}
+def patch_fields(model: type) -> list[str]:
+    """The top-level fields of a verb model a repair may patch: every str field but `base`."""
+    return [k for k, f in model.model_fields.items() if f.annotation is str and k != "base"]
+
+
+def _repair_model(model: type) -> type:
+    """The repair request for verb model `model`: cell patches, field patches, actions."""
+    from typing import Literal
+    from pydantic import create_model
+    names = tuple(patch_fields(model))
+    field_patch = create_model("FieldPatch", field=(Literal[names], ...), value=(str, ...))
+    return create_model("GenRepair", patches=(list[CellPatch], ...),
+                        fields=(list[field_patch], ...), actions=(list[RepairAction], ...))
+
+
+GenRepair = _repair_model(GenVerb)   # repair request of 2026-12: patches, not the whole verb
+_REPAIR_MODELS: dict[type, type] = {GenVerb: GenRepair}
 
 
 def repair_model(lang: "VerbLang") -> type:
-    """GenRepair, or for another `gen_model` the same shape around that model."""
-    if lang.model is GenVerb:
-        return GenRepair
+    """GenRepair, or for another `gen_model` the same shape for that model's fields."""
     if lang.model not in _REPAIR_MODELS:
-        from pydantic import create_model
-        _REPAIR_MODELS[lang.model] = create_model(
-            "GenRepair", verb=(lang.model, ...), actions=(list[RepairAction], ...))
+        _REPAIR_MODELS[lang.model] = _repair_model(lang.model)
     return _REPAIR_MODELS[lang.model]
+
+
+def apply_patches(g: GenVerb, out) -> tuple[GenVerb, list[str]]:
+    """(a deep copy of `g` with the repair's patches applied, problems). A patch for a tense
+    or person the verb has no cell for, or a field it has not, is a problem, not an error, and
+    so is a second patch for the same cell or field (only the first is applied)."""
+    v = g.model_copy(deep=True)
+    problems: list[str] = []
+    seen_fields: set[str] = set()
+    for fp in out.fields:
+        if fp.field in seen_fields:
+            problems.append(f"field patch: '{fp.field}' is patched more than once "
+                            "(merge them into one patch)")
+        elif fp.field in patch_fields(type(v)):
+            seen_fields.add(fp.field)
+            setattr(v, fp.field, fp.value)
+        else:
+            problems.append(f"field patch: '{fp.field}' cannot be patched")
+    tenses = {t.tense: t for t in v.tenses}
+    seen_cells: set[tuple[str, str]] = set()
+    for c in out.patches:
+        if (c.tense, c.person) in seen_cells:
+            problems.append(f"patch {c.tense}.{c.person}: the cell is patched more than once "
+                            "(merge them into one patch)")
+            continue
+        seen_cells.add((c.tense, c.person))
+        t = tenses.get(c.tense)
+        if t is None:
+            problems.append(f"patch {c.tense}.{c.person}: the verb has no tense '{c.tense}'")
+            continue
+        f = next((f for f in t.forms if f.person == c.person), None)
+        e = next((e for e in t.examples if e.person == c.person), None)
+        if f is None or e is None:
+            problems.append(f"patch {c.tense}.{c.person}: the tense has no cell for person "
+                            f"'{c.person}' (patches cannot add cells)")
+            continue
+        if c.form is not None:
+            f.form = c.form
+        if c.text is not None:
+            e.text = c.text
+        if c.en is not None:
+            e.en = c.en
+    return v, problems
 
 
 # ---------------------------------------------------------------------------
@@ -779,12 +840,21 @@ def text_issues(g: GenVerb, lang: VerbLang, prev: GenVerb | None = None) -> list
     return out
 
 
-def repair_prompt(g: GenVerb, issues: list[ReviewIssue], problems: list[str]) -> str:
+def repair_prompt(g: GenVerb, issues: list[ReviewIssue], problems: list[str],
+                  last=None) -> str:
+    """The repair request; on a retry `last` is the previous (rejected) repair, whose
+    patches are quoted so the model can correct them."""
     out = ("Verb:\n" + g.model_dump_json(indent=1) + "\n\nReviewer issues:\n- "
            + "\n- ".join(f"{i.tense}.{i.person} ({i.severity}): {i.comment}" for i in issues))
     if problems:
-        out += ("\n\nYour previous repair failed these checks; fix them too (a note 'vs kaikki' "
-                "quotes the Wiktionary table):\n- " + "\n- ".join(problems))
+        if last is not None:
+            out += ("\n\nYour previous repair (patches to the verb above):\n"
+                    + json.dumps({"patches": [c.model_dump(exclude_none=True) for c in last.patches],
+                                  "fields": [f.model_dump() for f in last.fields]},
+                                 ensure_ascii=False, indent=1))
+        out += ("\n\nIt failed these checks; return a complete new set of patches to the verb "
+                "above that also fixes them (a note 'vs kaikki' quotes the Wiktionary table):\n- "
+                + "\n- ".join(problems))
     return out
 
 
@@ -792,7 +862,8 @@ def repair_prompt(g: GenVerb, issues: list[ReviewIssue], problems: list[str]) ->
 class Repair:
     """Outcome of review + repair for one verb (cached as cache/verbs/<lang>/repair/<base>.json)."""
     verb: GenVerb
-    rounds: list[dict]               # per round: issues found, actions taken
+    rounds: list[dict]               # per round: issues found, actions taken (and patches,
+                                     # since 2026-12; older cache files have none)
     open: list[ReviewIssue]          # issues the last review still raised
 
     def to_json(self) -> str:
@@ -819,21 +890,25 @@ def repair_verb(gen, g: GenVerb, first: VerbReview, p: dict | None, rounds: int,
             break
         base_mismatch = set(crosscheck(g, p, lang, verbs)[0])
         problems: list[str] = []
+        out = None
         for attempt in range(retries + 1):
-            out: GenRepair = gen.call(lang.prompts["repair"], hinted(repair_prompt(g, issues, problems), g.base, lang),
-                                      repair_model(lang),
-                                      f"repair {g.base} r{n}" + (f" retry {attempt}" if attempt else ""))
-            normalize_verb(out.verb, lang)
-            problems = check_verb(out.verb, g.base, lang, p) + [
-                m for m in crosscheck(out.verb, p, lang, verbs)[0] if m not in base_mismatch]
+            out = gen.call(lang.prompts["repair"], hinted(repair_prompt(g, issues, problems, out), g.base, lang),
+                           repair_model(lang),
+                           f"repair {g.base} r{n}" + (f" retry {attempt}" if attempt else ""))
+            new, problems = apply_patches(g, out)
+            normalize_verb(new, lang)
+            problems += check_verb(new, g.base, lang, p) + [
+                m for m in crosscheck(new, p, lang, verbs)[0] if m not in base_mismatch]
             if not problems:
                 break
         log.append({"issues": [i.model_dump() for i in issues],
                     "actions": [a.model_dump() for a in out.actions],
+                    "patches": [c.model_dump(exclude_none=True) for c in out.patches]
+                               + [f.model_dump() for f in out.fields],
                     "rejected": problems})
         if problems:            # keep the last good verb; its issues stay open
             break
-        prev, g = g, out.verb
+        prev, g = g, new
         issues = review_verb(gen, g, lang, f" r{n}", prev).issues
     return Repair(g, log, issues)
 
