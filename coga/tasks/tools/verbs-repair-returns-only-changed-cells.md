@@ -123,6 +123,74 @@ template settings owned by coga/recurring/templates; do not add them to an
 ordinary ticket.
 -->
 
+### Code pointers (tools/verbs.py, as of 2026-12-11)
+
+- `GenRepair` is `{verb: GenVerb, actions: list[RepairAction]}`. `repair_model(lang)`
+  returns `GenRepair` for German/French (`lang.model is GenVerb`) and builds the same
+  shape with `pydantic.create_model` around `lang.gen_model` for Hebrew
+  (`HebrewGenVerb` in `hebrew/wordlist.py`, which has extra fields beyond `GenVerb`).
+  The patch model must therefore work for any `gen_model`: table cells keyed by
+  (tense, person), plus the verb's top-level scalar fields (whatever that model has),
+  not a hard-coded `GenVerb` field list.
+- `GenVerb.tenses[]` holds `forms[]` (person, form) and `examples[]` (person, text,
+  en) as separate lists, so a cell patch touches up to two list items.
+- `repair_verb(gen, g, first, p, rounds, retries, lang, verbs)` loops rounds; each
+  attempt calls `gen.call(lang.prompts["repair"], repair_prompt(g, issues, problems),
+  repair_model(lang), ...)`, then `normalize_verb`, `check_verb` and the `crosscheck`
+  mismatch delta against the pre-repair verb. On a failed retry, `repair_prompt` sends
+  the full verb again plus the problems. A failed last attempt keeps the previous verb
+  and leaves its issues open. That behaviour stays; only what the model returns, and
+  how it is applied, changes. Apply patches to a *copy* of `g`, so a rejected repair
+  never mutates the kept verb.
+- An unknown tense/person in a patch should become a check problem that triggers a
+  retry, the same way a broken form does, not an exception.
+- The repair *instructions* live in each language's `VERBS["prompts"]["repair"]`
+  (`_VERB_REPAIR` in `german/wordlist.py`, `french/wordlist.py`,
+  `hebrew/wordlist.py`) and currently ask for the whole table. They must change to
+  ask for patches, so the pinned German and French prompt hashes in
+  `tools/test_verbs.py` (`test_prompts_pinned`, `test_french_prompts_pinned`; Hebrew
+  prompts are not hash-pinned) move along with the `GenRepair` schema hash in
+  `FrenchAndSchemasUnchanged.test_request_schemas_pinned`. Update every pin in the
+  same commit, with a comment saying the 2026-12 change to the repair request was
+  deliberate. The gen/review/shares pins must not change.
+- Repair cache: `Repair.to_json`/`from_json` stores the *final* verb plus `rounds`
+  (issues, actions, rejected) under `cache/verbs/<lang>/repair/<base>.json`. Keep
+  storing the full final verb so existing cache files load unchanged. Logging the
+  patches in each round is optional, but it must not break `from_json` on old files.
+  The report code (`run`, near `fx.rounds`) reads `r["actions"]` and `r["rejected"]`.
+
+### Measuring before/after (done criterion 4)
+
+- Baseline ("before"): every API call is logged to `cache/verbs/hebrew/api.jsonl`
+  with its label (`repair <base> r<n>[ retry k]`) and usage (`in … out …`). The
+  2026-12-11 top-20 run is in there, so per-verb repair output tokens can be summed
+  for the trial verbs without paying for a "before" run. Its total was $9.17
+  (out 380,026 tokens; Opus 5.5, effort high, retries 2, repair rounds 2).
+- "After": `CACHE_ROOT` is a fixed `cache/verbs`, and the CLI commits verbs.json in
+  the course repo. Do not run the CLI against `../TowerOfLLM-Hebrew` and do not touch
+  `cache/verbs/hebrew/`. Copy the gen/ and review/ cache files of 2 verbs that had
+  several repair calls in the baseline into a scratch cache dir (for example under
+  `cache/dev/`), point the run at it (by patching `CACHE_ROOT`, or with a small
+  `--cache` option if that is cleaner), and call `tools.verbs.run(...)` directly, as
+  the earlier Hebrew run did, with the same model/effort/retries/rounds. Reusing the
+  cached gen+review makes the repair input identical to the baseline's. Even so, the
+  model's output varies between runs, so report per-call output tokens as well as
+  totals.
+- The key comes from `TOWER_ANTHROPIC_KEY` only (repo default). The trial costs about
+  a dollar. Confirm with the owner before spending.
+
+### Gotchas
+
+- German and French verbs.json are rebuilt from their caches (`cache/verbs/german`,
+  `cache/verbs/french`), so repair never runs for them. Check done criterion 3 by
+  calling `tools.verbs.run(...)` directly for each (the CLI commits verbs.json in the
+  course repo), then `git diff --exit-code json/verbs.json` in the course repo and
+  restore it if anything changed. `Generator` refuses to start without
+  `TOWER_ANTHROPIC_KEY`, but a fully cached run makes no calls, so set it to a dummy
+  value: an accidental API call then fails loudly. No new `api.jsonl` lines should
+  appear. Do not commit or push in the course repos.
+- Tests: `.venv-tools/bin/python -m unittest discover tools`, not `.venv`.
+
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
