@@ -1,8 +1,16 @@
 ---
 title: Record Dream Phase 5 bare-file ticket gap upstream
-status: draft
+status: active
 owner: ehsmeng
-workflow: direct/body
+workflow:
+  name: direct/body
+  steps:
+  - name: execute
+    skills:
+    - direct/body
+    assignee: agent
+step: 1 (execute)
+agent: claude
 ---
 
 ## Description
