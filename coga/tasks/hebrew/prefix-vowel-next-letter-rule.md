@@ -149,6 +149,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/30
 branch: prefix-vowel-next-letter
 
 ## Handoff (implement, 2026-12-10)
@@ -234,7 +235,7 @@ files:
 review:
   reviewer: claude
   kind: self
-  status: returned
+  status: failed
   head: 14b6d2d
   base: 5f368e04b9e3dc8c9c1c5f6b2454d4e397037dec
   detail: /code-review at default effort. Two findings; one dismissed (lexicon-first keeps pretonic qamats forms whole), one fixed in d6c7e96 (segol rule on ו). The fix commit was self-reviewed, not re-run through the tool.
