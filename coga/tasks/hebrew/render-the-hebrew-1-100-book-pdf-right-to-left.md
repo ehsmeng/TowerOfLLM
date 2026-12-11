@@ -136,3 +136,20 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: hebrew-rtl-book
+
+## Plan (owner decisions, 2026-12-11)
+
+- Pairs (sentences, grammar examples) and verb tables mirror for an rtl
+  language: Hebrew column flush right, English flush left.
+- Book frame stays an English LTR book (left binding, header number left of
+  headword, English headings/indexes).
+- Print `translit` under the headword before the translation, for any entry
+  that has one.
+- Fonts: Noto Serif Hebrew + Noto Sans Hebrew (OFL) as fallbacks after
+  EB Garamond / Source Sans 3. SBL Hebrew rejected: not an open license.
+- Direction comes from the existing `DIRECTION` hook in `<lang>/wordlist.py`
+  (default "ltr").
