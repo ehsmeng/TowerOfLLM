@@ -2,14 +2,144 @@
 title: Write the Hebrew content-generation context
 status: draft
 owner: ehsmeng
-workflow: null
+workflow: direct/body
+agent: claude
 ---
 
 ## Description
 
-Follow-up from hebrew/generate-hebrew-content-for-entries-1-100 (no retro step in its workflow). Write a hebrew/content-generation context like french/content-generation from that ticket's blackboard handoff and peer-review notes: niqqud review loop (review_texts nakdan comparison, repair flags until none left, nakdan often wrong on unpointed-ambiguous text), cast names skipped in the comparison and why, check_ready, translit style (modern Israeli, kh, ts, ' for glottal stop, hyphenated prefixes, acute stress) and check_translit, lexicon-first prefix split with PREFIX_VOWELS and its limits, כָּזֶה-type whole forms, cost (1-100 about $10.9 incl. repair, about $1.1 per 10 words), and the open owner decisions. Add it to the context list in coga/context.md.
+Follow-up from hebrew/generate-hebrew-content-for-entries-1-100, whose
+workflow had no retro step. Write the missing `hebrew/content-generation`
+context, the Hebrew counterpart of `french/content-generation`, so a later
+agent running `tools.generate` / `tools.repair` on Hebrew (entries 101+, the
+verb appendix, regenerations) knows the Hebrew-specific loop, checks, style,
+limits and cost without digging through closed tickets. This is a
+documentation-only change: no code, no tests, no course content.
+
+Done when:
+- `coga/contexts/hebrew/content-generation/SKILL.md` exists with frontmatter
+  `name: hebrew/content-generation` and a one-sentence `description:`, and
+  covers the topics under "What the context must cover" in Context, in the
+  terse-bullet style of `french/content-generation` and `hebrew/word-list`.
+- Every code name it cites (`review_texts`, `niqqud_diffs`, `check_ready`,
+  `lang_ready`, `lang_review`, `fill_translit`, `backfill_translit`,
+  `check_translit`, `PREFIX_VOWELS`, `_fits_next`, `split_clitics`,
+  `bind_words`, ...) is checked against current `hebrew/wordlist.py`,
+  `tools/generate.py` and `tools/repair.py`. The source notes predate later
+  changes, so the code wins over these notes.
+- It does not restate what `hebrew/word-list` already owns (cast, places,
+  names.txt, the b+ prefix rule's letter table, nakdan model pins). It links
+  to `hebrew/word-list` for those facts.
+- `coga/context.md` lists `hebrew/content-generation` in the focused-contexts
+  line (the one naming `french/content-generation`).
+- Shipped on a branch as one PR against main. Don't commit to main directly.
 
 ## Context
+
+### Sources (cited, not attached)
+
+- Main source: the blackboard of
+  `coga/tasks/hebrew/generate-hebrew-content-for-entries-1-100.md`,
+  sections `## Plan`, `## Handoff (implement, 2026-12-10)`, `## Peer review`
+  and the `## PR` receipt (its `limitations:` line). The key facts are copied
+  below. Read the original for detail.
+- Later decisions: the `## Owner decisions` and `## Report` sections of
+  `coga/tasks/hebrew/owner-review-and-push-hebrew-1-100-course-content.md`.
+- Model for shape and tone: `coga/contexts/french/content-generation/SKILL.md`
+  (ref `french/content-generation`). Read it for layout. Don't attach it.
+- Neighbour to link to and not duplicate:
+  `coga/contexts/hebrew/word-list/SKILL.md` (ref `hebrew/word-list`). It
+  already holds the cast/places decisions, "Course cast", the b+ prefix rule
+  and its exemptions, and the "Known gaps" about cast pointing.
+
+### The "open owner decisions" in the original title are mostly closed
+
+When this ticket was written, the cast and the prefix rule were still open.
+Since then:
+- The owner reviewed and pushed 1-100 (course repo pushed, HEAD 6301f06 at
+  the time).
+- hebrew/switch-to-the-israeli-cast moved the cast and places to Israeli
+  names, by substitution. It also applied the entry 60 fix.
+- hebrew/prefix-vowel-next-letter-rule (b+) shipped. All are done.
+
+The 15 nakdan disagreements were kept as written (owner). Record these as
+decisions with dates, not as open items. List as open only what is still
+open when you write the context: e.g. the verb appendix
+(hebrew/hebrew-verb-appendix, draft), and book and audio for 1-100 (drafts).
+Check `coga status` for the current state.
+
+### What the context must cover
+
+- Hooks: Hebrew plugs into the shared tools through optional hooks in
+  `hebrew/wordlist.py`. German and French have none of them, so their
+  behaviour is unchanged.
+  - `bind_words`: called by `Vocabulary.for_language`. It keeps module-level
+    state, so one word list per process.
+  - `check_text`, `normalize_text`, `review_texts`, `check_ready`,
+    `PROMPT`, `TRANSLIT`.
+  - On the tools side: `tools.generate` `lang_ready`, `lang_review`,
+    `fill_translit`, `backfill_translit`.
+- Matching key: NFC, cantillation and meteg removed, qamats qatan counted as
+  qamats.
+- Niqqud review loop:
+  - `review_texts` runs the nakdan over new output, after the reviewer, and
+    writes disagreements (`niqqud_diffs`) to `review` as flags, not
+    violations, so a wrong nakdan can be overruled.
+  - `repair flags` resolves them. A fix must itself pass the language check;
+    the report key is `re-flagged`. Run `flags` again until no flags are
+    left (1-100 needed two passes).
+  - The nakdan is often wrong on unpointed-ambiguous text (רוֹצֶה/רוֹצָה after
+    אֲנִי, אַתְּ/אֶת, לְךָ/לֵךְ). On 1-100 the repair model rejected those flags
+    and fixed 2 real errors (בְּרַכֶּבֶת -> בָּרַכֶּבֶת, כְּעֵת).
+  - `review_texts` runs only on new output. A rerun over all 1,129 existing
+    texts gives the already-rejected flags again.
+- Cast names are skipped in the nakdan comparison: foreign names had no
+  standard pointing (24 of 26 pilot flags were names). Comparing the prefix
+  before a name was tried and dropped (owner): its 5 new flags were all
+  nakdan errors (לָטוֹנִי, מְמָּארִי, לַסְמִי). A word spelled like a cast name
+  (דָּן) passes as the name. For the cast itself, link to `hebrew/word-list`.
+- `check_ready`, via `lang_ready`: checked in generate (`run`,
+  `run_fill_ahead`) and in repair `main` before any API call, so a missing
+  nakdan stops the run before credit is spent. It needs
+  `cache/nakdan-venv` even when every text is already in the nakdan cache.
+- Translit:
+  - One per headword (`Entry.translit`). It is filled by a separate small
+    call per batch (`fill_translit`), not added to the generation schema, so
+    the German and French request schemas stay identical.
+    `backfill_translit` fills kept entries that lack one, without
+    regeneration.
+  - Style (owner): modern Israeli; kh for ח/כ, ts for צ; ' only for a
+    glottal stop between vowels; prefixes hyphenated (ha-, be-); stress
+    marked with an acute accent (aní, éfo, ha-yóm).
+  - `check_translit` enforces the syllable and stress rules: each vowel
+    letter counts as a syllable, except an unaccented i-diphthong (beit,
+    kdei); rúakh is two syllables.
+- Prefix split: lexicon first. A whole known form wins; otherwise peel
+  ו ה ב ל מ כ ש / כש … and point the stem.
+  - `PREFIX_VOWELS` limits each prefix letter to vowels it can take.
+  - The b+ next-letter rule (`_fits_next`) now rejects legal-but-wrong
+    vowels (הָבַּיִת, בִּבַּיִת). For the rule and its exemptions, link to
+    `hebrew/word-list`. Check in the code which earlier limits (e.g. בָּשָׂר)
+    b+ closed, and state the remaining ones.
+- Whole forms such as כָּזֶה (#291), כַּיּוֹם (#3853) and כְּכׇל (#2601) are
+  word-list forms of their own, never כְּ + stem. Sentences using them before
+  their rank are dropped: 11 in entry 60 on 1-100. A gloss must not teach
+  the split ("כָּזֶה = כְּ + זֶה"). Entry 60 was fixed in
+  hebrew/switch-to-the-israeli-cast. Everyday "like" is כְּמוֹ (#118).
+- Cost for 1-100: about $10.9 including repair, about $1.1 per 10 words.
+  - generate: pilot 1-10 $0.65, 11-100 $7.69.
+  - repair: grain $0.42 (nothing to apply), flags $0.94 (fix 29, drop 2,
+    reject 15), audit $0.75 (8 additions), flags again $0.05, notes $0.39.
+  - Result: 100 entries, 917 sentences (25 ahead), 73 concepts.
+  Show the cost as a table or bullets like the French "Cost" section.
+- Course-repo practice for Hebrew: commit locally, and push only after the
+  owner has reviewed (1-100 followed this).
+
+### Out of scope
+
+- Editing `hebrew/word-list`. If you find it wrong, note it in the PR
+  description and don't fix it here.
+- Code changes, and re-running generation or repair.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
