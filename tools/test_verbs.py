@@ -8,7 +8,7 @@ from tools.schema import Entry, Meaning, Verbs, WordList, WordListItem, from_dic
 from tools.verbs import (OTHER, REPO, GenExample, GenForm, GenTense, GenVerb, GenRepair,
                          RepairAction, Repair, ReviewIssue, VerbReview, candidates, check_verb,
                          count_note, crosscheck, load_verb_lang, paradigm, rank, readings,
-                         repair_verb, to_verb, uses_form)
+                         repair_verb, review_verb, to_verb, uses_form)
 
 DE = load_verb_lang(REPO / "german")
 FINITE_PERSONS, PERSONS, kaikki_cell = DE.finite_persons, DE.persons, DE.kaikki_cell
@@ -496,3 +496,235 @@ class FrenchTables(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FrenchAndSchemasUnchanged(unittest.TestCase):
+    """The Hebrew hooks (2026-12-11) leave the German and French requests as they were."""
+    def test_french_prompts_pinned(self):
+        import hashlib
+        want = {"shares": "3e42c3cbbf3ec94e", "gen": "a7466c6ea5aa2b38",
+                "review": "10e3722e5da38076", "repair": "778671a53ec6f4d5"}
+        got = {k: hashlib.sha256(v.encode()).hexdigest()[:16] for k, v in FR.prompts.items()}
+        self.assertEqual(got, want)
+
+    def test_request_schemas_pinned(self):
+        import hashlib
+        import json
+        from tools.verbs import GenShares, repair_model
+        want = {"GenShares": "fbbf39c213e358ef", "GenVerb": "652c33ed10756254",
+                "VerbReview": "ad337c32fcd1f728", "GenRepair": "17dc070c138a113a"}
+        for lang in (DE, FR):
+            got = {name: hashlib.sha256(json.dumps(cls.model_json_schema(), sort_keys=True)
+                                        .encode()).hexdigest()[:16]
+                   for name, cls in (("GenShares", GenShares), ("GenVerb", lang.model),
+                                     ("VerbReview", VerbReview), ("GenRepair", repair_model(lang)))}
+            self.assertEqual(got, want)
+            self.assertIs(repair_model(lang), GenRepair)
+            self.assertIsNone(lang.index_key)
+            self.assertIsNone(lang.lemmatizer)
+            self.assertFalse(lang.kaikki_only)
+
+
+HE = load_verb_lang(REPO / "hebrew")
+HE_PERSONS = ["אֲנִי", "אַתָּה", "אַתְּ", "הוּא", "הִיא", "אֲנַחְנוּ", "אַתֶּם", "אַתֶּן", "הֵם", "הֵן"]
+HE_IMP = ["אַתָּה", "אַתְּ", "אַתֶּם", "אַתֶּן"]
+
+# kaikki forms of דיבר as the extract spells them (defective pointing, formal -נָה).
+_PAST = "דִּבַּרְתִּי דִּבַּרְתָּ דִּבַּרְתְּ דִּבֵּר דִּבְּרָה דִּבַּרְנוּ דִּבַּרְתֶּם דִּבַּרְתֶּן דִּבְּרוּ".split()
+_FUT = "אֲדַבֵּר תְּדַבֵּר תְּדַבְּרִי יְדַבֵּר תְּדַבֵּר נְדַבֵּר תְּדַבְּרוּ תְּדַבֵּרְנָה יְדַבְּרוּ תְּדַבֵּרְנָה".split()
+_TAGS = [["first-person", "singular", "masculine", "feminine"], ["second-person", "singular", "masculine"],
+         ["second-person", "singular", "feminine"], ["third-person", "singular", "masculine"],
+         ["third-person", "singular", "feminine"], ["first-person", "plural", "masculine", "feminine"],
+         ["second-person", "plural", "masculine"], ["second-person", "plural", "feminine"],
+         ["third-person", "plural", "masculine"], ["third-person", "plural", "feminine"]]
+DIBER_FORMS = (
+    [{"form": "דִּבֵּר", "tags": ["canonical"]}, {"form": "dibér", "tags": ["romanization"]},
+     {"form": "לְדַבֵּר", "tags": ["error-unrecognized-form"]}]
+    + [{"form": f, "tags": ["past"] + t} for f, t in zip(_PAST, _TAGS[:8] + [_TAGS[8] + ["feminine"]])]
+    + [{"form": f, "tags": ["future"] + t} for f, t in zip(_FUT, _TAGS)]
+    + [{"form": f, "tags": ["present"] + t} for f, t in (
+        ("מְדַבֵּר", ["masculine", "singular"]), ("מְדַבֶּרֶת", ["feminine", "singular"]),
+        ("מְדַבְּרִים", ["masculine", "plural"]), ("מְדַבְּרוֹת", ["feminine", "plural"]))]
+    + [{"form": f, "tags": ["imperative"] + t} for f, t in (
+        ("דַּבֵּר", ["masculine", "singular"]), ("דַּבְּרִי", ["feminine", "singular"]),
+        ("דַּבְּרוּ", ["masculine", "plural"]), ("דַּבֵּרְנָה", ["feminine", "plural"]))]
+    + [{"form": "אַל + Second person future tense", "tags": ["imperative", "negative"]},
+       {"form": "דִּבּוּר", "tags": ["noun-from-verb"]}])
+
+# The same verb as the course writes it (plene), modern feminine plural.
+HE_TABLE = {
+    "past": "דִּיבַּרְתִּי דִּיבַּרְתָּ דִּיבַּרְתְּ דִּיבֵּר דִּיבְּרָה דִּיבַּרְנוּ דִּיבַּרְתֶּם דִּיבַּרְתֶּן דִּיבְּרוּ דִּיבְּרוּ",
+    "present": ["מְדַבֵּר / מְדַבֶּרֶת", "מְדַבֵּר", "מְדַבֶּרֶת", "מְדַבֵּר", "מְדַבֶּרֶת",
+                "מְדַבְּרִים / מְדַבְּרוֹת", "מְדַבְּרִים", "מְדַבְּרוֹת", "מְדַבְּרִים", "מְדַבְּרוֹת"],
+    "future": "אֲדַבֵּר תְּדַבֵּר תְּדַבְּרִי יְדַבֵּר תְּדַבֵּר נְדַבֵּר תְּדַבְּרוּ תְּדַבְּרוּ יְדַבְּרוּ יְדַבְּרוּ",
+    "imperative": "דַּבֵּר דַּבְּרִי דַּבְּרוּ דַּבְּרוּ",
+}
+
+
+def he_verb(**over):
+    from tools.verbs import GenExample, GenForm, GenTense
+    tenses = []
+    for tid, forms in HE_TABLE.items():
+        forms = forms.split() if isinstance(forms, str) else forms
+        persons = HE_IMP if tid == "imperative" else HE_PERSONS
+        texts = [f"{p} {f.split(' / ')[-1]} עִם דָּנִי." for p, f in zip(persons, forms)]
+        tenses.append(GenTense(tense=tid, forms=[GenForm(person=p, form=f) for p, f in zip(persons, forms)],
+                               examples=[GenExample(person=p, text=t, en="e") for p, t in zip(persons, texts)]))
+    d = {"base": "דִּיבֵּר", "translation": "to speak", "binyan": "pi'el", "infinitive": "לְדַבֵּר",
+         "tenses": tenses}
+    d.update(over)
+    return HE.model(**d)
+
+
+class HebrewTables(unittest.TestCase):
+    def test_tables(self):
+        self.assertEqual(HE.tense_ids, ["past", "present", "future", "imperative"])
+        self.assertEqual(HE.finite_persons, HE_PERSONS)
+        self.assertEqual(list(HE.persons), HE_PERSONS)
+        self.assertEqual(HE.persons_of("imperative"), HE_IMP)
+        self.assertEqual(set(HE.prompts), {"shares", "gen", "review", "repair"})
+        self.assertTrue(all(HE.prompts[k] != DE.prompts[k] for k in HE.prompts))
+        self.assertTrue(HE.kaikki_only)
+        self.assertTrue(str(HE.index_path).endswith("cache/kaikki/hebrew/verb-index.json"))
+
+    def test_verb_key(self):
+        """Plene course spelling and kaikki's defective pointing share a key."""
+        for plene, defective in (("דִּיבֵּר", "דִּבֵּר"), ("לִכְתּוֹב", "לִכְתֹּב"), ("הָיְיתָה", "הָיְתָה"),
+                                 ("יָכוֹל", "יָכֹל"), ("קוּם", "קֻם"), ("הוֹווֹת", "הוֹוֺת")):
+            self.assertEqual(HE.index_key(plene), HE.index_key(defective), plene)
+        self.assertNotEqual(HE.index_key("רוֹצֶה"), HE.index_key("רוֹצָה"))   # pointing still counts
+        self.assertNotEqual(HE.index_key("רָצָה"), HE.index_key("רִצָּה"))
+
+    def test_kaikki_paradigm(self):
+        p = HE.make_paradigm("דיבר", DIBER_FORMS)
+        self.assertEqual(p["headword"], HE.index_key("דִּבֵּר"))
+        self.assertEqual(p["participles"], {"infinitive": ["לְדַבֵּר"]})
+        self.assertEqual(p["table"]["past"]["הֵם"], ["דִּבְּרוּ"])           # 3pl tagged both genders
+        self.assertEqual(p["table"]["past"]["הֵן"], ["דִּבְּרוּ"])
+        self.assertEqual(p["table"]["present"]["fs"], ["מְדַבֶּרֶת"])
+        self.assertEqual(p["table"]["imperative"]["אַתֶּן"], ["דַּבֵּרְנָה"])
+        self.assertIn(HE.index_key("דִּיבַּרְתִּי"), p["forms"])
+        self.assertNotIn(HE.index_key("דִּבּוּר"), p["forms"])              # verbal noun is not a form
+        dash = HE.make_paradigm("יכול", [{"form": "-", "tags": ["imperative", "masculine", "singular"]}])
+        self.assertEqual(dash["table"], {})
+
+    def test_expected_cells(self):
+        exp = HE.expected(HE.make_paradigm("דיבר", DIBER_FORMS))
+        self.assertEqual(exp["present"]["אֲנִי"], ["מְדַבֵּר / מְדַבֶּרֶת"])
+        self.assertEqual(exp["present"]["הוּא"], ["מְדַבֵּר"])
+        self.assertEqual(exp["present"]["הֵן"], ["מְדַבְּרוֹת"])
+        self.assertEqual(exp["future"]["אַתֶּן"], ["תְּדַבֵּרְנָה", "תְּדַבְּרוּ"])   # formal + modern
+        self.assertEqual(exp["imperative"]["אַתֶּן"], ["דַּבֵּרְנָה", "דַּבְּרוּ"])
+        haya = HE.make_paradigm("היה", [{"form": "הָיָה", "tags": ["canonical"]},
+                                        {"form": "הוֹוֶה", "tags": ["present", "masculine", "singular"]}])
+        self.assertNotIn("present", HE.expected(haya))                   # no present of "to be"
+
+    def test_readings_by_key(self):
+        """Forms match kaikki under the key, verbs come back in course spelling, and an
+        entry 'verb' without a kaikki paradigm (יֵשׁ) is dropped."""
+        from tools.verbs import course_names, drop_unindexed
+        p = HE.make_paradigm("דיבר", DIBER_FORMS)
+        verbs = {p["headword"]: p}
+        words = WordList(1, "he", "t", [WordListItem(order=i, form=f, frequency_rank=i, count=c)
+                                        for i, (f, c) in enumerate(
+                                            (("יֵשׁ", 90), ("מְדַבֵּר", 50), ("דִּיבֵּר", 20), ("לְדַבֵּר", 10)), 1)])
+        entries = {1: Entry(1, "he", 1, "יֵשׁ", "יֵשׁ", "there is", [Meaning("there is", "יֵשׁ", "VERB")]),
+                   3: Entry(1, "he", 3, "דִּיבֵּר", "דִּיבֵּר", "spoke", [Meaning("spoke", "דִּיבֵּר", "VERB")])}
+        rs, _ = readings(words, entries, verbs, HE.lemmatizer(verbs), set(), False, HE.entry_base, HE.index_key)
+        rs = course_names(rs, words, entries, HE.index_key)
+        self.assertEqual(rs["מְדַבֵּר"].verbs, {"דִּיבֵּר"})
+        self.assertFalse(rs["לְדַבֵּר"].ambiguous)
+        dropped = drop_unindexed(rs, verbs, HE.lookup_key)
+        self.assertEqual(dropped, {"יֵשׁ": 90})
+        self.assertNotIn("יֵשׁ", rs)
+        self.assertEqual([(r.base, r.total) for r in rank(rs, {}, 5)], [("דִּיבֵּר", 80)])
+
+    def test_uses_form(self):
+        self.assertTrue(uses_form("אֲנִי מְדַבֶּרֶת עִבְרִית.", "מְדַבֵּר / מְדַבֶּרֶת", "דִּיבֵּר", "", HE))
+        self.assertTrue(uses_form("הוּא דִּיבֵּר אִיתִּי.", "דִּיבֵּר", "דִּיבֵּר", "", HE))
+        self.assertFalse(uses_form("הוּא דִּבֵּר אִיתִּי.", "דִּיבֵּר", "דִּיבֵּר", "", HE))  # spelled as the table
+        self.assertFalse(uses_form("וְדִיבֵּר אִיתִּי.", "דִּיבֵּר", "דִּיבֵּר", "", HE))     # no prefix on the form
+
+    def test_check_verb(self):
+        p = HE.make_paradigm("דיבר", DIBER_FORMS)
+        self.assertEqual(check_verb(he_verb(), "דִּיבֵּר", HE, p), [])
+        bad = he_verb(binyan="piel", infinitive="דַּבֵּר")
+        bad.tenses[1].forms[0].form = "מְדַבֵּר"                           # אֲנִי needs both genders
+        bad.tenses[0].forms[3].form = "דיבר"                                # unpointed
+        errs = check_verb(bad, "דִּיבֵּר", HE, p)
+        for want in ("binyan", "infinitive: 'דַּבֵּר' should start with ל", "present.אֲנִי: write both",
+                     "past.הוּא: 'דיבר' has no niqqud"):
+            self.assertTrue(any(want in e for e in errs), (want, errs))
+        unpointed = he_verb()
+        unpointed.tenses[0].examples[0].text = "אֲנִי דִּיבַּרְתִּי עם דָּנִי."
+        self.assertTrue(any("no niqqud" in e for e in check_verb(unpointed, "דִּיבֵּר", HE, p)))
+
+    def test_crosscheck_defective_vs_plene(self):
+        p = HE.make_paradigm("דיבר", DIBER_FORMS)
+        bad, checked, missing = crosscheck(he_verb(), p, HE)
+        self.assertEqual((bad, missing), ([], 0))
+        self.assertEqual(checked, 10 + 10 + 10 + 4 + 1)                   # + the infinitive
+        g = he_verb(infinitive="לְדַבְּרָה")
+        g.tenses[0].forms[3].form = "דִּיבְּרָה"
+        bad, _, _ = crosscheck(g, p, HE)
+        self.assertEqual(len(bad), 2)
+        self.assertTrue(bad[0].startswith("past.הוּא: 'דִּיבְּרָה' vs kaikki ['דִּבֵּר']"))
+        self.assertTrue(bad[1].startswith("participle.infinitive"))
+
+    def test_to_verb(self):
+        from tools.verbs import Ranked
+        v = to_verb(he_verb(), Ranked("דִּיבֵּר", 80, [], []), "total_count 80", HE)
+        self.assertEqual(v.participles, {"infinitive": "לְדַבֵּר"})
+        self.assertEqual(v.notes, "binyan: pi'el | total_count 80")
+        self.assertEqual(v.tenses[1].forms["אֲנִי"], "מְדַבֵּר / מְדַבֶּרֶת")
+
+    def test_request_schemas_build(self):
+        """The Hebrew models are complete (the API client builds their JSON schema)."""
+        from tools.verbs import repair_model
+        props = HE.model.model_json_schema()["properties"]
+        self.assertEqual(list(props), ["base", "translation", "binyan", "infinitive", "tenses"])
+        self.assertIn("verb", repair_model(HE).model_json_schema()["properties"])
+
+    def test_repair_model_and_text_review(self):
+        """The repair request wraps the Hebrew model; the nakdan hook's comments become
+        reviewer warnings that the repair pass acts on."""
+        import dataclasses
+        from tools.verbs import repair_model, text_issues
+        rm = repair_model(HE)
+        self.assertIsNot(rm, GenRepair)
+        self.assertIs(rm.model_fields["verb"].annotation, HE.model)
+        self.assertIs(repair_model(HE), rm)
+        fake = dataclasses.replace(HE, review_texts=lambda texts: [
+            ["Niqqud: the nakdan points X."] if t.startswith("הוּא") else [] for t in texts])
+        issues = text_issues(he_verb(), fake)
+        self.assertEqual([(i.tense, i.person, i.severity) for i in issues],
+                         [("past", "הוּא", "warning"), ("present", "הוּא", "warning"),
+                          ("future", "הוּא", "warning")])
+        gen = FakeGen([], [VerbReview(issues=[])])
+        self.assertEqual(len(review_verb(gen, he_verb(), fake).issues), 3)
+
+    def test_dismissed_text_comment_not_raised_again(self):
+        """After a repair, the text check sees only rewritten sentences: a nakdan comment
+        the repair dismissed (text unchanged) does not reopen the verb."""
+        import dataclasses
+        fake = dataclasses.replace(HE, review_texts=lambda texts: [
+            ["Niqqud: the nakdan points X."] if t.startswith("הוּא") else [] for t in texts])
+        g = he_verb()
+        first = VerbReview(issues=text_issues_of(g, fake))
+        out = GenRepair.model_construct(verb=g.model_copy(deep=True), actions=[
+            RepairAction(tense=i.tense, person=i.person, action="dismissed", reason="nakdan wrong")
+            for i in first.issues])
+        from types import SimpleNamespace
+        gen = SimpleNamespace(call=lambda system, user, schema, label: (
+            out if label.startswith("repair") else VerbReview(issues=[])))
+        r = repair_verb(gen, g, first, None, rounds=2, retries=0, lang=fake)
+        self.assertEqual((len(r.rounds), r.open), (1, []))
+        changed = g.model_copy(deep=True)
+        changed.tenses[0].examples[3].text = "הוּא דִּיבֵּר עִם רוֹנִית."
+        from tools.verbs import text_issues
+        self.assertEqual([(i.tense, i.person) for i in text_issues(changed, fake, g)], [("past", "הוּא")])
+
+
+def text_issues_of(g, lang):
+    from tools.verbs import text_issues
+    return text_issues(g, lang)
