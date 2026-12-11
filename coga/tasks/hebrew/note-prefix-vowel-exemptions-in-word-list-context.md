@@ -178,3 +178,12 @@ ordinary ticket.
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
+
+## Dev
+branch: hebrew/note-prefix-vowel-exemptions
+
+Edited both bullets in `coga/contexts/hebrew/word-list/SKILL.md`: the
+"Prefix vowels" decision now states b+ (restricted vowels qamats/segol/hiriq on
+ו ה ב כ ל, the letter conditions, hataf copy, rejection) plus the ו-qamats
+exemption; the "Cast pointing" known gap adds the names.txt person/place
+exemption (לָיוֹסִי passes; per-letter check still applies). No code changes.

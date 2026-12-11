@@ -51,7 +51,12 @@ headers. This topic keeps what those files do not say.
 - Existing content is switched by mechanical substitution, not regeneration
   (hebrew/switch-to-the-israeli-cast).
 - Prefix vowels: adopt the next-letter rule "b+"
-  (hebrew/prefix-vowel-next-letter-rule).
+  (hebrew/prefix-vowel-next-letter-rule). A qamats, segol or hiriq on
+  ו ה ב כ ל must also fit the letter after it (qamats before א ה ח ע ר or ז,
+  segol before ה ח ע, hiriq before a shva or yod; copying a hataf always
+  fits); otherwise the prefix is not split off and the checker rejects the
+  token (הָבַּיִת, בִּבַּיִת). Qamats on ו is exempt: pretonic וָ is legitimate
+  (וָשׁוּב, יוֹם וָלַיְלָה). Detail in `hebrew/wordlist.py` (`_fits_next`).
 - The 15 nakdan disagreements left in 1-100 (רוֹצֶה/רוֹצָה, אַתְּ/אֶת, לְךָ,
   נִרְאֶה, שָׁם, מָה הָיָה …) are nakdan errors; the text is kept.
 
@@ -116,7 +121,9 @@ overlap 95–99, top 500 480–484, top 1,000 967–975, top 5,000 ~4,650.
 - Names are screened only to rank 5,000 (`names.txt` header). A name glued to
   an unsplit prefix (שמרי "that Mary") has to be listed as written.
 - Cast pointing is not enforced: names match unpointed (`_name`), and the
-  niqqud review skips names (`_is_name`), so a mispointed יוֹסִי passes; and
+  niqqud review skips names (`_is_name`), so a mispointed יוֹסִי passes; a
+  prefix before a `names.txt` person or place skips the next-letter rule, so
+  a mispointed לָיוֹסִי passes too (the per-letter prefix check still holds); and
   the batch person names are given unpointed, so the model points them itself. A
   fixed spelling could not simply be matched anyway, since a prefix changes
   the pointing (בִּירוּשָׁלַיִם, מִטְּבֶרְיָה).
