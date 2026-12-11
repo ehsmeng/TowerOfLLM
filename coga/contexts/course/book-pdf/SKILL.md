@@ -90,7 +90,14 @@ written to and committed at that repo's root (`--push` to publish); pilots
   +` split phrases, so a Hebrew list in English reads left to right. A Hebrew
   sentence quoted with an internal comma (`מִי שֶׁרוֹצֶה, יָכוֹל`) therefore
   shows its two halves left to right; fixing that would need markup in the
-  data.
+  data. The box cannot wrap: accepted (owner, 2026-12-11), since book 1's
+  longest quoted phrase is 6 words, about a third of a line. Boxing each word
+  instead would reverse the word order; a phrase long enough to overflow
+  needs a breakable isolation instead.
+- Geresh and gershayim are written `'` / `"` in the data (`ג'ינס`, `צה"ל`);
+  `smart_quotes` turns a quote between Hebrew-script characters into ׳ / ״,
+  which keeps the word one phrase. A `translit` apostrophe (ayin, aleph) is
+  always ’, never an opening quote.
 - Fonts: Noto Serif Hebrew and Noto Sans Hebrew (OFL, vendored), listed after
   EB Garamond / Source Sans 3, so they supply only Hebrew letters and niqqud;
   punctuation in Hebrew lines stays EB Garamond. SBL Hebrew was rejected (not
