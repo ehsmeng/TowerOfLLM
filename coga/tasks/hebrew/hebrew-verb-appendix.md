@@ -398,3 +398,13 @@ Recorded: 2026-12-11T08:24:18+00:00
       in "<unicode string>", line 8, column 376:
          ... four Hebrew prompts. Peer review: verb pages without a canonical ... 
                                              ^
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/hebrew-verb-appendix`
+Recorded: 2026-12-11T08:24:35+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
