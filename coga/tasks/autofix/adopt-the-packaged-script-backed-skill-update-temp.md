@@ -127,6 +127,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/37
 branch: adopt-packaged-skill-update
 
 Plan (agreed with owner): copy packaged `recurring/skill-update/ticket.md`,
@@ -158,7 +159,7 @@ author: claude
 author_evidence: Implement and self-qa sessions ran Claude Code (claude-opus-5-5), attended launch; see Handoff (implement).
 head: 37e1dfb8204938550fa5fc2969ec661619dd303c
 base: 448bbe96dce0faacb827cf7057fefbd472630f79
-depth: light
+depth: skim
 rationale: Files copied byte-identical from the installed coga 0.4.1 package; no hub code changed.
 implementation: Replace the local skill-update template (removed autonomy key, no ticket.py) with packaged copies so unattended runs need no agent or TTY.
 deviations: None.
