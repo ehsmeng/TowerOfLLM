@@ -408,3 +408,13 @@ Recorded: 2026-12-11T08:24:35+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: review kind must be independent, self, or none.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/hebrew-verb-appendix`
+Recorded: 2026-12-11T08:24:43+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
