@@ -290,6 +290,10 @@ Done on branch `verbs-repair-patches` (commit 6b0443d, pushed; no PR yet).
   3. A verb with a repeated tense id: only its last copy gets patched (check_verb rejects such verbs anyway).
   4. The `test_prompts_pinned` docstring still says "byte-identical to 2026-11-28"; the pin comment
      explains the repair change, but the docstring doesn't.
+- The owner asked for nits 2 and 4 after the review. Both were applied in cb922f0: apply_patches now
+  reports a second patch for the same cell or field as a problem (the first one is applied, and a retry
+  follows), with a new test; the docstring now mentions the repair change. I rebased onto main 1a31253
+  and pushed; 302 tests OK. Nits 1 and 3 were left as they are.
 - No terminal or UI surface is touched, so tests plus the earlier rebuild and trial checks cover it.
 
 ## PR
@@ -298,8 +302,8 @@ Done on branch `verbs-repair-patches` (commit 6b0443d, pushed; no PR yet).
 title: Return only changed cells from the verbs repair call
 author: claude
 author_evidence: Implement session ran Claude Code on claude-opus-5-5 (attended by the owner).
-head: 85ade0ed8343bbde74f35b56364abb0c578469e3
-base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
+head: cb922f0a67d4d4891a22d562b54d39fafa79d40c
+base: 1a3125309c77def2c8a6f0e1bdd93ffdc4ded263
 depth: careful
 rationale: Changes the repair request schema and prompts for all three languages and the
   apply/retry logic; German/French outputs are verified unchanged, behaviour change is limited
@@ -311,8 +315,8 @@ deviations: None from the ticket. Repair can no longer add or drop a cell or ten
 limitations: German verbs.json rebuild checked against a cache seeded from the committed file
   (no real German gen cache on this machine). Trial is 2 verbs; model output varies per run.
 files:
-  tools/verbs.py: Patch models, per-model repair schema, apply_patches, retry prompt, round log, docstring.
-  tools/test_verbs.py: Rewrite repair tests for patches; apply/unknown-cell/broken-check/old-cache tests; update pins with notes.
+  tools/verbs.py: Patch models, per-model repair schema, apply_patches (rejects duplicate patches), retry prompt, round log, docstring.
+  tools/test_verbs.py: Rewrite repair tests for patches; apply/unknown-cell/duplicate/broken-check/old-cache tests; update pins with notes.
   german/wordlist.py: Repair prompt asks for patches instead of the whole verb.
   french/wordlist.py: Repair prompt asks for patches instead of the whole verb.
   hebrew/wordlist.py: Repair prompt asks for patches instead of the whole verb.
@@ -323,21 +327,24 @@ review:
   head: 85ade0ed8343bbde74f35b56364abb0c578469e3
   base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
   detail: Same agent family as the implementer, so not independent. Returned 4 nits, no must-fix.
+    This receipt covers 85ade0e, an older revision. After the review, the owner asked for nits 2 and 4,
+    and they were applied in cb922f0 (duplicate-patch problems in apply_patches, plus a docstring).
+    That commit was not re-reviewed by the tool.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 85ade0ed8343bbde74f35b56364abb0c578469e3
-    base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
-    detail: Ran 301 tests, OK (re-run by peer review on the rebased head).
+    head: cb922f0a67d4d4891a22d562b54d39fafa79d40c
+    base: 1a3125309c77def2c8a6f0e1bdd93ffdc4ded263
+    detail: Ran 302 tests, OK, on the final head after the nit fixes and the rebase.
   - command: tools.verbs.run(...) for german and french on main and branch scratch trees, dummy key
     status: passed
-    head: 85ade0ed8343bbde74f35b56364abb0c578469e3
-    base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
-    detail: verbs.json byte-identical main vs branch for both languages; no API calls. Run at 6b0443d; the rebase onto 64b5c6e added only coga log commits, with no code change.
+    head: 6b0443d37674253ef048ce904efe0ef1ea54b959
+    base: a89f6fd5fb3b03dda2956b8551e8cbd2e0e72832
+    detail: verbs.json byte-identical main vs branch for both languages; no API calls. Run at 6b0443d. Later code changes are limited to the duplicate check in apply_patches, which runs only during repair and never during a cached rebuild.
   - command: PYTHONPATH=. .venv-tools/bin/python cache/dev/repair-patches-trial/trial.py
     status: passed
-    head: 85ade0ed8343bbde74f35b56364abb0c578469e3
-    base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
-    detail: Run at 6b0443d (the rebase moved no code). Paid 2-verb Hebrew trial; repair output 6,593 vs 32,549 tokens for the same 8-call shape; 0 mismatches, 0 open.
+    head: 6b0443d37674253ef048ce904efe0ef1ea54b959
+    base: a89f6fd5fb3b03dda2956b8551e8cbd2e0e72832
+    detail: Run at 6b0443d, before the duplicate-patch check, which did not exist yet. Paid 2-verb Hebrew trial; repair output 6,593 vs 32,549 tokens for the same 8-call shape; 0 mismatches, 0 open.
 ```
 
