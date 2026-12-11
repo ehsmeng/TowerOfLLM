@@ -2,11 +2,10 @@
 schedule: "0 8 * * *"
 schedule_comment: "Every day at 8am - close merged final-step tickets before the 9am digest"
 title: "Autoclose merged tickets"
-# A script step runs the sweep directly with no agent: the workflow's one
-# step references the `coga/autoclose/sweep` skill, whose `script:` calls
-# `coga.autoclose.sweep_merged`. No `claude -p` / `codex exec`
-# buffering, so it is safe under the temporary mode=auto recurring freeze.
-autonomy: auto
+# Agent-run on purpose: this repo runs `coga recurring` by hand from a
+# terminal, and the agent step runs `coga run autoclose`. There is no
+# `ticket.py`, so an unattended (no-TTY) sweep cannot run this template;
+# adopt the packaged template's `ticket.py` if that changes.
 workflow: autoclose-merged/sweep
 ---
 
@@ -17,8 +16,8 @@ workflow is at its final step.
 
 Tickets can get stuck `in_progress` after the owner merges the PR on GitHub but
 forgets to run `coga mark done`. Once a day this recurring task fires before
-the daily digest. Its script step runs the existing merged-ticket sweep,
-which:
+the daily digest. Its agent step runs the existing merged-ticket sweep
+(`coga run autoclose`), which:
 
 1. scans active and in-progress tickets,
 2. reads the `pr:` line under each ticket blackboard's `## Dev` section,
@@ -38,5 +37,5 @@ no merged final-step tickets exits successfully and changes nothing.
 <!-- coga:blackboard -->
 
 This blackboard persists across every run of this recurring task. The
-`coga/autoclose/sweep` script keeps no durable state here - every run's output
+`coga run autoclose` sweep keeps no durable state here - every run's output
 is the tickets it marks done and the resulting digest spool records.
