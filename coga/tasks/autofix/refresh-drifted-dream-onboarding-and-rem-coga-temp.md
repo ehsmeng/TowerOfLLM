@@ -183,6 +183,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/38
 branch: refresh-coga-templates
 
 Plan (owner-approved 2026-12-11): adopt packaged coga 0.4.1 `recurring/dream/ticket.md`
@@ -267,13 +268,12 @@ limitations: coga build and Dream were not run end to end; Dream preflight prere
 files:
   coga/workflows/build/onboarding.md: Adopt coga 0.4.1 packaged build/onboarding workflow byte-identical (contexts dir from [layout] contexts, --workflow on starter drafts, coga run publish-state then coga bump).
 review:
-  reviewer: Claude Opus 5.5 via /code-review (default effort, forked skill agent) plus /simplify (4 reviewer subagents)
-  kind: tool
-  independence: self-review
-  status: returned
-  reviewed_head: 78eab9e15ea19364ca4cc438740448b0b0154d71
-  reviewed_base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
-  detail: Reviewed main...branch before rebase (all three files). One finding (Dream Phase 5 bare-file tickets), dispositioned as upstream; no edits. Rebase onto 7b7c7d4 only dropped hunks already on main; onboarding.md content unchanged, so coverage carries over.
+  reviewer: claude
+  kind: self
+  status: passed
+  head: 78eab9e15ea19364ca4cc438740448b0b0154d71
+  base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
+  detail: Claude Opus 5.5 /code-review (default effort, forked skill agent) plus /simplify (4 reviewer subagents) returned; no must-fix findings. Reviewed main...branch before rebase (all three files). One finding (Dream Phase 5 bare-file tickets), dispositioned as upstream; no edits. Rebase onto 7b7c7d4 only dropped hunks already on main; onboarding.md content unchanged, so coverage carries over.
 checks:
   - command: cmp <packaged>/recurring/dream/ticket.md coga/recurring/dream/ticket.md && cmp <packaged>/workflows/build/onboarding.md coga/workflows/build/onboarding.md && test ! -e coga/recurring/_rem
     status: passed
