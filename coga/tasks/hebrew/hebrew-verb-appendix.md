@@ -348,11 +348,11 @@ files:
   tools/test_verbs.py: Hebrew tests (incl. index ids are keys) and pins of German/French prompts and request schemas.
 review:
   reviewer: claude (Claude Opus 5.5, /code-review skill, default effort)
-  kind: self-review (same agent family as the implementer; not independent)
+  kind: self
   status: returned
   head: 156cce1 (rebased b7fb7d0 on cff5a71)
   base: cff5a7161c5e4f13174b0a2bf2c9a9f5742590fd
-  detail: 3 findings — 1 deferred (book.typ infinitive label, PDF ticket), 1 fixed in 6db725f (unkeyed fallback index id), 1 dismissed (present forms are not tagged participle). The fix commit 6db725f was self-reviewed in-session, not by the tool.
+  detail: Same agent family as the implementer, not independent. 3 findings — 1 deferred (book.typ infinitive label, PDF ticket), 1 fixed in 6db725f (unkeyed fallback index id), 1 dismissed (present forms are not tagged participle). The fix commit 6db725f was self-reviewed in-session, not by the tool.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
