@@ -309,6 +309,8 @@ class Hebrew(unittest.TestCase):
     def test_prefix_vav_qamats_before_any_letter(self):
         self.assertEqual(self.toks("וָזֶה"), ["וְ", "זֶה"])         # וָ before a stressed syllable
         self.assertEqual(self.toks("וָלִי"), ["וְ", "לִי"])
+        self.assertEqual(self.toks("וֶבַּיִת"), ["וֶבַּיִת"])       # but וֶ keeps the segol rule
+        self.assertEqual(self.toks("וֶחָבֵר"), ["וְ", "חָבֵר"])
 
     def test_next_letter_rule_skipped_before_a_name(self):
         self.assertEqual(self.toks("לָיוֹסִי"), ["לְ", "יוסי"])     # names have no fixed pointing

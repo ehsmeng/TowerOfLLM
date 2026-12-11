@@ -396,7 +396,7 @@ def _fits_next(letter: str, vowel: str, nxt: str) -> bool:
         return True
     if vowel == HIRIQ:
         return SHVA in nxt[1:] or nxt[0] == "י"
-    if letter == "ו":                     # וָ before a stressed syllable (יוֹם וָלַיְלָה)
+    if letter == "ו" and vowel == QAMATS_:   # וָ before a stressed syllable (יוֹם וָלַיְלָה)
         return True
     return vowel not in BEFORE or nxt[0] in BEFORE[vowel]
 
