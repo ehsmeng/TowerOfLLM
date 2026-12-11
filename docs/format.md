@@ -42,7 +42,7 @@ tools/                         shared Python (language-neutral)
   en_spelling.txt              British -> American spelling map for audio.py English-line checks
   audio-requirements.txt       pinned venv requirements for audio.py
   test_*.py                    unit tests (python -m unittest discover tools, in a venv from requirements.txt, not the audio .venv)
-fonts/                         vendored OFL fonts for the PDF (EB Garamond, Source Sans 3)
+fonts/                         vendored OFL fonts for the PDF (EB Garamond, Source Sans 3; Noto Serif/Sans Hebrew)
 cache/                         raw corpus downloads, PDF book models, logs (gitignored)
 docs/format.md                 this file
 docs/example/german/           illustrative data set: inputs and outputs in one directory (test fixture)

@@ -2,9 +2,16 @@
 // model that tools/pdf.py writes (sys.inputs.data). Explanations and glosses
 // are English; target-language text is tagged with its language code so it
 // hyphenates correctly.
+//
+// Right-to-left languages (language.dir == "rtl") keep this English,
+// left-to-right book frame. Only target-language text runs right to left: its
+// column swaps to the right of the English one (flush with the margin), and a
+// target word quoted inside an English line is isolated in a box so the
+// Unicode bidi algorithm can't reorder the words around it.
 
 #let D = json(sys.inputs.at("data"))
 #let L = D.language.code
+#let RTL = D.language.at("dir", default: "ltr") == "rtl"
 #let B = D.book
 
 // ---------------------------------------------------------------- palette
@@ -17,8 +24,13 @@
 #let review-c = rgb("#9a6a1f")    // reviewer notes: ochre "pencil"
 #let ahead-c = rgb("#7a7266")     // notes on words borrowed from later pages
 
-#let serif = ("EB Garamond",)
-#let sans = ("Source Sans 3",)
+// Noto Serif/Sans Hebrew only supply what EB Garamond and Source Sans 3 lack
+// (Hebrew letters and niqqud), so Latin-script books are set as before.
+#let serif = ("EB Garamond", "Noto Serif Hebrew")
+#let sans = ("Source Sans 3", "Noto Sans Hebrew")
+#let script-fonts = (   // credited in the colophon when the language's own name uses the script
+  (script: regex("[\u{0590}-\u{05FF}]"), fonts: "Noto Serif Hebrew and Noto Sans Hebrew"),
+).filter(f => D.language.native_name.contains(f.script)).map(f => f.fonts)
 
 #let pos-names = (
   ADJ: "adjective", ADP: "preposition", ADV: "adverb", AUX: "auxiliary verb",
@@ -44,8 +56,30 @@
           hyphenate: true, costs: (hyphenation: 80%))
 #set par(justify: true, leading: 0.6em, spacing: 0.9em)
 #show heading: it => none   // headings exist only for PDF bookmarks
+// RTL: a right-to-left phrase quoted in English text (glosses, morphology,
+// explanations: plain strings in the data) is isolated in a box, or a digit or
+// "+" next to it would join its run (`שֶׁל + 1st person` -> `1 + שֶׁלst`).
+// Words joined by spaces or "..." stay one phrase; ", / = +" split phrases, so a
+// list reads left to right. Text set right to left (target()) is left alone.
+#show: doc => if RTL {
+  let rtl-letter = "[\\p{Hebrew}\\p{Arabic}]"
+  show regex(rtl-letter + "+(?:(?:\\s+|\\.\\.\\.\\s*|…\\s*)" + rtl-letter + "+)*"): it => context {
+    if text.dir == rtl { it } else { box(it) }
+  }
+  doc
+} else { doc }
 
-#let target(body) = text(lang: L, body)
+#let target(body) = if RTL { text(lang: L, dir: rtl, body) } else { text(lang: L, body) }
+// A target word inside an English line.
+#let quoted(body) = if RTL { box(target(body)) } else { target(body) }
+// Rows of target text over (or beside) English. LTR: one paragraph, as before.
+// RTL: separate paragraphs, so each runs in its own direction, right-aligned.
+#let over(a, b, gap: 0.45em) = if RTL {
+  set align(right)
+  set par(spacing: gap)
+  block({ set text(dir: rtl); a })
+  block(text(dir: ltr, b))
+} else { a; linebreak(); b }
 #let label-caps(body, fill: accent, size: 6.8pt) = text(
   font: sans, size: size, weight: "semibold", tracking: 0.13em, fill: fill,
   number-type: "lining", upper(body))
@@ -80,23 +114,26 @@
 // Under an ahead sentence: the forms it borrows from later pages.
 #let ahead-note(words) = review-note(fill: ahead-c, {
   [Uses #if words.len() == 1 [a word] else [words] from later in the course: ]
-  words.map(w => [#text(font: serif, size: 8.6pt, style: "italic", target(w.form)) (#w.order)]).join(", ")
+  words.map(w => [#quoted(text(font: serif, size: 8.6pt, style: "italic", w.form)) (#w.order)]).join(", ")
   [.]
 })
 
 #let gmark(nums) = if nums.len() > 0 {
   h(0.2em)
-  super(typographic: false, size: 6.4pt, baseline: -0.45em,
+  let mark = super(typographic: false, size: 6.4pt, baseline: -0.45em,
         text(font: sans, fill: accent, weight: "semibold", number-type: "lining",
              nums.map(n => "§" + str(n)).join(" ")))
+  if RTL { box(text(dir: ltr, mark)) } else { mark }
 }
 
-// Target language | English rows, with reviewer remarks spanning both columns.
+// Target language | English rows (English | target for RTL), with reviewer
+// remarks spanning both columns.
 #let pairs(items, size: 10.5pt, row-gap: 0.5em) = {
   let cells = ()
   for s in items {
-    cells.push(text(size: size, target(s.text)) + gmark(s.at("grammar", default: ())))
-    cells.push(text(size: size - 0.5pt, style: "italic", fill: muted, s.en))
+    let t = text(size: size, target(s.text)) + gmark(s.at("grammar", default: ()))
+    let en = text(size: size - 0.5pt, style: "italic", fill: muted, s.en)
+    if RTL { cells.push(en); cells.push({ set text(dir: rtl); t }) } else { cells.push(t); cells.push(en) }
     let ahead = s.at("ahead", default: ())
     if ahead.len() > 0 {
       cells.push(grid.cell(colspan: 2, inset: (left: 3mm, bottom: 0.15em), ahead-note(ahead)))
@@ -141,7 +178,7 @@
     set par(justify: false)
     if n > 1 { text(fill: accent, weight: "semibold", number-type: "lining", str(i)); h(0.6em) }
     text(weight: "medium", size: 11pt, mn.gloss)
-    if mn.base != e.base and mn.base != e.form { text(fill: muted)[ · _of_ #target(mn.base)] }
+    if mn.base != e.base and mn.base != e.form { text(fill: muted)[ · _of_ #quoted(mn.base)] }
     linebreak()
     text(font: sans, size: 7.6pt, fill: muted, bits.join(" · "))
   })
@@ -155,9 +192,12 @@
   context {
     let num = text(size: 34pt, fill: accent, number-type: "lining", str(e.order))
     let indent = measure(num).width + 4mm
-    set par(justify: false, leading: 0.5em, hanging-indent: indent)
+    // niqqud hangs below the line: an RTL headword needs more room above the next line
+    set par(justify: false, leading: if RTL { 0.9em } else { 0.5em }, hanging-indent: indent)
     num; h(4mm); text(size: 30pt, weight: "semibold", target(e.form))
     linebreak()
+    let translit = e.at("translit", default: none)
+    if translit != none { text(size: 12.5pt, fill: muted, translit); text(size: 12.5pt, fill: faint)[ · ] }
     text(size: 12.5pt, style: "italic", fill: muted, e.translation)
   }
   v(0.6em)
@@ -165,7 +205,7 @@
   v(-0.55em)
   {
     set text(font: sans, size: 7pt, fill: faint, number-type: "lining")
-    if e.base != e.form [form of #target(e.base) #h(0.8em)]
+    if e.base != e.form [form of #quoted(e.base) #h(0.8em)]
     h(1fr)
     [frequency rank #e.frequency_rank · #e.count occurrences]
   }
@@ -231,7 +271,9 @@
     as they wrote them. Thank you to #D.contributors.join(", ", last: " and ").
   ]
 
-  Set in EB Garamond and Source Sans 3 (SIL Open Font License). Typeset with Typst.
+  #if script-fonts.len() == 0 [Set in EB Garamond and Source Sans 3 (SIL Open Font License).] else [Set in
+  EB Garamond and Source Sans 3, with #script-fonts.join(" and ") for the #D.language.name
+  (all SIL Open Font License).] Typeset with Typst.
 
   Built #D.built · #D.stats.entries words · #D.stats.sentences sentences ·
   #D.stats.concepts grammar notes
@@ -298,25 +340,31 @@
 }
 
 // One tense: person (with English) | form | minimal sentence over its translation.
+// RTL mirrors the columns: sentence | form | person.
 #let tense-table(t) = block(breakable: false, width: 100%, above: 1.5em, below: 0.4em, {
   block(below: 0.7em, sticky: true, label-caps(t.label, size: 6.8pt))
   set par(justify: false, leading: 0.45em)
   let cells = ()
   for r in t.forms {
-    cells.push({
-      text(size: 9.6pt, target(r.person))
+    let row = ()
+    row.push({
+      let p = text(size: 9.6pt, target(r.person))
       if r.person_en != none {
-        linebreak(); text(font: sans, size: 6.9pt, fill: muted, hyphenate: false, r.person_en)
-      }
+        over(p, text(font: sans, size: 6.9pt, fill: muted, hyphenate: false, r.person_en))
+      } else { p }
     })
-    cells.push(text(size: 10.5pt, weight: "semibold", hyphenate: false, target(r.form)))
-    cells.push(if r.example != none {
-      text(size: 9.8pt, target(r.example.text))
-      linebreak()
-      text(size: 8.6pt, style: "italic", fill: muted, r.example.en)
+    row.push({
+      set align(right) if RTL
+      set text(dir: rtl) if RTL
+      text(size: 10.5pt, weight: "semibold", hyphenate: false, target(r.form))
     })
+    row.push(if r.example != none {
+      over(text(size: 9.8pt, target(r.example.text)),
+           text(size: 8.6pt, style: "italic", fill: muted, r.example.en))
+    })
+    cells += if RTL { row.rev() } else { row }
   }
-  grid(columns: (27.5mm, 31mm, 1fr), column-gutter: 3mm,
+  grid(columns: if RTL { (1fr, 31mm, 27.5mm) } else { (27.5mm, 31mm, 1fr) }, column-gutter: 3mm,
        stroke: (x, y) => if y > 0 { (top: 0.3pt + rule-c) },
        inset: (x: 0pt, y: 0.42em), ..cells)
 })
@@ -340,7 +388,11 @@
   })
   if vb.participles.len() > 0 {
     set text(font: sans, size: 7.8pt, fill: muted)
-    vb.participles.pairs().map(((k, f)) => [#k participle #text(font: serif, size: 10pt, fill: ink, target(f))]).join(h(1.5em))
+    // participles (German "past", French "present") and, as Hebrew has none, the infinitive
+    vb.participles.pairs().map(((k, f)) => {
+      if k == "infinitive" [infinitive] else [#k participle]
+      [ #text(font: serif, size: 10pt, fill: ink, quoted(f))]
+    }).join(h(1.5em))
   }
   line(length: 100%, stroke: 0.5pt + rule-c)
   for t in vb.tenses { tense-table(t) }
@@ -373,7 +425,7 @@
   columns(3, gutter: 6mm, {
     let initial = none
     for x in D.index {
-      let first = upper(x.form.clusters().first())
+      let first = upper(x.form.codepoints().first())   // a letter without its niqqud
       let first = initial-fold.at(first, default: first)
       if first != initial {
         initial = first
