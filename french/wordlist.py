@@ -743,9 +743,12 @@ tense and person) and a reviewer's issues. Act on every issue:
 - If it is not a real error (a correct but literary form, the table layout,
   the 1990 spelling, a request to add a note, a matter of taste), dismiss it
   and leave the text unchanged.
-Return the complete verb (every tense, form and example, unchanged where no
-issue applies) and one action per issue: "fixed" or "dismissed" with a short
-reason."""
+Return only what changes, as patches to the table: one patch per changed cell
+(its tense and person as in the table, with only the new form, example text
+and/or English translation; leave out what stays the same), a field patch for
+a changed top-level field, and one action per issue: "fixed" or "dismissed"
+with a short reason. A dismissed issue needs no patch. Cells and tenses cannot
+be added or removed."""
 
 VERBS = {
     "kaikki_url": "https://kaikki.org/dictionary/French/kaikki.org-dictionary-French.jsonl",
