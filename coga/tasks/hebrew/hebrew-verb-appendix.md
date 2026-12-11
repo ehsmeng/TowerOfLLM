@@ -1,6 +1,6 @@
 ---
 title: Hebrew verb appendix
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - hebrew/content-generation
@@ -25,7 +25,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 agent: claude
 ---
 
