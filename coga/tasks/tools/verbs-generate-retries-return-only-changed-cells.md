@@ -188,6 +188,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/39
 branch: verbs-gen-retry-patches
 
 ## Decisions (owner, 2026-12-11, implement)
@@ -279,7 +280,7 @@ files:
   tools/verbs.py: patchable, fix_prompt, _retry_tail, NO_SUCH_FORM and the patch path in generate_verb (with the passing-patch fallback); module docstring.
   tools/test_verbs.py: GenerateRetry tests for the patch path, fallback, failed patches, the passing-patch fallback, the no-dismiss wording and patchable.
 review:
-  reviewer: claude-opus-5-5(self)
+  reviewer: claude-opus-5-5
   kind: self
   status: passed
   head: 740e63e
