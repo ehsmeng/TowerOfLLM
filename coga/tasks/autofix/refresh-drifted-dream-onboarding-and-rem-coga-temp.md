@@ -1,6 +1,6 @@
 ---
 title: Refresh drifted dream, onboarding and _rem coga templates
-status: in_progress
+status: done
 owner: ehsmeng
 workflow:
   name: code/with-self-review
@@ -23,7 +23,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 agent: claude
 ---
 
