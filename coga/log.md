@@ -512,3 +512,4 @@
 2026-12-11 13:17 v1 [bootstrap/orient] [human:ehsmeng] launched (operator=claude, agent=claude)
 2026-12-11 13:18 v1 [recurring/autoclose-merged] [system] created (status=active)
 2026-12-11 13:18 v1 [recurring/autoclose-merged] [system] created recurring/autoclose-merged for 2026-12-11
+2026-12-11 13:18 v1 [autofix/fix-autoclose-merged-script-step-exiting-2-before] [system] created (status=active)
