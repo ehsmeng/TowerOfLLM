@@ -334,14 +334,14 @@ Notes for the next steps / sibling hebrew/generate-the-hebrew-verb-appendix:
 ```yaml
 title: Add Hebrew verb appendix hooks to tools.verbs
 author: claude
-author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch; peer-review fix commit 6db725f by Claude Opus 5.5 in the peer-review session.
+author_evidence: "Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch; peer-review fix commit 6db725f by Claude Opus 5.5 in the peer-review session."
 head: 6db725fa1fa616e53c73b0f926919c8b9d68d68e
 base: cff5a7161c5e4f13174b0a2bf2c9a9f5742590fd
 depth: deep
-rationale: Large change to the shared verb pipeline (new hooks threaded through readings, index build, crosscheck, review and repair). German/French are unchanged by hash pins and byte-identical re-runs, but the Hebrew linguistic choices (verb_key, keep rule, no present for הָיָה) deserve a human reader. The tool review was by the same model family that implemented it (not independent), and it covered 156cce1, not the fix commit.
-implementation: Optional VerbLang hooks in tools/verbs.py (lemmatizer, index_key/index_form, paradigm headword, gen_model/participles/verb_note with repair_model, kaikki_only, bind_words, review_texts/check_ready); Hebrew VERBS in hebrew/wordlist.py with kaikki paradigm parsing, defective/plene comparison key, owner-decided table layout and four Hebrew prompts. Peer review: verb pages without a canonical form are indexed by their key.
-deviations: Agent decisions beyond the ticket, recorded on the blackboard for the owner — no present tense for הָיָה; verb_keep rule for kaikki form pages; nakdan comments only on new or changed sentences.
-limitations: German tables could not be re-run from cache (no gen/review/repair cache exists); German was verified main-vs-branch on a seeded cache instead (implement step, b7fb7d0 tree). Trial covered two verbs (הָיָה, דִּיבֵּר) only; the full top-20 run is the sibling ticket. tools/book.typ labels the Hebrew infinitive "infinitive participle"; deferred to the Hebrew PDF ticket.
+rationale: "Large change to the shared verb pipeline (new hooks threaded through readings, index build, crosscheck, review and repair). German/French are unchanged by hash pins and byte-identical re-runs, but the Hebrew linguistic choices (verb_key, keep rule, no present for הָיָה) deserve a human reader. The tool review was by the same model family that implemented it (not independent), and it covered 156cce1, not the fix commit."
+implementation: "Optional VerbLang hooks in tools/verbs.py (lemmatizer, index_key/index_form, paradigm headword, gen_model/participles/verb_note with repair_model, kaikki_only, bind_words, review_texts/check_ready); Hebrew VERBS in hebrew/wordlist.py with kaikki paradigm parsing, defective/plene comparison key, owner-decided table layout and four Hebrew prompts. Peer review: verb pages without a canonical form are indexed by their key."
+deviations: "Agent decisions beyond the ticket, recorded on the blackboard for the owner — no present tense for הָיָה; verb_keep rule for kaikki form pages; nakdan comments only on new or changed sentences."
+limitations: "German tables could not be re-run from cache (no gen/review/repair cache exists); German was verified main-vs-branch on a seeded cache instead (implement step, b7fb7d0 tree). Trial covered two verbs (הָיָה, דִּיבֵּר) only; the full top-20 run is the sibling ticket. tools/book.typ labels the Hebrew infinitive \"infinitive participle\"; deferred to the Hebrew PDF ticket."
 files:
   tools/verbs.py: Optional language hooks with default-preserving behaviour; Hebrew needs them. Key-named fallback for verb pages without a canonical form.
   hebrew/wordlist.py: Hebrew VERBS hook dict, kaikki parsing, comparison key, checks, prompts.
