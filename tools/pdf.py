@@ -103,15 +103,20 @@ def review_flags(notes: str | None) -> list[str]:
 
 
 SMART_KEYS = {"text", "en", "review", "explanation", "title", "subtitle", "gloss",
-              "translation", "morph", "label", "form", "base", "translit"}
+              "translation", "morph", "label", "form", "base"}
 # Strings that hold (or quote) target-language text: the language's own
 # `typeset_text` hook runs on these. Translations (`en`, `gloss`, ...) are not.
 TARGET_KEYS = {"text", "explanation", "title"}
 OPEN_CTX = r"(^|[\s(\[{\u2014\u2013/-])"
+# Hebrew writes geresh and gershayim as ASCII ' and " (ג'ינס, צה"ל); between two
+# Hebrew-script characters they become \u05f3 and \u05f4, not English quotes.
+HEBREW_MARK_RE = re.compile(r"(?<=[\u0590-\u05ff])(['\"])(?=[\u0590-\u05ff])")
 
 
 def smart_quotes(s: str) -> str:
-    """Straight quotes -> typographic: 'x' -> \u2018x\u2019, isn't -> isn\u2019t, "x" -> \u201cx\u201d."""
+    """Straight quotes -> typographic: 'x' -> \u2018x\u2019, isn't -> isn\u2019t, "x" -> \u201cx\u201d.
+    Between Hebrew letters they are geresh and gershayim instead."""
+    s = HEBREW_MARK_RE.sub(lambda m: "\u05f3" if m.group(1) == "'" else "\u05f4", s)
     s = re.sub(OPEN_CTX + "'", "\\1\u2018", s).replace("'", "\u2019")
     s = re.sub(OPEN_CTX + '"', "\\1\u201c", s).replace('"', "\u201d")
     return s
@@ -126,6 +131,8 @@ def typeset_strings(obj, key: str | None = None, hook=None):
         return {k: typeset_strings(v, k, hook) for k, v in obj.items()}
     if isinstance(obj, list):
         return [typeset_strings(v, key, hook) for v in obj]
+    if isinstance(obj, str) and key == "translit":    # ayin/aleph mark, never an opening quote
+        return obj.replace("'", "\u2019")
     if isinstance(obj, str) and key in SMART_KEYS:
         if hook and key in TARGET_KEYS:
             obj = hook(obj)

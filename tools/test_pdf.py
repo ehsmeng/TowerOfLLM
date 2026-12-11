@@ -28,6 +28,12 @@ class Helpers(unittest.TestCase):
         self.assertEqual(smart_quotes("'sein' isn't (\"du\")"), "‘sein’ isn’t (“du”)")
         self.assertEqual(smart_quotes("Wie geht's?"), "Wie geht’s?")
 
+    def test_hebrew_geresh_and_gershayim(self):
+        self.assertEqual(smart_quotes("גִ'ינְס"), "גִ\u05f3ינְס")
+        self.assertEqual(smart_quotes('צה"ל'), "צה\u05f4ל")
+        # Quotes around a Hebrew word in English stay quotes.
+        self.assertEqual(smart_quotes('"שָׁלוֹם" and \'זֶה\''), "“שָׁלוֹם” and ‘זֶה’")
+
     def test_sort_key_folds_umlauts_and_punctuation(self):
         forms = ["über", "Sie", "uns", "sie", "'It's me'", "alle", "ärger"]
         self.assertEqual(sorted(forms, key=sort_key),
@@ -245,6 +251,10 @@ class Direction(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             m = build_model(self.variant(d, None, translit="la'asót"), self.book, to=2)
         self.assertEqual(m["entries"][0]["translit"], "la’asót")
+        for raw, want in (("ha-'ír", "ha-’ír"), ("'od", "’od")):
+            with tempfile.TemporaryDirectory() as d:
+                m = build_model(self.variant(d, None, translit=raw), self.book, to=2)
+            self.assertEqual(m["entries"][0]["translit"], want)
 
     def test_bad_direction_fails_loud(self):
         with tempfile.TemporaryDirectory() as d:
