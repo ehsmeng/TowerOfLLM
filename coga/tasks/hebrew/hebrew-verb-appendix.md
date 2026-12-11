@@ -325,6 +325,11 @@ Notes for the next steps / sibling hebrew/generate-the-hebrew-verb-appendix:
   blocked: identical verbs.json, 0 mismatches, 0 open flags. No paid calls this step.
 - Surface check: no terminal/TTY surface in this diff (CLI report text only).
 
+## Open-PR obligations (2026-12-11)
+- Deferred finding 1 (book.typ infinitive label, "a / b" present cells) filed as a requirement on
+  hebrew/render-the-hebrew-1-100-book-pdf-right-to-left.
+- Full top-20 run and course-repo commit: hebrew/generate-the-hebrew-verb-appendix (draft).
+
 ## PR
 ```yaml
 title: Add Hebrew verb appendix hooks to tools.verbs

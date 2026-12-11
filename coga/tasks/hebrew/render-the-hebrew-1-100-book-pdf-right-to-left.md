@@ -37,6 +37,7 @@ Depends on the Hebrew content ticket. Render 'first 100 hebrew words.pdf' (book 
 - A font with good niqqud placement under an open license (candidates: Noto Serif Hebrew, SBL Hebrew; check licenses). Check dagesh/shin-dot rendering by eye on a pilot page.
 - Prove the German and French book models (cache/pdf/*.json) and PDFs unchanged.
 - See course/book-pdf.
+- Verb appendix (if the Hebrew `json/verbs.json` exists by then; built by hebrew/hebrew-verb-appendix): `tools/book.typ` prints the Hebrew `participles.infinitive` as "infinitive participle <form>"; label it as the infinitive. Render present cells of אֲנִי / אֲנַחְנוּ written "a / b" (both genders) cleanly. Deferred from the hebrew/hebrew-verb-appendix peer review (2026-12-11).
 
 ## Context
 
