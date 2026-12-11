@@ -2,14 +2,74 @@
 title: Note prefix-vowel exemptions in word-list context
 status: draft
 owner: ehsmeng
-workflow: null
+workflow: direct/body
 ---
 
 ## Description
 
-Follow-up from hebrew/prefix-vowel-next-letter-rule. Add to the hebrew/word-list context (Known gaps / prefix section) the b+ next-letter prefix-vowel rule and its two owner-confirmed exemptions: qamats on ו is not checked against the next letter (pretonic וָשׁוּב, וָלַיְלָה), and a prefix before a names.txt name skips the next-letter rule (so a mispointed prefix before a cast name, e.g. לָיוֹסִי, still passes). Context-only edit.
+Follow-up from hebrew/prefix-vowel-next-letter-rule (done). The
+`hebrew/word-list` context only points at that ticket ("Prefix vowels: adopt
+the next-letter rule 'b+'"). It states neither the rule nor its two
+owner-confirmed exemptions, so a later agent can't tell an intentional pass
+from a missed check. This is a context-only edit: no code, no tests.
+
+Done when `coga/contexts/hebrew/word-list/SKILL.md` has these changes:
+
+- The "Prefix vowels" bullet in the decisions list states the b+ rule in a
+  sentence or two (see Context), with the ו-qamats exemption as part of
+  the rule: qamats on ו is not checked against the next letter, because
+  pretonic וָ is legitimate (וָשׁוּב, יוֹם וָלַיְלָה).
+- The existing Known gaps bullet "Cast pointing is not enforced …" also says
+  that a prefix before a `names.txt` name skips the next-letter rule, so a
+  mispointed prefix before a cast name (e.g. לָיוֹסִי) still passes.
+- The edit follows the context's existing style: terse bullets, with code
+  details left to `hebrew/wordlist.py`, which the context already names as
+  the home of the prefix-split detail.
 
 ## Context
+
+### What to edit
+
+`coga/contexts/hebrew/word-list/SKILL.md` (ref `hebrew/word-list`). It is
+deliberately left off `contexts:` because this ticket edits it: read the file
+directly. The two places to change are the "Prefix vowels: adopt the
+next-letter rule" bullet in the decisions list (just above `## Course cast`)
+and the "Cast pointing is not enforced" bullet under `## Known gaps`.
+
+### The rule, as implemented
+
+Source: `hebrew/wordlist.py`, the comment above `HATAF` / `BEFORE` and the
+functions `_fits_next`, `_prefix_vowels_ok`, `_split_known`. Tests:
+`tools/test_checker.py`, `test_prefix_vowel_fits_the_next_letter`,
+`test_prefix_vowel_copies_a_hataf`, `test_next_letter_rule_skipped_before_a_name`.
+
+- `PREFIX_VOWELS` first limits which vowels each prefix letter can carry.
+  Then b+ requires that vowel to also fit the letter after it (in the prefix
+  or the stem). Only ו ה ב כ ל are checked.
+- Patach is always free, because the nakdan drops the article's dagesh itself
+  (בַּדָבָר).
+- On ה ב כ ל, qamats only before the gutturals א ע ר ה ח, or before ז
+  (pretonic בָּזֶה, לָזוֹ). Segol only before ה ח ע (also on ו).
+- Hiriq on ב כ ל ו only before a shva or a yod (בִּשְׁבִיל, בִּימֵי).
+- A vowel copying the next letter's hataf always fits (לַעֲבוֹדָה,
+  בֶּאֱלוֹהִים).
+- A failing token is not split, so it stays one unknown word and the checker
+  rejects it (הָבַּיִת, בִּבַּיִת).
+
+Exemptions (owner-confirmed):
+
+1. Qamats on ו is never checked against the next letter: pretonic וָ
+   (וָשׁוּב, יוֹם וָלַיְלָה). This is an explicit branch in `_fits_next`.
+2. Before a `names.txt` name the next-letter rule is skipped: in
+   `_split_known` the stem is passed as empty when it is a name, because
+   names have no standard pointing. The per-letter `PREFIX_VOWELS` check
+   still applies. So לָיוֹסִי passes, but a vowel no prefix can take is
+   still rejected.
+
+### Out of scope
+
+Any code change, including enforcing prefix pointing before names. Don't
+rewrite other bullets.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
