@@ -1,6 +1,6 @@
 ---
 title: Adopt the packaged script-backed skill-update template
-status: active
+status: in_progress
 owner: ehsmeng
 workflow:
   name: code/with-self-review
