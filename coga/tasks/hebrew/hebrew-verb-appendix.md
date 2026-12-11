@@ -25,7 +25,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -299,56 +299,84 @@ Notes for the next steps / sibling hebrew/generate-the-hebrew-verb-appendix:
   each line (the heading uses the hook name); cosmetic.
 - The PDF ticket must label `participles.infinitive` and render "a / b" present cells.
 
+## Peer review (2026-12-11)
+- Form: Claude `/code-review` skill (default effort, not ultra) on `main...hebrew-verb-appendix`
+  after rebasing onto origin/main cff5a71 (log-only drift, no conflicts). Head reviewed:
+  156cce1. The review **returned** with 3 findings; the session checked each one against the code
+  and the kaikki extract:
+  1. `tools/book.typ:343` prints "infinitive participle <form>" for the Hebrew
+     `participles.infinitive`. Real, but rendering is out of scope: **deferred** to
+     hebrew/render-the-hebrew-1-100-book-pdf-right-to-left (already in the handoff notes).
+     German/French unaffected.
+  2. `build_index` named a verb page without a canonical form by its unpointed title, so
+     key lookups (`drop_unindexed`, `course_names`, `lookup_key`) could not find it. Real but
+     harmless in today's data: 0 pages with a table lack a canonical form; only 2 of 2,310 ids
+     (תירגם, תירגל: table-less "excessive spelling" pages). **Fixed** (owner asked) in 6db725f:
+     fallback named by `lang.lookup_key(title)` (identity without `index_key`) + regression test
+     `HebrewTables.test_index_ids_are_keys` (fails without the fix). Index rebuilt: 2,310 verbs,
+     every id equals its key.
+  3. "Present forms tagged participle are skipped by `_SKIP_TAGS`": **dismissed**. All 2,419
+     present forms in the extract carry only present + gender/number tags, never `participle`.
+- The fix commit 6db725f was not re-reviewed by the tool; this session reviewed it itself
+  (self-review: Claude wrote the fix).
+- Re-verified on 6db725f: 295 tests OK; German/French prompt + schema hashes identical to the
+  baseline; French verbs.json reproduced byte for byte from cache; Hebrew `--rank-only`
+  ranking identical (cached shares, no API); Hebrew trial re-run from cache with API calls
+  blocked: identical verbs.json, 0 mismatches, 0 open flags. No paid calls this step.
+- Surface check: no terminal/TTY surface in this diff (CLI report text only).
+
 ## PR
 ```yaml
 title: Add Hebrew verb appendix hooks to tools.verbs
 author: claude
-author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch; this handoff.
-head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
-base: fbbf51561725a451783e54caaa0892698dcff903
+author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch; peer-review fix commit 6db725f by Claude Opus 5.5 in the peer-review session.
+head: 6db725fa1fa616e53c73b0f926919c8b9d68d68e
+base: cff5a7161c5e4f13174b0a2bf2c9a9f5742590fd
 depth: deep
-rationale: Large change to the shared verb pipeline (new hooks threaded through readings, index build, crosscheck, review and repair). German/French unchanged by hash pins and byte-identical re-runs, but the Hebrew linguistic choices (verb_key, keep rule, no present for הָיָה) deserve a reader. No code review has run yet.
-implementation: Optional VerbLang hooks in tools/verbs.py (lemmatizer, index_key/index_form, paradigm headword, gen_model/participles/verb_note with repair_model, kaikki_only, bind_words, review_texts/check_ready); Hebrew VERBS in hebrew/wordlist.py with kaikki paradigm parsing, defective/plene comparison key, owner-decided table layout and four Hebrew prompts.
+rationale: Large change to the shared verb pipeline (new hooks threaded through readings, index build, crosscheck, review and repair). German/French are unchanged by hash pins and byte-identical re-runs, but the Hebrew linguistic choices (verb_key, keep rule, no present for הָיָה) deserve a human reader. The tool review was by the same model family that implemented it (not independent), and it covered 156cce1, not the fix commit.
+implementation: Optional VerbLang hooks in tools/verbs.py (lemmatizer, index_key/index_form, paradigm headword, gen_model/participles/verb_note with repair_model, kaikki_only, bind_words, review_texts/check_ready); Hebrew VERBS in hebrew/wordlist.py with kaikki paradigm parsing, defective/plene comparison key, owner-decided table layout and four Hebrew prompts. Peer review: verb pages without a canonical form are indexed by their key.
 deviations: Agent decisions beyond the ticket, recorded on the blackboard for the owner — no present tense for הָיָה; verb_keep rule for kaikki form pages; nakdan comments only on new or changed sentences.
-limitations: German tables could not be re-run from cache (no gen/review/repair cache exists); German was verified main-vs-branch on a seeded cache instead. Trial covered two verbs (הָיָה, דִּיבֵּר) only; the full top-20 run is the sibling ticket.
+limitations: German tables could not be re-run from cache (no gen/review/repair cache exists); German was verified main-vs-branch on a seeded cache instead (implement step, b7fb7d0 tree). Trial covered two verbs (הָיָה, דִּיבֵּר) only; the full top-20 run is the sibling ticket. tools/book.typ labels the Hebrew infinitive "infinitive participle"; deferred to the Hebrew PDF ticket.
 files:
-  tools/verbs.py: Optional language hooks with default-preserving behaviour; Hebrew needs them.
+  tools/verbs.py: Optional language hooks with default-preserving behaviour; Hebrew needs them. Key-named fallback for verb pages without a canonical form.
   hebrew/wordlist.py: Hebrew VERBS hook dict, kaikki parsing, comparison key, checks, prompts.
-  tools/test_verbs.py: Hebrew tests and pins of German/French prompts and request schemas.
+  tools/test_verbs.py: Hebrew tests (incl. index ids are keys) and pins of German/French prompts and request schemas.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: The implement step does not review; review belongs to a later workflow step.
+  reviewer: claude (Claude Opus 5.5, /code-review skill, default effort)
+  kind: self-review (same agent family as the implementer; not independent)
+  status: returned
+  head: 156cce1 (rebased b7fb7d0 on cff5a71)
+  base: cff5a7161c5e4f13174b0a2bf2c9a9f5742590fd
+  detail: 3 findings — 1 deferred (book.typ infinitive label, PDF ticket), 1 fixed in 6db725f (unkeyed fallback index id), 1 dismissed (present forms are not tagged participle). The fix commit 6db725f was self-reviewed in-session, not by the tool.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
-    base: fbbf51561725a451783e54caaa0892698dcff903
-    detail: Ran 294 tests, OK (run on the rebased head).
+    head: 6db725fa1fa616e53c73b0f926919c8b9d68d68e
+    base: cff5a7161c5e4f13174b0a2bf2c9a9f5742590fd
+    detail: Ran 295 tests, OK.
   - command: .venv-tools/bin/python cache/dev/hashes.py | diff - cache/dev/hashes-before.json
     status: passed
-    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
-    base: fbbf51561725a451783e54caaa0892698dcff903
-    detail: German and French prompt and request-schema SHA-256 identical to main (b4d77f3 baseline; same code as base).
+    head: 6db725fa1fa616e53c73b0f926919c8b9d68d68e
+    base: cff5a7161c5e4f13174b0a2bf2c9a9f5742590fd
+    detail: German and French prompt and request-schema SHA-256 identical to the main baseline.
   - command: .venv-tools/bin/python cache/dev/repro.py french ../TowerOfLLM-French 2026-12-06 claude-opus-5-5
     status: passed
-    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
-    base: fbbf51561725a451783e54caaa0892698dcff903
-    detail: French verbs.json reproduced byte for byte from cache/verbs/french; run on the committed tree (pre-rebase 8921a84 has the identical code tree).
+    head: 6db725fa1fa616e53c73b0f926919c8b9d68d68e
+    base: cff5a7161c5e4f13174b0a2bf2c9a9f5742590fd
+    detail: French verbs.json reproduced byte for byte from cache/verbs/french (cached index; lookup_key is identity without index_key).
   - command: cache/dev/repro.py german on main-tree vs branch-tree with a seeded cache (cache/dev/seed_de.py)
     status: passed
     head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
     base: fbbf51561725a451783e54caaa0892698dcff903
-    detail: German verbs.json and report.md byte-identical between main and branch code; the real German gen cache does not exist.
+    detail: Historical (implement step). German verbs.json and report.md byte-identical between main and branch code. Not re-run on 6db725f; the only later code change is identity for German.
   - command: .venv-tools/bin/python -m tools.verbs hebrew --repo ../TowerOfLLM-Hebrew --rank-only
     status: passed
-    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
-    base: fbbf51561725a451783e54caaa0892698dcff903
-    detail: Plausible top 20 (blackboard); יֵשׁ and צָרִיךְ listed as not ranked. Re-run on this head from cached shares, no API calls, same ranking.
-  - command: .venv-tools/bin/python cache/dev/he_trial.py הָיָה,דִּיבֵּר
+    head: 6db725fa1fa616e53c73b0f926919c8b9d68d68e
+    base: cff5a7161c5e4f13174b0a2bf2c9a9f5742590fd
+    detail: Index rebuilt with the fix; ranking.json identical to before (cached shares, no API calls).
+  - command: cache/dev/he_trial.py הָיָה,דִּיבֵּר (wrapped so Generator.call aborts)
     status: passed
-    head: b7fb7d0c97d6819b2ee8d2e07f31885b6b015557
-    base: fbbf51561725a451783e54caaa0892698dcff903
-    detail: Checks and schema pass, 0 kaikki mismatches, 0 open flags; 9 dismissed nakdan disagreements (known error classes). Paid runs preceded the final docstring/test edits; re-run on this head from the trial cache (no API calls) with the same results.
+    head: 6db725fa1fa616e53c73b0f926919c8b9d68d68e
+    base: cff5a7161c5e4f13174b0a2bf2c9a9f5742590fd
+    detail: From the trial cache, no API calls; verbs.json identical, checks and schema pass, 0 kaikki mismatches, 0 open flags.
 ```
