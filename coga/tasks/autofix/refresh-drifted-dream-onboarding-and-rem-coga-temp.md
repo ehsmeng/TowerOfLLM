@@ -1,6 +1,6 @@
 ---
 title: Refresh drifted dream, onboarding and _rem coga templates
-status: active
+status: in_progress
 owner: ehsmeng
 workflow:
   name: code/with-self-review
