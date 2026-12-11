@@ -1,6 +1,6 @@
 ---
 title: Note prefix-vowel exemptions in word-list context
-status: active
+status: in_progress
 owner: ehsmeng
 workflow:
   name: direct/body
