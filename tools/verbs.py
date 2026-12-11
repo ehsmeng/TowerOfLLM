@@ -28,8 +28,11 @@ hook dict in ``<lang>/wordlist.py``, loaded as a ``VerbLang`` (see its fields).
    tense, participles, and one minimal example sentence per form. Checked
    in-process (all tenses and persons present, each example uses its form,
    the language's own form and example checks) and cross-checked against
-   kaikki. Problems get ``--retries`` repair rounds; any kaikki mismatch still
-   left is reported, never silently dropped.
+   kaikki. Problems get ``--retries`` retries: problems in existing cells or
+   fields are sent with the repair prompt and come back as patches (since
+   2026-12); a wrong structure (missing persons or tenses, wrong base) gets a
+   new full table. Any kaikki mismatch still left is reported, never silently
+   dropped.
 5. **Review and repair** (default on): a second call flags problems in forms
    or examples. A repair call then acts on every flag: it fixes the example or
    translation (or a form, which must still pass the checks and the kaikki
@@ -658,6 +661,9 @@ def check_verb(g: GenVerb, base: str, lang: VerbLang, p: dict | None = None) -> 
     return errs
 
 
+NO_SUCH_FORM = " but kaikki has no such form"   # a cell to drop: not patchable
+
+
 def _nfc_norm(s: str) -> str:
     return " ".join(unicodedata.normalize("NFC", s).split())
 
@@ -681,7 +687,7 @@ def crosscheck(g: GenVerb, p: dict | None, lang: VerbLang,
             variants = exp.get(t.tense, {}).get(f.person)
             if not variants:
                 if f.person in absent.get(t.tense, []):
-                    bad.append(f"{t.tense}.{f.person}: '{f.form}' but kaikki has no such form")
+                    bad.append(f"{t.tense}.{f.person}: '{f.form}'{NO_SUCH_FORM}")
                 else:
                     missing += 1
                 continue
@@ -793,6 +799,29 @@ def retry_prompt(prev: GenVerb, problems: list[str], lang: VerbLang) -> str:
             + "\n- ".join(problems))
 
 
+def patchable(g: GenVerb, problems: list[str]) -> bool:
+    """Whether patches to `g` can fix every problem: each names an existing cell
+    ("tense.person: ..."), a patchable field or a participle, and none asks to drop a cell.
+    Otherwise (missing persons, tense order, base, omitted tenses) a full table is needed."""
+    cells = {f"{t.tense}.{f.person}" for t in g.tenses for f in t.forms}
+    heads = cells | set(patch_fields(type(g)))
+    for m in problems:
+        head = m.split(": ", 1)[0]
+        if NO_SUCH_FORM in m or not (head in heads or head.startswith("participle.")):
+            return False
+    return True
+
+
+def fix_prompt(g: GenVerb, issues: list[str], problems: list[str], lang: VerbLang,
+               last=None) -> str:
+    """A generate retry as a repair: the failed checks of `g` are the issues; on a further
+    try `last` is the previous (rejected) repair and `problems` what it failed."""
+    out = ("Verb:\n" + g.model_dump_json(indent=1) + "\n\nIssues (errors from the automatic "
+           "checks; a note 'vs kaikki' quotes the Wiktionary table: use its form unless you are "
+           f"sure it is wrong for standard modern {lang.name}):\n- " + "\n- ".join(issues))
+    return out + _retry_tail(problems, last)
+
+
 def hinted(prompt: str, base: str, lang: VerbLang) -> str:
     """`prompt` plus the language's note for this verb, if any."""
     hint = lang.verb_hint(base)
@@ -801,19 +830,41 @@ def hinted(prompt: str, base: str, lang: VerbLang) -> str:
 
 def generate_verb(gen, rk: Ranked, p: dict | None, retries: int, lang: VerbLang,
                   verbs: dict | None = None) -> tuple[GenVerb, list[str], tuple[int, int]]:
+    """Generate the table and retry failed checks. Problems that patches can fix
+    (`patchable`) are retried as a repair (patches to that table, since 2026-12); others
+    get a new full table. A patched table that still fails is dropped and the next try
+    patches the same table again; if the last try fails, the table before it is kept."""
     g: GenVerb = normalize_verb(gen.call(lang.prompts["gen"], hinted(gen_prompt(rk), rk.base, lang), lang.model,
                                          f"verb {rk.base}"), lang)
+    full, issues, out = g, None, None    # the last full table, its problems, the last repair
     for attempt in range(retries + 1):
         problems = check_verb(g, rk.base, lang, p)
         mismatch, checked, missing = crosscheck(g, p, lang, verbs)
+        if g is not full:                # a patched table: apply_patches problems count too
+            problems = patch_problems + problems
         if not problems and not mismatch:
             break
         if attempt == retries:
+            if g is not full and problems:
+                g = full                 # the patches broke a check: keep the table they patched
+                problems = check_verb(g, rk.base, lang, p)
+                mismatch, checked, missing = crosscheck(g, p, lang, verbs)
             if problems:
                 raise RuntimeError(f"{rk.base}: still failing after {retries} retries: {problems}")
             break
-        g = normalize_verb(gen.call(lang.prompts["gen"], hinted(retry_prompt(g, problems + mismatch, lang), rk.base, lang),
-                                    lang.model, f"verb {rk.base} retry {attempt + 1}"), lang)
+        if g is full and not patchable(g, problems + mismatch):
+            g = full = normalize_verb(gen.call(lang.prompts["gen"], hinted(retry_prompt(g, problems + mismatch, lang), rk.base, lang),
+                                               lang.model, f"verb {rk.base} retry {attempt + 1}"), lang)
+            issues, out = None, None
+            continue
+        if g is full:
+            issues = problems + mismatch
+        out = gen.call(lang.prompts["repair"],
+                       hinted(fix_prompt(full, issues, [] if out is None else problems + mismatch, lang, out),
+                              rk.base, lang),
+                       repair_model(lang), f"verb {rk.base} retry {attempt + 1} patches")
+        g, patch_problems = apply_patches(full, out)
+        normalize_verb(g, lang)
     return g, mismatch, (checked, missing)
 
 
@@ -846,6 +897,12 @@ def repair_prompt(g: GenVerb, issues: list[ReviewIssue], problems: list[str],
     patches are quoted so the model can correct them."""
     out = ("Verb:\n" + g.model_dump_json(indent=1) + "\n\nReviewer issues:\n- "
            + "\n- ".join(f"{i.tense}.{i.person} ({i.severity}): {i.comment}" for i in issues))
+    return out + _retry_tail(problems, last)
+
+
+def _retry_tail(problems: list[str], last) -> str:
+    """The end of a repair retry request: the previous repair's patches and what they failed."""
+    out = ""
     if problems:
         if last is not None:
             out += ("\n\nYour previous repair (patches to the verb above):\n"
