@@ -22,7 +22,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -240,41 +240,65 @@ branch: verbs-gen-retry-patches
   retry quotes the empty patches but not the dismissal reason, and the model then complied.
   That is the same persistence as today's full retries, only cheaper. Not changed here.
 
+## Peer review (2026-12-11)
+
+- Form: `/code-review` (default effort) on `main...verbs-gen-retry-patches` at head 740e63e
+  (base 9abd191, after an unconditional rebase), run by Claude Opus 5.5, the same model
+  that implemented the change, so this is a self-review. The tool **returned** 4 findings.
+  The owner (attending) agreed to fix 1 and 2:
+  1. Fixed. When the last patch retry broke a check, the code fell back to the original
+     table and raised, even though an earlier patched table had passed the checks. It now
+     keeps the original if that passes check_verb, otherwise the last patched table that
+     did. Test: `test_last_patch_fails_keeps_earlier_passing_patch`.
+  2. Fixed. The repair system prompt allows dismissals, so a hard check error could be
+     dismissed. `fix_prompt` (user message, no pin) now says that only 'vs kaikki' notes may be
+     dismissed and every other issue must be fixed with a patch.
+  3. No change: a last-attempt table with new kaikki mismatches is kept. Today's full
+     retries do the same, and mismatches are always reported.
+  4. No change: duplicate-patch notes count as a failed attempt. That is the rule settled at
+     authoring and what repair_verb does.
+- The fixes are in 3d7a763 ("peer-review: apply review findings"). I read the fix diff
+  directly but did not re-run the tool on the final head. 311 tests OK. Rebased on
+  origin/main 9abd191 and pushed. No prompt or schema pin moved. Criterion 3 is unaffected
+  (only uncached verbs reach generate). There is no terminal or UI surface.
+
 ## PR
 
 ```yaml
 title: "verbs: retry cell-level generate failures as patches"
 author: claude-opus-5-5
-author_evidence: Implemented in this attended Claude Code session (Opus 5.5), launch b743cdef.
-head: 33e10b3e8fd7430bd28fd4b7bfeb42616be72d37
-base: c2d066658934a7694a4fb270f63306c74e843b8d
-depth: normal
-rationale: Changes the generate retry loop's control flow and request routing; read generate_verb and patchable closely. Prompts and schemas are unchanged.
-implementation: generate_verb routes retries whose problems all name existing cells, patchable fields or participles to the repair prompt + GenRepair, applying patches to a copy of the last full table; structural problems keep the full-table retry. A failed patch retry re-patches the same table and quotes the previous patches.
+author_evidence: Implemented in an attended Claude Code session (Opus 5.5), launch b743cdef; peer-review fixes by Claude Opus 5.5 in launch f5cf76d3.
+head: 3d7a763ef13cd08e76854ab37fc695cff6430b26
+base: 9abd19185c07db68101f6f67ed44f4240e98bd99
+depth: deep
+rationale: Changes the generate retry loop's control flow and request routing, and the only review is a same-model self-review; read generate_verb and patchable closely. Prompts and schemas are unchanged.
+implementation: generate_verb routes retries whose problems all name existing cells, patchable fields or participles to the repair prompt + GenRepair, applying patches to a copy of the last full table; structural problems keep the full-table retry. A failed patch retry re-patches the same table and quotes the previous patches. If the last patch retry breaks a check, the table it patched is kept when it passes check_verb, else the last patched table that did. The retry message says check failures (other than kaikki notes) must be fixed, not dismissed.
 deviations: Owner chose the repair prompt + unchanged GenRepair (actions included) over a new schema, so there are no new pins; the ticket expected a possible new pin.
-limitations: The classification uses message prefixes ("tense.person:", field, "participle.") plus the NO_SUCH_FORM marker; a new check message with an unusual prefix falls back to a full retry (safe, just not cheaper). A dismissal reason is not quoted on the next retry.
+limitations: The classification uses message prefixes ("tense.person:", field, "participle.") plus the NO_SUCH_FORM marker; a new check message with an unusual prefix falls back to a full retry (safe, just not cheaper). A dismissal reason is not quoted on the next retry. A last-attempt table may carry new kaikki mismatches (reported, as with full retries). The paid trial ran before the peer-review fixes.
 files:
-  tools/verbs.py: patchable, fix_prompt, _retry_tail, NO_SUCH_FORM and the patch path in generate_verb; module docstring.
-  tools/test_verbs.py: GenerateRetry tests for the patch path, fallback, failed patches and patchable.
+  tools/verbs.py: patchable, fix_prompt, _retry_tail, NO_SUCH_FORM and the patch path in generate_verb (with the passing-patch fallback); module docstring.
+  tools/test_verbs.py: GenerateRetry tests for the patch path, fallback, failed patches, the passing-patch fallback, the no-dismiss wording and patchable.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: No code review has run yet; the later workflow steps own it.
+  reviewer: claude-opus-5-5(self)
+  kind: self
+  status: passed
+  head: 740e63e
+  base: 9abd19185c07db68101f6f67ed44f4240e98bd99
+  detail: /code-review (default effort) returned 4 findings on 740e63e; 2 fixed in 3d7a763 (fix diff read directly, tool not re-run), 2 judged no-change with the owner. Same model as the author, so not independent.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 33e10b3e8fd7430bd28fd4b7bfeb42616be72d37
-    base: c2d066658934a7694a4fb270f63306c74e843b8d
-    detail: Ran 310 tests, OK.
+    head: 3d7a763ef13cd08e76854ab37fc695cff6430b26
+    base: 9abd19185c07db68101f6f67ed44f4240e98bd99
+    detail: Ran 311 tests, OK.
   - command: TOWER_ANTHROPIC_KEY=dummy python c3.py (tools.verbs.run german/french top 20, main vs branch scratch trees)
     status: passed
     head: f763f7d
     base: 3f8411d970f9c4e9b7bf2887d775012ee336d4e9
-    detail: verbs.json and caches identical main vs branch, no new api.jsonl lines. Pre-rebase commit with the same code tree as head.
+    detail: verbs.json and caches identical main vs branch, no new api.jsonl lines. Historical; the peer-review fixes touch only the generate retry path, which cached verbs never reach.
   - command: PYTHONPATH=. python cache/dev/gen-retry-trial/trial.py יָכוֹל נָתַן
     status: passed
     head: f763f7d
     base: 3f8411d970f9c4e9b7bf2887d775012ee336d4e9
-    detail: Paid trial; 3 patch retries, 1,295 output tokens ($0.085) vs a baseline of 4 retries with 16,483 ($0.385); both verbs end with 0 mismatches.
+    detail: Historical paid trial (before the peer-review fixes); 3 patch retries, 1,295 output tokens ($0.085) vs a baseline of 4 retries with 16,483 ($0.385); both verbs end with 0 mismatches.
 ```
