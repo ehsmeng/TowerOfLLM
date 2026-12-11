@@ -1,6 +1,6 @@
 ---
 title: Write the Hebrew content-generation context
-status: in_progress
+status: done
 owner: ehsmeng
 workflow:
   name: direct/body
@@ -10,7 +10,6 @@ workflow:
     - direct/body
     assignee: agent
 agent: claude
-step: 1 (execute)
 ---
 
 ## Description
