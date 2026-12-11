@@ -23,7 +23,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (self-qa)
 agent: claude
 ---
 
@@ -191,3 +191,58 @@ packaged twin; 0.4.1 init no longer ships it). Dream preflight prerequisites
 verified here: git common dir writable, `git ls-remote origin main` ok, `gh auth
 status` ok; recipes validate-drift / cleanup-orphan-markers / delete-task /
 publish-state all registered.
+
+## Handoff (implement, 2026-12-11)
+
+Commit 78eab9e on `refresh-coga-templates` (pushed, rebased on origin/main c8b37bc):
+- `coga/recurring/dream/ticket.md` — now byte-identical to coga 0.4.1 packaged
+  (`cmp` clean). Drops `autonomy: interactive`; adds agent capability preflight,
+  sharded scans, recipe-run phases 1/5, eligible-only Phase 4 deletes. Repo
+  setup for it already holds (preflight checks pass, recipes registered,
+  `bootstrap/dream/*` skills package-backed).
+- `coga/workflows/build/onboarding.md` — byte-identical to packaged. Uses
+  `[layout] contexts`, `--workflow` on starter drafts, `coga run publish-state`
+  then `coga bump`. No local reason found to keep the old text.
+- `coga/recurring/_rem/ticket.md` — deleted (owner decision). No packaged twin;
+  0.4.1 neither ships nor references it; nothing depends on it.
+- Did not append to `coga/upstream-coga.md`; mention the refresh in the PR.
+
+## PR
+
+```yaml
+title: Refresh drifted dream and onboarding coga templates, drop _rem
+author: claude
+author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch, COGA_EXPECTED_AGENT=claude.
+head: 78eab9e15ea19364ca4cc438740448b0b0154d71
+base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
+depth: skim
+rationale: Two files are verbatim copies of the installed coga 0.4.1 templates (verifiable with cmp) and one inert placeholder is deleted; no code changes.
+implementation: Copies packaged recurring/dream/ticket.md and workflows/build/onboarding.md over the drifted local copies byte-identical and deletes the local-only recurring/_rem placeholder.
+deviations: None. _rem deleted rather than fixed, per owner decision, because coga 0.4.1 no longer ships a _rem template and nothing depends on it.
+limitations: Dream and coga build were not run end to end; Dream's preflight prerequisites (writable git common dir, git ls-remote origin main, gh auth status) and recipe registration (validate-drift, cleanup-orphan-markers, delete-task, publish-state) were checked by hand. Re-check with cmp after any coga upgrade.
+files:
+  coga/recurring/dream/ticket.md: Adopt coga 0.4.1 packaged Dream template byte-identical (drops removed autonomy key, adds preflight and sharded scans).
+  coga/workflows/build/onboarding.md: Adopt coga 0.4.1 packaged build/onboarding workflow byte-identical.
+  coga/recurring/_rem/ticket.md: Delete inert placeholder with no packaged twin that advertised removed autonomy/assignee keys.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: Code review belongs to a later workflow step; not run during implement.
+checks:
+  - command: cmp <packaged>/recurring/dream/ticket.md coga/recurring/dream/ticket.md && cmp <packaged>/workflows/build/onboarding.md coga/workflows/build/onboarding.md
+    status: passed
+    head: 78eab9e15ea19364ca4cc438740448b0b0154d71
+    base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
+    detail: Both files identical to coga 0.4.1 resources/templates/coga copies.
+  - command: coga validate
+    status: passed
+    head: 78eab9e15ea19364ca4cc438740448b0b0154d71
+    base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
+    detail: All good (21 tasks checked); --json also exit 0.
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 78eab9e15ea19364ca4cc438740448b0b0154d71
+    base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
+    detail: Ran 305 tests, OK (unaffected by this change; no Python touched).
+```

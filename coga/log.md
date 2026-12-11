@@ -573,3 +573,4 @@
 2026-12-11 15:58 v1 [autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-11 15:58 v1 [autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-11 15:58 v1 [autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-11 15:59 v1 [autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp] [agent:claude] advanced to step 2 (self-qa)
