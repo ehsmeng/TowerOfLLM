@@ -210,3 +210,26 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+
+## Dev
+branch: hebrew-verb-appendix
+
+## Decisions (owner, 2026-12-11, in session)
+- Infinitive goes in `participles` as {"infinitive": ...} (no schema change; PDF ticket labels it).
+- Future אַתֶּן/הֵן and imperative אַתֶּן: modern masculine-plural form (תִּהְיוּ, הֱיוּ), with a
+  note on the formal -נָה form; the kaikki cross-check accepts both.
+- Present אֲנִי / אֲנַחְנוּ: both genders in the cell, "רוֹצֶה / רוֹצָה" (owner chose this over
+  masculine-only); checks treat "a / b" as alternatives for one word.
+
+## Findings
+- kaikki Hebrew (cache/kaikki/hebrew/, 60 MB, 3,720 verb records): pointed forms tagged
+  tense/person/gender/number, infinitive tagged `error-unrecognized-form` (sometimes
+  `infinitive`); spelling is ktiv haser (דִּבֵּר) vs the course's plene (דִּיבֵּר); fem. plural
+  future/imperative only as formal -נָה; present has no person tags. Page titles are
+  unpointed and can hold two verbs (רצה = רָצָה / רִצָּה), so the index is keyed on pointed forms.
+- Compare under a loose key (drop unpointed ו/י, holam male -> holam, shuruk -> qubuts).
+- Baseline on main (before the change): German/French prompt + request-schema hashes in
+  cache/dev/hashes-before.json; French re-run from cache reproduces verbs.json byte for
+  byte (date pinned to 2026-12-06). German cache has only shares.json (no gen/review/
+  repair), so German tables cannot be re-run from cache without paid regeneration.
