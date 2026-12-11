@@ -25,7 +25,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -190,21 +190,45 @@ with the code).
 - Typst lays out word-index rows for Hebrew right to left (number left, form
   flush right): left as is, it reads naturally.
 
+## Peer review (2026-12-11)
+
+- Branch rebased onto main a73fced (only coga state had moved; clean), then
+  `/code-review main...hebrew-rtl-book` (default effort) **returned** on head
+  501e364 / base a73fced. Reviewer: Claude Opus 5.5 in this peer-review
+  session, same model family as the implementer, so not independent.
+- 4 findings, all latent for book 1 (checked against the data: no geresh
+  forms or translit apostrophes in entries 1-100; the 13 geresh forms are ranks
+  652-4748):
+  1. Fixed: smart_quotes curled `'`/`"` in Hebrew words; now ׳/״ between
+     Hebrew-script characters.
+  3. Fixed by 1: ׳/״ are script Hebrew, so the template's phrase regex keeps
+     the word one box.
+  4. Fixed: translit apostrophes are always ’ (`ha-'ír`, `'od`).
+  2. Accepted by the owner as a limitation (recorded in course/book-pdf): the
+     RTL phrase box can't wrap; the longest quoted phrase in book 1 is 6 words.
+     The suggested per-word box would reverse word order.
+- Fixes ae56d51 + context note ba6f5aa were self-reviewed only (not covered
+  by the tool review). Verified: 317 tests OK; de and fr models identical to a
+  main build; de/fr PDFs identical to main and he PDF identical to the pushed
+  TowerOfLLM-Hebrew 5548712 once dates and /ID are stripped. No re-render needed.
+- PDF output is a surface tests can't reach: the owner viewed the rendered
+  Hebrew PDF this session and approved it ("the pdf looks great").
+
 ## PR
 
 ```yaml
 title: Render right-to-left course books (Hebrew 1-100)
 author: claude
-author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch.
-head: f12b098b7edfd19cb14144e5f18621a359aaf17e
-base: f3bfedb3276a6a1593ab1dc09e3d00fa0c5f7b77
+author_evidence: Implement and peer-review sessions ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch.
+head: ba6f5aa02161377950ccc6d5e28ed02e631de619
+base: a73fcede204e5dc34f759ff5f9655fe7ae5ce358
 depth: deep
-rationale: Shared template change affecting every book; LTR byte-identity was verified, but the RTL layout is new and only checked by eye, and no independent review has run.
-implementation: DIRECTION hook drives an RTL mode in book.typ (mirrored pairs and verb tables, bidi isolation of RTL phrases in English text, translit line, Hebrew fallback fonts); infinitive label fix.
+rationale: Shared template change affecting every book; LTR byte-identity was verified, but the RTL layout is new, checked by eye and by the owner, and the only code review is a same-model review.
+implementation: DIRECTION hook drives an RTL mode in book.typ (mirrored pairs and verb tables, bidi isolation of RTL phrases in English text, translit line, Hebrew fallback fonts); infinitive label fix; geresh/gershayim and translit apostrophes typeset correctly.
 deviations: Also prints translit (owner decision 2026-12-11, not in the ticket text).
-limitations: Hebrew sentences quoted with an internal comma inside English explanations show their halves left to right; the course-repo PDF (TowerOfLLM-Hebrew 5548712) was pushed before this PR merges, so a review change to the template needs a re-render.
+limitations: Hebrew sentences quoted with an internal comma inside English explanations show their halves left to right; an RTL phrase quoted in English can't wrap (fine for book 1, longest 6 words). The course-repo PDF (TowerOfLLM-Hebrew 5548712) was pushed before this PR; the review fixes leave it byte-identical apart from dates and ids.
 files:
-  coga/contexts/course/book-pdf/SKILL.md: Record the owner's RTL layout decisions, fonts and the measured Hebrew build.
+  coga/contexts/course/book-pdf/SKILL.md: Record the owner's RTL layout decisions, fonts, the measured Hebrew build, and the review-time geresh and phrase-box decisions.
   docs/format.md: List the vendored Hebrew fonts.
   fonts/NotoSansHebrew-Regular.ttf: Hebrew fallback for sans labels and index initials.
   fonts/NotoSansHebrew-SemiBold.ttf: Hebrew fallback for semibold sans labels.
@@ -215,24 +239,26 @@ files:
   fonts/OFL-NotoSansHebrew.txt: License for the vendored Noto Sans Hebrew.
   fonts/OFL-NotoSerifHebrew.txt: License for the vendored Noto Serif Hebrew.
   tools/book.typ: RTL layout mode, bidi isolation, translit, infinitive label, niqqud-free index initials.
-  tools/pdf.py: Read DIRECTION; add language.dir and entry translit to the model only when set.
-  tools/test_pdf.py: Cover the dir/translit keys, LTR model unchanged, bad DIRECTION, RTL compile.
+  tools/pdf.py: Read DIRECTION; add language.dir and entry translit to the model only when set; geresh/gershayim between Hebrew letters; translit apostrophes as U+2019.
+  tools/test_pdf.py: Cover the dir/translit keys, LTR model unchanged, bad DIRECTION, RTL compile, geresh and translit apostrophes.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: No code review yet; the workflow's later review step owns it. The owner chose the layout options but has not reviewed the diff.
+  reviewer: Claude Opus 5.5 (/code-review, default effort)
+  kind: self-review (same model family as the implementer; not independent)
+  status: returned
+  head: 501e364
+  base: a73fcede204e5dc34f759ff5f9655fe7ae5ce358
+  detail: 4 findings, all latent for book 1; 1, 3, 4 fixed in ae56d51, 2 accepted by the owner as a recorded limitation. ae56d51 and ba6f5aa (docs only) postdate the tool review and were self-checked.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: f12b098b7edfd19cb14144e5f18621a359aaf17e
-    base: f3bfedb3276a6a1593ab1dc09e3d00fa0c5f7b77
-    detail: Ran 316 tests, OK (on the committed tree; no edits after the run).
-  - command: python -m tools.pdf german/french --repo ../TowerOfLLM-<Lang> --out <scratch> before and after; cmp cache/pdf models; compare PDFs with dates and ids stripped
+    head: ae56d518d8038a49e9c00e1a9b1a1e1b103b19e7
+    base: a73fcede204e5dc34f759ff5f9655fe7ae5ce358
+    detail: Ran 317 tests, OK. ba6f5aa changes only the context file.
+  - command: python -m tools.pdf german/french/hebrew --repo ../TowerOfLLM-<Lang> --out <scratch>, versus a main worktree build and the pushed Hebrew PDF; models compared without `built`, PDFs with dates and /ID stripped
     status: passed
-    head: f12b098b7edfd19cb14144e5f18621a359aaf17e
-    base: f3bfedb3276a6a1593ab1dc09e3d00fa0c5f7b77
-    detail: de and fr models byte-identical; de and fr PDFs identical apart from timestamps and document ids.
+    head: ae56d518d8038a49e9c00e1a9b1a1e1b103b19e7
+    base: a73fcede204e5dc34f759ff5f9655fe7ae5ce358
+    detail: de and fr models and PDFs identical to main; he PDF identical to TowerOfLLM-Hebrew 5548712.
   - command: python -m pytest
     status: not-run
     detail: The repo's suite is unittest-based (CLAUDE context); ran unittest discover instead.
