@@ -312,6 +312,19 @@ class ApplyPatches(unittest.TestCase):
         self.assertIn("no cell for person 'ich'", problems[1])
         self.assertEqual(v, g)
 
+    def test_duplicate_patches(self):
+        g = sein_verb()
+        FieldPatch = GenRepair.model_fields["fields"].annotation.__args__[0]
+        out = GenRepair(patches=[CellPatch(tense="praeteritum", person="ich", en="A"),
+                                 CellPatch(tense="praeteritum", person="ich", en="B")],
+                        fields=[FieldPatch(field="translation", value="x"),
+                                FieldPatch(field="translation", value="y")], actions=[])
+        v, problems = apply_patches(g, out)
+        self.assertEqual(len(problems), 2)
+        self.assertTrue(all("more than once" in m for m in problems))
+        self.assertEqual(v.tenses[1].examples[0].en, "A")          # the first one, not silently the last
+        self.assertEqual(v.translation, "x")
+
     def test_base_not_patchable(self):
         import pydantic
         from tools.verbs import patch_fields
@@ -329,7 +342,8 @@ class ApplyPatches(unittest.TestCase):
 
 class GermanUnchanged(unittest.TestCase):
     def test_prompts_pinned(self):
-        """German prompts are byte-identical to the German-only tools/verbs.py (2026-11-28)."""
+        """German prompts are byte-identical to the German-only tools/verbs.py (2026-11-28),
+        except repair, deliberately changed on 2026-12-11 to ask for patches."""
         import hashlib
         want = {"shares": "1e80d888dc2fdc82", "gen": "bf8cfd8da325d114",
                 "review": "d9d82dc76ca44f78",

@@ -552,16 +552,28 @@ def repair_model(lang: "VerbLang") -> type:
 
 def apply_patches(g: GenVerb, out) -> tuple[GenVerb, list[str]]:
     """(a deep copy of `g` with the repair's patches applied, problems). A patch for a tense
-    or person the verb has no cell for, or a field it has not, is a problem, not an error."""
+    or person the verb has no cell for, or a field it has not, is a problem, not an error, and
+    so is a second patch for the same cell or field (only the first is applied)."""
     v = g.model_copy(deep=True)
     problems: list[str] = []
+    seen_fields: set[str] = set()
     for fp in out.fields:
-        if fp.field in patch_fields(type(v)):
+        if fp.field in seen_fields:
+            problems.append(f"field patch: '{fp.field}' is patched more than once "
+                            "(merge them into one patch)")
+        elif fp.field in patch_fields(type(v)):
+            seen_fields.add(fp.field)
             setattr(v, fp.field, fp.value)
         else:
             problems.append(f"field patch: '{fp.field}' cannot be patched")
     tenses = {t.tense: t for t in v.tenses}
+    seen_cells: set[tuple[str, str]] = set()
     for c in out.patches:
+        if (c.tense, c.person) in seen_cells:
+            problems.append(f"patch {c.tense}.{c.person}: the cell is patched more than once "
+                            "(merge them into one patch)")
+            continue
+        seen_cells.add((c.tense, c.person))
         t = tenses.get(c.tense)
         if t is None:
             problems.append(f"patch {c.tense}.{c.person}: the verb has no tense '{c.tense}'")
