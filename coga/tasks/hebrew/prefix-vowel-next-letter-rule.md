@@ -232,12 +232,12 @@ files:
   hebrew/wordlist.py: The b+ next-letter rule in _prefix_vowels_ok / _split_known.
   tools/test_checker.py: Tests for each rule and exception; the old hiriq-before-ב assertion is now a refusal.
 review:
-  reviewer: claude (/code-review, default effort)
+  reviewer: claude
   kind: self
   status: returned
   head: 14b6d2d
   base: 5f368e04b9e3dc8c9c1c5f6b2454d4e397037dec
-  detail: Two findings; one dismissed (lexicon-first keeps pretonic qamats forms whole), one fixed in d6c7e96 (segol rule on ו). The fix commit was self-reviewed, not re-run through the tool.
+  detail: /code-review at default effort. Two findings; one dismissed (lexicon-first keeps pretonic qamats forms whole), one fixed in d6c7e96 (segol rule on ו). The fix commit was self-reviewed, not re-run through the tool.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
@@ -265,3 +265,13 @@ Recorded: 2026-12-11T06:13:34+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: reviewer must be a compact identity.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/prefix-vowel-next-letter-rule`
+Recorded: 2026-12-11T06:13:45+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid status 'returned'.
