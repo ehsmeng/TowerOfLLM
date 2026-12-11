@@ -24,7 +24,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (self-qa)
+step: 3 (pr)
 ---
 
 ## Description
@@ -209,7 +209,8 @@ package (`cmp`), `.gitattributes` included. Skipped: the efficiency note about
 Out of scope, not changed — same version drift elsewhere (altitude agent):
 - `coga/recurring/skill-update/ticket.md` + `coga/workflows/skill-update/run.md`:
   same `autonomy: auto` / no `ticket.py` defect; next fires Mon 2026-12-14
-  and would fail the same way unattended. Candidate follow-up ticket.
+  and would fail the same way unattended. Filed as draft
+  `autofix/adopt-the-packaged-script-backed-skill-update-temp` (owner-approved).
 - Lower cost prose drift: `coga/recurring/dream/ticket.md`,
   `coga/workflows/build/onboarding.md`, placeholder `coga/recurring/_rem/ticket.md`.
 
