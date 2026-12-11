@@ -229,8 +229,8 @@ Branch name `autoclose-agent-run` kept despite the change of approach (cosmetic)
 title: Adopt the packaged script-backed autoclose-merged template
 author: claude
 author_evidence: Implement (67aad31) and self-qa (2d30bc8) sessions ran as Claude (claude-opus-5-5), attended by ehsmeng.
-head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
-base: d045c55263e9d39a38235cb30883e1eb3fcb1248
+head: e0420b8704f9d68119b8b262de6362835f6ae364
+base: acdd51a06a6a362ee9dbd37796124fb6930127f2
 depth: skim
 rationale: Three files copied byte-for-byte from the installed coga 0.4.1 package plus one .gitattributes line the package's operations.md requires; no project code.
 implementation: Replaces the stale local autoclose-merged template (unsupported `autonomy: auto`, no ticket.py, so coga 0.4.1 needed an agent and a TTY and exited 2) with the packaged ticket.md + ticket.py and workflows/autoclose-merged/sweep.md. ticket.py runs the autoclose recipe through run_recipe (records stderr on failure) and bumps on success.
@@ -247,23 +247,23 @@ review:
   status: returned
   head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
   base: d045c55263e9d39a38235cb30883e1eb3fcb1248
-  detail: No findings on this head. An earlier pass on the superseded agent-run commit returned findings that this head resolves by adopting the package.
+  detail: No findings on 2d30bc8, which differs from the rebased head e0420b8 only by main-side coga state (rebase onto acdd51a; feature diff unchanged). An earlier pass on the superseded agent-run commit returned findings that this head resolves by adopting the package.
 checks:
   - command: coga validate
     status: passed
-    head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
+    head: e0420b8704f9d68119b8b262de6362835f6ae364
     detail: All good (19 tasks checked).
   - command: coga recurring list
     status: passed
-    head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
+    head: e0420b8704f9d68119b8b262de6362835f6ae364
     detail: autoclose-merged template loads with its schedule.
   - command: cmp against coga 0.4.1 packaged templates
     status: passed
-    head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
+    head: e0420b8704f9d68119b8b262de6362835f6ae364
     detail: ticket.md, ticket.py, sweep.md and .gitattributes byte-identical.
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
+    head: e0420b8704f9d68119b8b262de6362835f6ae364
     detail: Ran 305 tests, OK (no tools/ code touched).
   - command: coga recurring launch autoclose-merged
     status: not-run
@@ -278,3 +278,15 @@ Task: `autofix/fix-autoclose-merged-script-step-exiting-2-before`
 Recorded: 2026-12-11T14:16:18+00:00
 
     Branch 'autoclose-agent-run' is not safe to publish. refs/heads/autoclose-agent-run does not contain latest origin/main. Rebase or merge before opening a PR, e.g. `git fetch origin main` then `git rebase origin/main`. Overlapping paths: coga/recurring/autoclose-merged/ticket.md, coga/recurring/autoclose-merged/ticket.py. Reconcile it and relaunch, or `coga block --task autofix/fix-autoclose-merged-script-step-exiting-2-before`.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `autofix/fix-autoclose-merged-script-step-exiting-2-before`
+Recorded: 2026-12-11T14:17:03+00:00
+
+    PR presentation: invalid YAML under ## PR: mapping values are not allowed here
+      in "<unicode string>", line 8, column 90:
+         ...  template (unsupported `autonomy: auto`, no ticket.py, so coga 0 ... 
+                                             ^
