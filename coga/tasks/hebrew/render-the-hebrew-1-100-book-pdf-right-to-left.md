@@ -30,16 +30,23 @@ step: 1 (implement)
 
 ## Description
 
-Depends on the Hebrew content ticket. Render 'first 100 hebrew words.pdf' (book 1-100) with tools.pdf and tools/book.typ.
+Render 'first 100 hebrew words.pdf' (book 1-100) with tools.pdf and tools/book.typ.
 
 ### Requirements
 - Right-to-left layout for Hebrew with correct bidi in mixed Hebrew/English lines (translations, grammar notes, parenthetical glosses). Typst supports RTL; book.typ currently assumes LTR throughout. Add text direction as a language setting with an LTR default, not a Hebrew branch.
 - A font with good niqqud placement under an open license (candidates: Noto Serif Hebrew, SBL Hebrew; check licenses). Check dagesh/shin-dot rendering by eye on a pilot page.
 - Prove the German and French book models (cache/pdf/*.json) and PDFs unchanged.
 - See course/book-pdf.
-- Verb appendix (if the Hebrew `json/verbs.json` exists by then; built by hebrew/hebrew-verb-appendix): `tools/book.typ` prints the Hebrew `participles.infinitive` as "infinitive participle <form>"; label it as the infinitive. Render present cells of אֲנִי / אֲנַחְנוּ written "a / b" (both genders) cleanly. Deferred from the hebrew/hebrew-verb-appendix peer review (2026-12-11).
+- Verb appendix (`json/verbs.json` exists; built by hebrew/generate-the-hebrew-verb-appendix): `tools/book.typ` prints the Hebrew `participles.infinitive` as "infinitive participle <form>"; label it as the infinitive. Render present cells of אֲנִי / אֲנַחְנוּ written "a / b" (both genders) cleanly. Deferred from the hebrew/hebrew-verb-appendix peer review (2026-12-11).
 
 ## Context
+
+### Inputs (ready 2026-12-11)
+- Content uses the Israeli cast (יוֹסִי, דָּנִי, עִידּוֹ, רוֹנִית, מָאיָה, לִיאַת)
+  and Israeli cities, with entry 60 (כְּ) fixed: TowerOfLLM-Hebrew 238fc67
+  (hub PR #27).
+- `json/verbs.json` is pushed: TowerOfLLM-Hebrew 2c24f76 (hub PR #34). Tense
+  labels come from the `tense_label` hook (e.g. the literary present of הָיָה).
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
@@ -128,14 +135,3 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
-
-## Inputs ready (2026-12-11)
-
-Nothing blocks the start any more:
-- Israeli cast and the entry 60 (כְּ) fix landed: TowerOfLLM-Hebrew 238fc67
-  (hub PR #27 merged 2026-12-10). The book uses the cast יוֹסִי, דָּנִי,
-  עִידּוֹ, רוֹנִית, מָאיָה, לִיאַת and Israeli cities.
-- `json/verbs.json` exists and is pushed: TowerOfLLM-Hebrew 2c24f76 (hub
-  PR #34, verb exceptions, merged 2026-12-11). So the verb-appendix
-  requirements apply. Note the tense labels from `tense_label`, such as
-  the literary present of הָיָה.
