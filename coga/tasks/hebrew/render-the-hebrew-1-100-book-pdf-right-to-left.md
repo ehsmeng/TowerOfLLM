@@ -1,6 +1,6 @@
 ---
 title: Render the Hebrew 1-100 book PDF right-to-left
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - course/book-pdf
@@ -25,7 +25,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 agent: claude
 ---
 
