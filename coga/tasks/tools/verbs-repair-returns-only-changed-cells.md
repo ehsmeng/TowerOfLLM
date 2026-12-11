@@ -31,9 +31,9 @@ Make the tools.verbs repair call return only the cells it changes, not the whole
 
 Today `GenRepair` (tools/verbs.py) is `{verb: GenVerb, actions}`: every repair call, and every retry of one, re-emits the full table (all tenses, persons, forms, examples, translations), even when it fixes one example. On the Hebrew top-20 run (hebrew/generate-the-hebrew-verb-appendix, 2026-12-11) output tokens were ~85% of the cost; after 5 verbs, repair + repair retries had written 50k of 125k output tokens, mostly unchanged cells copied back. Pointed Hebrew makes this worse (each niqqud mark costs tokens).
 
-Proposed: the repair schema returns a list of cell patches (tense, person, and the new form / example / translation, plus non-table fields such as participles or translation when needed) alongside `actions`; `repair_verb` applies them to the previous verb, then runs the same checks, kaikki cross-check and re-review as now. Retries resend only the patches. Keep the Repair cache format readable (cached repaired verbs must still load), or document a one-time migration.
+Proposed: the repair schema returns a list of cell patches (tense, person, and the new form / example / translation, plus the verb's top-level fields such as translation, or binyan/infinitive for Hebrew, when needed) alongside `actions`; `repair_verb` applies them to the previous verb, then runs the same checks, kaikki cross-check and re-review as now. Retries resend only the patches. Keep the Repair cache format readable (cached repaired verbs must still load), or document a one-time migration.
 
-Done when: (1) repair output is a patch list and `repair_verb` applies it, with unit tests for applying patches (incl. an unknown tense/person and a patch that breaks the checks); (2) the full suite passes; (3) the GenRepair request-schema change for German/French is deliberate and the pinned hashes in tools/test_verbs.py are updated with a note; German/French verbs.json still rebuild from their caches unchanged (repair is only called for uncached verbs); (4) a small paid trial (e.g. 2 Hebrew verbs into a scratch cache, not the course repo) reports repair output tokens and cost before vs after on the blackboard.
+Done when: (1) repair output is a patch list and `repair_verb` applies it, with unit tests for applying patches (incl. an unknown tense/person and a patch that breaks the checks), and the existing tests that build `GenRepair(verb=...)` rewritten for the new shape; (2) the full suite passes; (3) the GenRepair request-schema change for German/French is deliberate and the pinned hashes in tools/test_verbs.py are updated with a note; German/French verbs.json still rebuild from their caches unchanged (repair is only called for uncached verbs); (4) a small paid trial (e.g. 2 Hebrew verbs into a scratch cache, not the course repo) reports repair output tokens and cost before vs after on the blackboard.
 
 Out of scope: the generate retries (whole-table regeneration on failed checks, ~28% of output on the same run); file separately if wanted.
 
@@ -144,6 +144,23 @@ ordinary ticket.
   never mutates the kept verb.
 - An unknown tense/person in a patch should become a check problem that triggers a
   retry, the same way a broken form does, not an exception.
+
+### Patch design decisions to settle in implement (from the cold review)
+
+- A cell patch carries optional `form`, `text` and `en` and may touch both lists of
+  its tense. A patch that leaves a cell with a form but no example (or the reverse)
+  is a check problem.
+- Top-level field patches: `base` must not be patchable. Every other scalar on
+  `GenVerb`/`HebrewGenVerb` is a str, so a `{field, value}` patch works. Prefer an
+  enum (Literal) of the allowed field names, built per `gen_model`, so structured
+  output cannot name a field that doesn't exist.
+- Today a full-table repair *can* drop or add a person or tense (an impersonal verb,
+  an optional present or imperative). Patches as proposed cannot. Either decide that
+  is acceptable and say so in the PR, or add a delete op. Record the choice on the
+  blackboard.
+- Patch a deep copy (`g.model_copy(deep=True)`): `review_verb(..., prev)` and the
+  `review_texts` hook compare the new verb with `prev` to find rewritten examples, so
+  shared lists would make nothing look changed.
 - The repair *instructions* live in each language's `VERBS["prompts"]["repair"]`
   (`_VERB_REPAIR` in `german/wordlist.py`, `french/wordlist.py`,
   `hebrew/wordlist.py`) and currently ask for the whole table. They must change to
@@ -166,26 +183,32 @@ ordinary ticket.
   2026-12-11 top-20 run is in there, so per-verb repair output tokens can be summed
   for the trial verbs without paying for a "before" run. Its total was $9.17
   (out 380,026 tokens; Opus 5.5, effort high, retries 2, repair rounds 2).
-- "After": `CACHE_ROOT` is a fixed `cache/verbs`, and the CLI commits verbs.json in
-  the course repo. Do not run the CLI against `../TowerOfLLM-Hebrew` and do not touch
-  `cache/verbs/hebrew/`. Copy the gen/ and review/ cache files of 2 verbs that had
-  several repair calls in the baseline into a scratch cache dir (for example under
-  `cache/dev/`), point the run at it (by patching `CACHE_ROOT`, or with a small
-  `--cache` option if that is cleaner), and call `tools.verbs.run(...)` directly, as
-  the earlier Hebrew run did, with the same model/effort/retries/rounds. Reusing the
-  cached gen+review makes the repair input identical to the baseline's. Even so, the
-  model's output varies between runs, so report per-call output tokens as well as
-  totals.
+- "After": `CACHE_ROOT` is a fixed `cache/verbs`, the CLI commits verbs.json, and
+  `run()` always writes `<repo>/json/verbs.json`. It also loops over **all** top-N
+  verbs and pays for any verb (or shares) missing from the cache. So:
+  copy the whole `cache/verbs/hebrew/` (without `api.jsonl`) to a scratch dir under
+  `cache/dev/`, delete only the 2 trial verbs' `repair/` files there, point the run at
+  it (patch `CACHE_ROOT`, or add a small `--cache` option if cleaner), and pass a
+  scratch copy of `../TowerOfLLM-Hebrew` as `repo` so the real course repo is
+  untouched. Call `tools.verbs.run(...)` directly, as the earlier Hebrew run did, with
+  the same model/effort/retries/rounds. Pick 2 verbs that had several repair calls in
+  the baseline. Reusing the cached gen+review makes the repair input identical to the
+  baseline's. Even so, the model's output varies between runs, so report per-call
+  output tokens as well as totals. Never touch `cache/verbs/hebrew/` itself.
 - The key comes from `TOWER_ANTHROPIC_KEY` only (repo default). The trial costs about
-  a dollar. Confirm with the owner before spending.
+  a dollar: ask the owner before spending (attended), or `coga block` with the
+  planned command and estimate (unattended) and wait for `coga unblock`.
 
 ### Gotchas
 
 - German and French verbs.json are rebuilt from their caches (`cache/verbs/german`,
   `cache/verbs/french`), so repair never runs for them. Check done criterion 3 by
   calling `tools.verbs.run(...)` directly for each (the CLI commits verbs.json in the
-  course repo), then `git diff --exit-code json/verbs.json` in the course repo and
-  restore it if anything changed. `Generator` refuses to start without
+  course repo) against a scratch copy of the course repo. `run()` writes today's date
+  into the file notes and into every verb's note (`generated by … (tools/verbs.py,
+  <today>)`), so a plain diff against the committed file always fails: compare the
+  rebuild on main with the rebuild on the branch (same day), or diff with dates
+  masked. `Generator` refuses to start without
   `TOWER_ANTHROPIC_KEY`, but a fully cached run makes no calls, so set it to a dummy
   value: an accidental API call then fails loudly. No new `api.jsonl` lines should
   appear. Do not commit or push in the course repos.
