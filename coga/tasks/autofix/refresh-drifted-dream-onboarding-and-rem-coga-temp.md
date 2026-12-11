@@ -2,7 +2,7 @@
 title: Refresh drifted dream, onboarding and _rem coga templates
 status: draft
 owner: ehsmeng
-workflow: null
+workflow: code/with-self-review
 ---
 
 ## Description
@@ -15,7 +15,58 @@ Local Coga templates drifted from the coga 0.4.1 packaged copies (resources/temp
 
 Decide per file: adopt the packaged copy byte-identical, or keep a deliberate local adaptation and say why. Check that any adopted template needs no other repo setup first.
 
+Done when each of the three files is either byte-identical to its packaged twin (or, for `_rem`, which has no twin, fixed or removed), or carries a deliberate local adaptation whose reason is in the PR description; `coga validate` passes; and the change is merged via PR.
+
 ## Context
+
+### Where the packaged copies are
+
+Installed coga 0.4.1 is a uv tool. Templates live at
+`~/.local/share/uv/tools/coga/lib/python3.11/site-packages/coga/resources/templates/coga/`
+(resolve with the uv tool's python: `files('coga.resources').joinpath('templates','coga')`;
+the repo's `.venv` python has no coga). These are the `coga init` copies; init
+copies them once and never refreshes, which is why the local files drifted.
+Twins: `recurring/dream/ticket.md`, `workflows/build/onboarding.md`. There is
+**no** packaged `recurring/_rem/` — the placeholder exists only locally.
+
+### Per-file findings (from authoring, 2026-12-11)
+
+- **dream** — local is ~12.6 KB vs ~43 KB packaged. Packaged drops
+  `autonomy: interactive`, adds an agent capability preflight, shards the
+  knowledge scan and contract audit to subagents, runs Phases 1 and 5 as
+  `coga run validate-drift` / `coga run cleanup-orphan-markers` directly
+  from the Dream task (no child worker tasks), gates deletion via
+  `coga run delete-task`, and Phase 4 deletes only *eligible* done tickets.
+  All four recipes are registered in 0.4.1 (`coga run <recipe> --help`
+  works). It also reads `bootstrap/dream/...` skills from the package, so it
+  needs no local skills. Still verify nothing in `coga/coga.toml` (e.g. the
+  dream schedule, agent config for subagent sharding) needs changing.
+- **build/onboarding** — packaged resolves `<contexts-dir>` from
+  `[layout] contexts`, creates starter drafts with an explicit `--workflow`
+  (`code/design-then-implement` or `draft-for-human`, both bundled), and
+  publishes with `coga run publish-state` instead of ending in
+  `coga mark done`. Local still has the `create_task` /
+  `marketing/coga-ticket-creates` bare-draft text. No known local reason to
+  keep the drift.
+- **_rem** — inert (`_`-prefixed dirs are skipped by `coga recurring`) but
+  advertises the removed `autonomy:` key and its `script`/`auto`/`interactive`
+  modes. Options: delete it (it has no upstream twin), or remove the
+  `autonomy` line and its comment and say that a template becomes
+  script-backed via a sibling `ticket.py` (as `recurring/skill-update/` and
+  `recurring/autoclose-merged/` now do). Decide and justify in the PR.
+
+### Related
+
+- Sibling `autofix/adopt-the-packaged-script-backed-skill-update-temp`
+  (PR #37, merged) did the same byte-identical adoption for skill-update;
+  follow its shape.
+- `coga/upstream-coga.md` has entries `2026-11-30-local-build-onboarding-md-is-an-outdated-shadow-of-the-packaged-workflow`
+  and `2026-12-10-follow-up-to-the-2026-11-30-onboarding-and-digest-entries`
+  about this drift. The file is append-only: do not edit those entries;
+  optionally append a short entry noting the local copies were refreshed
+  (or mention it in the PR only).
+- Out of scope: other drifted templates (e.g. autoclose-merged prose about
+  the digest spool) and upstream fixes to coga itself.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
