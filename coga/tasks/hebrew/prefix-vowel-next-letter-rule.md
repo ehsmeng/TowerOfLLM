@@ -211,6 +211,10 @@ independent: the same model implemented the change. Two findings:
    Test added. Fix commit self-reviewed only (not re-run through /code-review).
 No terminal/rendered surface involved; tests cover it.
 
+## Follow-ups (not discharged by the merge)
+
+- `hebrew/note-prefix-vowel-exemptions-in-word-list-context` (draft): add the two exemptions (וָ free; prefix before a name unchecked) to the `hebrew/word-list` context.
+
 ## PR
 
 ```yaml
@@ -241,3 +245,13 @@ checks:
     base: 5f368e04b9e3dc8c9c1c5f6b2454d4e397037dec
     detail: Ran 280 tests, OK.
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/prefix-vowel-next-letter-rule`
+Recorded: 2026-12-11T06:13:29+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
