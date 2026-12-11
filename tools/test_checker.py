@@ -260,7 +260,8 @@ class French(unittest.TestCase):
 class Hebrew(unittest.TestCase):
     """Pointed text: prefixes split against the word list (bind_words), niqqud
     normalized for matching (hebrew/wordlist.py)."""
-    FORMS = ["אֲנִי", "הַ", "בְּ", "וְ", "לְ", "שֶׁ", "בַּיִת", "לִי", "שֶׁלִּי", "כׇּל", "הַיּוֹם", "הוּא"]
+    FORMS = ["אֲנִי", "הַ", "בְּ", "וְ", "לְ", "שֶׁ", "בַּיִת", "לִי", "שֶׁלִּי", "כׇּל", "הַיּוֹם", "הוּא",
+             "זֶה", "עִיר", "חָבֵר", "עֲבוֹדָה", "אֱלוֹהִים", "שְׁנַיִם", "יְמֵי"]
 
     def setUp(self):
         self.he = load_language_module(REPO / "hebrew")
@@ -280,9 +281,40 @@ class Hebrew(unittest.TestCase):
     def test_prefix_needs_a_vowel_it_can_take(self):
         self.assertEqual(self.toks("הִבַּיִת"), ["הִבַּיִת"])       # ה takes the article vowels only
         self.assertEqual(self.toks("בֻּבַּיִת"), ["בֻּבַּיִת"])     # qubuts: never a prefix vowel
-        self.assertEqual(self.toks("לִבַּיִת"), ["לְ", "בַּיִת"])   # hiriq ל is a real prefix vowel
+        self.assertEqual(self.toks("לִשְׁנַיִם"), ["לְ", "שְׁנַיִם"])   # hiriq ל is a real prefix vowel
         self.assertEqual(self.toks("מִלִּי"), ["מִ", "לִי"])
         self.assertEqual(self.toks("מַלִּי"), ["מַלִּי"])
+
+    def test_prefix_vowel_fits_the_next_letter(self):
+        for word in ("הָבַּיִת", "בָּבַּיִת", "הֶבַּיִת", "לֶזֶה"):   # qamats, segol: not before ב / ז
+            self.assertEqual(self.toks(word), [word])
+        self.assertEqual(self.toks("לָעִיר"), ["לְ", "עִיר"])       # qamats before a guttural
+        self.assertEqual(self.toks("בָּזֶה"), ["בְּ", "זֶה"])        # or pretonic before ז
+        self.assertEqual(self.toks("הֶחָבֵר"), ["הַ", "חָבֵר"])     # segol before ה ח ע
+        self.assertEqual(self.toks("בַבַּיִת"), ["בְּ", "בַּיִת"])   # patach is free, dagesh or not
+        self.assertEqual(self.toks("בַּבַיִת"), ["בְּ", "בַּיִת"])
+
+    def test_prefix_hiriq_needs_a_shva_or_yod(self):
+        for word in ("בִּבַּיִת", "לִבַּיִת", "וִבַּיִת", "וִהַבַּיִת"):
+            self.assertEqual(self.toks(word), [word])
+        self.assertEqual(self.toks("בִּימֵי"), ["בְּ", "יְמֵי"])
+        self.assertEqual(self.toks("וִלְבַּיִת"), ["וְ", "לְ", "בַּיִת"])  # checked inside the prefix too
+        self.assertEqual(self.toks("מִזֶּה"), ["מִ", "זֶה"])        # מ: hiriq is its own vowel
+
+    def test_prefix_vowel_copies_a_hataf(self):
+        self.assertEqual(self.toks("לַעֲבוֹדָה"), ["לְ", "עֲבוֹדָה"])
+        self.assertEqual(self.toks("בֶּאֱלוֹהִים"), ["בְּ", "אֱלוֹהִים"])
+        self.assertEqual(self.toks("בֶּאֲנִי"), ["בֶּאֲנִי"])       # segol before hataf patach
+
+    def test_prefix_vav_qamats_before_any_letter(self):
+        self.assertEqual(self.toks("וָזֶה"), ["וְ", "זֶה"])         # וָ before a stressed syllable
+        self.assertEqual(self.toks("וָלִי"), ["וְ", "לִי"])
+        self.assertEqual(self.toks("וֶבַּיִת"), ["וֶבַּיִת"])       # but וֶ keeps the segol rule
+        self.assertEqual(self.toks("וֶחָבֵר"), ["וְ", "חָבֵר"])
+
+    def test_next_letter_rule_skipped_before_a_name(self):
+        self.assertEqual(self.toks("לָיוֹסִי"), ["לְ", "יוסי"])     # names have no fixed pointing
+        self.assertEqual(self.toks("לֻיוֹסִי"), ["לֻיוֹסִי"])       # the vowel table still holds
 
     def test_whole_form_wins(self):
         self.assertEqual(self.toks("שֶׁלִּי"), ["שֶׁלִּי"])       # "my", not שֶׁ + לִי

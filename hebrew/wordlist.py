@@ -357,8 +357,8 @@ PATACH, QAMATS_, SEGOL, TSERE, HIRIQ = "\u05b7", "\u05b8", "\u05b6", "\u05b5", "
 SHIN_DOT, SIN_DOT = "\u05c1", "\u05c2"
 _ARTICLE = {PATACH, QAMATS_, SEGOL}                 # the article, also hidden in ב כ ל
 # The vowels a prefix letter can carry (DAGESH alone: the shuruk וּ). A token
-# whose leading letters have any other vowel is not split: הָבַּיִת and
-# בִּבַּיִת stay one unknown word.
+# whose leading letters have any other vowel is not split: הִבַּיִת and
+# בֻּבַּיִת stay one unknown word.
 PREFIX_VOWELS = {
     "ו": {SHVA, DAGESH, PATACH, QAMATS_, HIRIQ, SEGOL},
     "ה": _ARTICLE,
@@ -368,17 +368,49 @@ PREFIX_VOWELS = {
     "מ": {HIRIQ, TSERE},
     "ש": {SEGOL},
 }
+# Next-letter rule ("b+"): a vowel legal for the letter must also fit the
+# letter after it, so הָבַּיִת and בִּבַּיִת stay one unknown word. Patach is
+# free: the nakdan drops the article's dagesh itself (בַּדָבָר). On ה ב כ ל,
+# qamats goes before the gutturals, or before ז (pretonic בָּזֶה, לָזוֹ), and
+# segol before ה ח ע; on ב כ ל ו, hiriq goes before a shva or a yod
+# (בִּשְׁבִיל, בִּימֵי). A vowel copying the next letter's hataf is always fine
+# (לַעֲבוֹדָה, בֶּאֱלוֹהִים).
+HATAF = {"\u05b2": PATACH, "\u05b1": SEGOL, "\u05b3": QAMATS_}
+BEFORE = {QAMATS_: set("אערהחז"), SEGOL: set("החע")}
 
 
-def _prefix_vowels_ok(prefix: str) -> bool:
-    """Each letter of a pointed prefix carries one vowel it can take."""
-    for m in _LEAD.finditer(form_key(prefix)):
-        letter, pts = m.group()[0], m.group()[1:]
-        if letter == "ו" and pts == DAGESH:
-            vowel = DAGESH
-        else:
-            vowel = "".join(c for c in pts if c not in (DAGESH, SHIN_DOT, SIN_DOT))
-        if vowel not in PREFIX_VOWELS.get(letter, ()):
+def _vowel(unit: str) -> str:
+    """The vowel on a pointed letter (DAGESH for a shuruk וּ)."""
+    letter, pts = unit[0], unit[1:]
+    if letter == "ו" and pts == DAGESH:
+        return DAGESH
+    return "".join(c for c in pts if c not in (DAGESH, SHIN_DOT, SIN_DOT))
+
+
+def _fits_next(letter: str, vowel: str, nxt: str) -> bool:
+    """The next-letter rule for one prefix letter; nxt is the pointed letter
+    after it (in the prefix or the stem)."""
+    if letter not in "והבכל" or not nxt:
+        return True
+    if any(HATAF.get(c) == vowel for c in nxt[1:]):
+        return True
+    if vowel == HIRIQ:
+        return SHVA in nxt[1:] or nxt[0] == "י"
+    if letter == "ו" and vowel == QAMATS_:   # וָ before a stressed syllable (יוֹם וָלַיְלָה)
+        return True
+    return vowel not in BEFORE or nxt[0] in BEFORE[vowel]
+
+
+def _prefix_vowels_ok(prefix: str, stem: str = "") -> bool:
+    """Each letter of a pointed prefix carries one vowel it can take, and
+    (with the stem given) one that fits the letter after it."""
+    units = [m.group() for m in _LEAD.finditer(form_key(prefix + stem))]
+    n = len(_LEAD.findall(form_key(prefix)))
+    for i, unit in enumerate(units[:n]):
+        vowel = _vowel(unit)
+        if vowel not in PREFIX_VOWELS.get(unit[0], ()):
+            return False
+        if stem and not _fits_next(unit[0], vowel, units[i + 1] if i + 1 < len(units) else ""):
             return False
     return True
 
@@ -395,7 +427,10 @@ def _split_known(token: str) -> list[str]:
             pos = m.end()
         else:
             bare = strip_points(token[:pos])
-            if bare in PREFIXES and pos < len(token) and _prefix_vowels_ok(token[:pos]):
+            # Before a name the next-letter rule is skipped: names have no
+            # standard pointing, so neither has the prefix (niqqud_diffs).
+            stem = "" if _name(token[pos:]) else token[pos:]
+            if bare in PREFIXES and pos < len(token) and _prefix_vowels_ok(token[:pos], stem):
                 rest = _split_known(_stem(token[pos:]))
                 if _known(rest[-1]):
                     return [PREFIXES[bare]] + rest
