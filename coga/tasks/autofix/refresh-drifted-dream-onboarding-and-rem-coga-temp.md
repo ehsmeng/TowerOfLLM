@@ -23,7 +23,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (self-qa)
+step: 3 (pr)
 agent: claude
 ---
 
@@ -207,42 +207,81 @@ Commit 78eab9e on `refresh-coga-templates` (pushed, rebased on origin/main c8b37
   0.4.1 neither ships nor references it; nothing depends on it.
 - Did not append to `coga/upstream-coga.md`; mention the refresh in the PR.
 
+## Self-QA (2026-12-11)
+
+Review form: `/code-review` (default effort) invoked as a forked Claude skill agent
+against `main...refresh-coga-templates` at pre-rebase head 78eab9e — it **returned**.
+Self-review (same agent family as implement), not independent. `/simplify` ran
+(4 parallel reviewers: reuse, simplification, efficiency, altitude) — all **returned**.
+I also reviewed the diff directly (cmp against packaged copies, `_rem` reference sweep,
+coga 0.4.1 path-resolution code).
+
+Findings and disposition:
+- **Pre-review publication (process, important):** state sync commit `a31050d`
+  ("Sync coga state before checkout return") on main already carried the Dream
+  refresh and the `_rem` deletion, so they reached main without PR review
+  (`coga/internals/state-publication` "Pre-review state publication hazard").
+  Content is identical to what was owner-approved, so no revert; rebased the branch
+  onto origin/main 7b7c7d4 and the PR now carries only `build/onboarding.md`.
+  The PR body must say Dream/_rem landed via a31050d.
+- `/code-review`: Dream template line ~451 (Phase 5 cleanup gate) assumes a
+  directory ticket (`<dir>/ticket.md`), so bare-file tickets can never match. Not
+  fixed here: an edit breaks byte-identity, and the recipe that actually implements
+  Phase 5 (`coga/dream_cleanup_orphan_markers.py:132-135`) has the same
+  directory-only scan and currently always ends `human-needed` (line 284), so a
+  prose fix would change nothing. Upstream coga issue — candidate entry for
+  `coga/upstream-coga.md`.
+- `/simplify` simplification: `coga/coga.toml:10-13` comment still points at the
+  `autonomy: auto` skip-permissions config, which 0.4.1 rejects. Outside the diff and
+  agents may not edit coga.toml — follow-up for the owner.
+- `/simplify` reuse/altitude: no findings. Copying is the right depth: coga 0.4.1
+  only falls back to the package for contexts and skills, not recurring templates or
+  `build/onboarding`, and no command refreshes them.
+- `/simplify` efficiency: no actionable findings (Dream Phase 4 per-branch
+  `ls-remote` is an upstream nicety).
+- No code edits from the QA pass; only the rebase and a reworded commit message.
+
+Checks at head c76794b (base 7b7c7d4): cmp of both files vs packaged — identical;
+`_rem` absent; `coga validate` — All good (21 tasks); unittest — Ran 305, OK.
+No terminal-only surfaces touched (Markdown templates only).
+
 ## PR
 
 ```yaml
-title: Refresh drifted dream and onboarding coga templates, drop _rem
+title: Refresh drifted build/onboarding coga workflow template
 author: claude
-author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch, COGA_EXPECTED_AGENT=claude.
-head: 78eab9e15ea19364ca4cc438740448b0b0154d71
-base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
+author_evidence: Implement and self-QA sessions ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch, COGA_EXPECTED_AGENT=claude.
+head: c76794b8d625bed194859ee8e2837dd3e43a4870
+base: 7b7c7d4fa02bc83e6d8cd7eaa2939df12f6d1d1c
 depth: skim
-rationale: Two files are verbatim copies of the installed coga 0.4.1 templates (verifiable with cmp) and one inert placeholder is deleted; no code changes.
-implementation: Copies packaged recurring/dream/ticket.md and workflows/build/onboarding.md over the drifted local copies byte-identical and deletes the local-only recurring/_rem placeholder.
-deviations: None. _rem deleted rather than fixed, per owner decision, because coga 0.4.1 no longer ships a _rem template and nothing depends on it.
-limitations: Dream and coga build were not run end to end; Dream's preflight prerequisites (writable git common dir, git ls-remote origin main, gh auth status) and recipe registration (validate-drift, cleanup-orphan-markers, delete-task, publish-state) were checked by hand. Re-check with cmp after any coga upgrade.
+rationale: The single remaining file is a verbatim copy of the installed coga 0.4.1 template (verifiable with cmp); no code changes.
+implementation: Copies packaged workflows/build/onboarding.md over the drifted local copy byte-identical. The Dream template refresh and recurring/_rem deletion from the same ticket already reached main through coga state-sync commit a31050d before review; their content is byte-identical to packaged (Dream) and owner-approved (_rem deletion).
+deviations: Dream and _rem changes are not in this PR's diff because state sync published them to main ahead of the PR (pre-review state publication hazard). Reviewers can verify them on main with cmp.
+limitations: coga build and Dream were not run end to end; Dream preflight prerequisites and recipe registration were checked by hand. Known upstream issue left unfixed to keep byte-identity - Dream Phase 5 cleanup gate (template ~line 451 and recipe dream_cleanup_orphan_markers.py) only handles directory tickets, not bare-file tickets; the recipe currently always ends human-needed. Follow-up outside scope - coga/coga.toml lines 10-13 comment still references the removed autonomy auto skip-permissions config. Re-check with cmp after any coga upgrade.
 files:
-  coga/recurring/dream/ticket.md: Adopt coga 0.4.1 packaged Dream template byte-identical (drops removed autonomy key, adds preflight and sharded scans).
-  coga/workflows/build/onboarding.md: Adopt coga 0.4.1 packaged build/onboarding workflow byte-identical.
-  coga/recurring/_rem/ticket.md: Delete inert placeholder with no packaged twin that advertised removed autonomy/assignee keys.
+  coga/workflows/build/onboarding.md: Adopt coga 0.4.1 packaged build/onboarding workflow byte-identical (contexts dir from [layout] contexts, --workflow on starter drafts, coga run publish-state then coga bump).
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: Code review belongs to a later workflow step; not run during implement.
+  reviewer: Claude Opus 5.5 via /code-review (default effort, forked skill agent) plus /simplify (4 reviewer subagents)
+  kind: tool
+  independence: self-review
+  status: returned
+  reviewed_head: 78eab9e15ea19364ca4cc438740448b0b0154d71
+  reviewed_base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
+  detail: Reviewed main...branch before rebase (all three files). One finding (Dream Phase 5 bare-file tickets), dispositioned as upstream; no edits. Rebase onto 7b7c7d4 only dropped hunks already on main; onboarding.md content unchanged, so coverage carries over.
 checks:
-  - command: cmp <packaged>/recurring/dream/ticket.md coga/recurring/dream/ticket.md && cmp <packaged>/workflows/build/onboarding.md coga/workflows/build/onboarding.md
+  - command: cmp <packaged>/recurring/dream/ticket.md coga/recurring/dream/ticket.md && cmp <packaged>/workflows/build/onboarding.md coga/workflows/build/onboarding.md && test ! -e coga/recurring/_rem
     status: passed
-    head: 78eab9e15ea19364ca4cc438740448b0b0154d71
-    base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
-    detail: Both files identical to coga 0.4.1 resources/templates/coga copies.
+    head: c76794b8d625bed194859ee8e2837dd3e43a4870
+    base: 7b7c7d4fa02bc83e6d8cd7eaa2939df12f6d1d1c
+    detail: Both files identical to coga 0.4.1 resources/templates/coga copies; _rem absent.
   - command: coga validate
     status: passed
-    head: 78eab9e15ea19364ca4cc438740448b0b0154d71
-    base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
-    detail: All good (21 tasks checked); --json also exit 0.
+    head: c76794b8d625bed194859ee8e2837dd3e43a4870
+    base: 7b7c7d4fa02bc83e6d8cd7eaa2939df12f6d1d1c
+    detail: All good (21 tasks checked).
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 78eab9e15ea19364ca4cc438740448b0b0154d71
-    base: c8b37bc7cd37dd80a426185cda0b6e6675d69440
-    detail: Ran 305 tests, OK (unaffected by this change; no Python touched).
+    head: c76794b8d625bed194859ee8e2837dd3e43a4870
+    base: 7b7c7d4fa02bc83e6d8cd7eaa2939df12f6d1d1c
+    detail: Ran 305 tests, OK (no Python touched).
 ```
