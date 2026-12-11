@@ -255,6 +255,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 ## Dev
 
 branch: hebrew-content-generation-context
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/32
 
 ## Notes (execute, 2026-12-11)
 
