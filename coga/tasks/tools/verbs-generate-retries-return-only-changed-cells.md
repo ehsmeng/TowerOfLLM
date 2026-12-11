@@ -22,7 +22,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -203,3 +203,78 @@ branch: verbs-gen-retry-patches
   index) = full-table retry, as today.
 - Patch mode patches the last full table; a failed patch attempt re-patches that same
   table, quoting previous patches + their problems (as repair_verb does).
+
+## Handoff (implement, 2026-12-11)
+
+- `tools/verbs.py`: new `patchable(g, problems)` (the prefix rule, plus the
+  `NO_SUCH_FORM` constant that crosscheck now uses) and `fix_prompt(...)` (problems shown as
+  issues + the vs-kaikki note). `generate_verb` retries patchable failures with the
+  repair prompt + `repair_model(lang)` (label `verb <base> retry N patches`) and the rest
+  with today's full-table `retry_prompt`. The previous-patches tail of `repair_prompt`
+  moved into `_retry_tail`, shared by both (repair's text is byte-identical; repair tests
+  pass). Out of retries with a patched table that fails a check: keep the table it
+  patched (then raise only if that table fails check_verb, as before).
+- Tests: `GenerateRetry` in tools/test_verbs.py covers the patch path, the structural
+  fallback, failed patches re-patching the same table while quoting the previous ones
+  (including an unknown-cell patch), the last patch failing (keeps the table or raises),
+  and `patchable`. 310 tests OK. No prompt or schema pin moved.
+- Criterion 3: scratch trees of main and the branch (`cache/dev/gen-retry-c3/`), with
+  scratch course-repo copies, `TOWER_ANTHROPIC_KEY=dummy` and `tools.verbs.run(...)` for
+  German and French (top 20). verbs.json and caches are byte-identical main vs branch, and
+  api.jsonl gained no lines. French differs from the committed file only in dates; German
+  shows the known drift. (Run on f763f7d; the rebase only brought in Coga state, so
+  the code tree is the same.)
+- Criterion 4: owner approved. Paid trial `cache/dev/gen-retry-trial/` (scratch Hebrew
+  cache + repo, `trial.py יָכוֹל נָתַן`, review off, force on those two). One run, $0.37 in total.
+  Both verbs end with 0 mismatches.
+
+  | generate retries (יָכוֹל, נָתַן) | calls | out tokens | out/retry | cost | cost/retry |
+  |---|---|---|---|---|---|
+  | before (baseline api.jsonl) | 4 | 16,483 | 4,121 | $0.385 | $0.096 |
+  | after (patches) | 3 | 1,295 | 432 | $0.085 | $0.028 |
+
+  Output per retry is down 90% and cost per retry down 71% (input, about 4k uncached, now
+  dominates). Scaled to the baseline run's 36k retry output tokens, that saves roughly
+  32k of ~380k output tokens (~8%).
+- Observation: on נָתַן the model first *dismissed* the kaikki mismatch (no patch). The next
+  retry quotes the empty patches but not the dismissal reason, and the model then complied.
+  That is the same persistence as today's full retries, only cheaper. Not changed here.
+
+## PR
+
+```yaml
+title: "verbs: retry cell-level generate failures as patches"
+author: claude-opus-5-5
+author_evidence: Implemented in this attended Claude Code session (Opus 5.5), launch b743cdef.
+head: 33e10b3e8fd7430bd28fd4b7bfeb42616be72d37
+base: c2d066658934a7694a4fb270f63306c74e843b8d
+depth: normal
+rationale: Changes the generate retry loop's control flow and request routing; read generate_verb and patchable closely. Prompts and schemas are unchanged.
+implementation: generate_verb routes retries whose problems all name existing cells, patchable fields or participles to the repair prompt + GenRepair, applying patches to a copy of the last full table; structural problems keep the full-table retry. A failed patch retry re-patches the same table and quotes the previous patches.
+deviations: Owner chose the repair prompt + unchanged GenRepair (actions included) over a new schema, so there are no new pins; the ticket expected a possible new pin.
+limitations: The classification uses message prefixes ("tense.person:", field, "participle.") plus the NO_SUCH_FORM marker; a new check message with an unusual prefix falls back to a full retry (safe, just not cheaper). A dismissal reason is not quoted on the next retry.
+files:
+  tools/verbs.py: patchable, fix_prompt, _retry_tail, NO_SUCH_FORM and the patch path in generate_verb; module docstring.
+  tools/test_verbs.py: GenerateRetry tests for the patch path, fallback, failed patches and patchable.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: No code review has run yet; the later workflow steps own it.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 33e10b3e8fd7430bd28fd4b7bfeb42616be72d37
+    base: c2d066658934a7694a4fb270f63306c74e843b8d
+    detail: Ran 310 tests, OK.
+  - command: TOWER_ANTHROPIC_KEY=dummy python c3.py (tools.verbs.run german/french top 20, main vs branch scratch trees)
+    status: passed
+    head: f763f7d
+    base: 3f8411d970f9c4e9b7bf2887d775012ee336d4e9
+    detail: verbs.json and caches identical main vs branch, no new api.jsonl lines. Pre-rebase commit with the same code tree as head.
+  - command: PYTHONPATH=. python cache/dev/gen-retry-trial/trial.py יָכוֹל נָתַן
+    status: passed
+    head: f763f7d
+    base: 3f8411d970f9c4e9b7bf2887d775012ee336d4e9
+    detail: Paid trial; 3 patch retries, 1,295 output tokens ($0.085) vs a baseline of 4 retries with 16,483 ($0.385); both verbs end with 0 mismatches.
+```
