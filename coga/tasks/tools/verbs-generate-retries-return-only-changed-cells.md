@@ -142,6 +142,24 @@ ordinary ticket.
 - On a repair retry, `repair_prompt(..., last)` quotes the previous rejected patches.
   Decide whether a generate retry needs the same.
 
+### Decisions settled at authoring (2026-12-11)
+
+- Mixed problems: if a retry has any structural `check_verb` problem, it is a full-table
+  retry. Patches are only for cell- or field-level problems (kaikki mismatches and the like).
+- A failed patch retry follows the repair loop: it uses up one retry, the next attempt sends
+  fresh patches against the original verb and quotes the previous patches, and
+  `apply_patches` problems count as failed checks.
+- The gen system prompt (`lang.prompts["gen"]`) asks for a full table, so a patch retry
+  under it would contradict itself. Implement chooses either a new retry system prompt
+  (new pin) or a reuse of the repair prompt's wording, and records the choice on the
+  blackboard.
+- A new retry request schema gets a new entry in `test_request_schemas_pinned` (a new pin,
+  not a moved one). The existing GenShares/GenVerb/VerbReview/GenRepair pins and
+  `repair_model(lang) is GenRepair` stay as they are.
+- Paid trial: the candidates are יָכוֹל and נָתַן, the only baseline verbs with 2 generate
+  retries. Ask the owner before spending, during the implement step. Do not leave it
+  for owner review.
+
 ### Verifying (lessons from tools/verbs-repair-returns-only-changed-cells)
 
 - Criterion 3: call `tools.verbs.run(...)` directly, not the CLI, which commits in the
