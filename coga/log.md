@@ -623,3 +623,4 @@
 2026-12-11 18:06 v1 [hebrew/render-the-hebrew-1-100-book-pdf-right-to-left] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-11 18:06 v1 [hebrew/render-the-hebrew-1-100-book-pdf-right-to-left] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-11 18:06 v1 [hebrew/render-the-hebrew-1-100-book-pdf-right-to-left] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-11 18:21 v1 [hebrew/render-the-hebrew-1-100-book-pdf-right-to-left] [agent:claude] advanced to step 2 (peer-review) → codex

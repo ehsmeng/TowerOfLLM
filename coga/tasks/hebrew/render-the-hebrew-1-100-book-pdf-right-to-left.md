@@ -25,7 +25,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -153,3 +153,87 @@ branch: hebrew-rtl-book
   EB Garamond / Source Sans 3. SBL Hebrew rejected: not an open license.
 - Direction comes from the existing `DIRECTION` hook in `<lang>/wordlist.py`
   (default "ltr").
+
+## Implement handoff (2026-12-11)
+
+Done on `hebrew-rtl-book` (f12b098, pushed). Decisions and how it works are
+recorded in `coga/contexts/course/book-pdf` § "Right-to-left books" (committed
+with the code).
+
+- `tools/pdf.py`: reads `DIRECTION` (BookError unless ltr/rtl); model gets
+  `language.dir` only when rtl, entry `translit` only when set (in
+  `SMART_KEYS`), so LTR models stay byte-identical.
+- `tools/book.typ`: `RTL` flag; `target()` sets dir rtl; `quoted()` boxes
+  target words in English lines (ahead note, "of <base>", "form of",
+  participles); `over()` stacks target/English as separate paragraphs for RTL;
+  pairs and tense tables mirror; § marks boxed LTR; doc-level show rule boxes
+  RTL phrases in English strings (fixed `שֶׁל + 1st person` morph jumbling);
+  headword leading 0.9em for RTL (niqqud touched the translit line); index
+  initials use the first codepoint (no niqqud); colophon credits Noto Hebrew
+  when native_name is Hebrew script; "infinitive" key prints as "infinitive".
+- Fonts vendored: Noto Serif Hebrew Regular/Medium/SemiBold/Bold, Noto Sans
+  Hebrew Regular/SemiBold, OFL texts (notofonts/hebrew releases
+  NotoSerifHebrew-v2.004, NotoSansHebrew-v3.001, `full/ttf`).
+- Verification: German and French models rebuilt before/after are
+  byte-identical; full PDFs identical after stripping CreationDate/ModDate,
+  /ID and XMP ids (two runs of unchanged code differ only there). Script:
+  normalise those fields, compare bytes. Hebrew: dagesh, shin/sin dots,
+  hataf vowels checked by eye at 400 dpi; longest "a / b" present cell
+  (מְדַבְּרִים / מְדַבְּרוֹת) fits one line.
+- Book rendered: TowerOfLLM-Hebrew 5548712 `first 100 hebrew words.pdf`
+  (172 pages, 2.5 MB), pushed to origin/main at the owner's request
+  (2026-12-11), ahead of the hub PR. Re-render and push again if the template
+  changes in review.
+- Known limitation (accepted in context): a Hebrew sentence quoted in an
+  explanation with an internal comma shows its halves left to right
+  (`relative.mi_she`, `politeness.bevakasha`); fixing needs data markup.
+- Typst lays out word-index rows for Hebrew right to left (number left, form
+  flush right): left as is, it reads naturally.
+
+## PR
+
+```yaml
+title: Render right-to-left course books (Hebrew 1-100)
+author: claude
+author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch.
+head: f12b098b7edfd19cb14144e5f18621a359aaf17e
+base: f3bfedb3276a6a1593ab1dc09e3d00fa0c5f7b77
+depth: deep
+rationale: Shared template change affecting every book; LTR byte-identity was verified, but the RTL layout is new and only checked by eye, and no independent review has run.
+implementation: DIRECTION hook drives an RTL mode in book.typ (mirrored pairs and verb tables, bidi isolation of RTL phrases in English text, translit line, Hebrew fallback fonts); infinitive label fix.
+deviations: Also prints translit (owner decision 2026-12-11, not in the ticket text).
+limitations: Hebrew sentences quoted with an internal comma inside English explanations show their halves left to right; the course-repo PDF (TowerOfLLM-Hebrew 5548712) was pushed before this PR merges, so a review change to the template needs a re-render.
+files:
+  coga/contexts/course/book-pdf/SKILL.md: Record the owner's RTL layout decisions, fonts and the measured Hebrew build.
+  docs/format.md: List the vendored Hebrew fonts.
+  fonts/NotoSansHebrew-Regular.ttf: Hebrew fallback for sans labels and index initials.
+  fonts/NotoSansHebrew-SemiBold.ttf: Hebrew fallback for semibold sans labels.
+  fonts/NotoSerifHebrew-Bold.ttf: Hebrew fallback, bold weight.
+  fonts/NotoSerifHebrew-Medium.ttf: Hebrew fallback, medium weight.
+  fonts/NotoSerifHebrew-Regular.ttf: Hebrew fallback for target text.
+  fonts/NotoSerifHebrew-SemiBold.ttf: Hebrew fallback for headwords and verb forms.
+  fonts/OFL-NotoSansHebrew.txt: License for the vendored Noto Sans Hebrew.
+  fonts/OFL-NotoSerifHebrew.txt: License for the vendored Noto Serif Hebrew.
+  tools/book.typ: RTL layout mode, bidi isolation, translit, infinitive label, niqqud-free index initials.
+  tools/pdf.py: Read DIRECTION; add language.dir and entry translit to the model only when set.
+  tools/test_pdf.py: Cover the dir/translit keys, LTR model unchanged, bad DIRECTION, RTL compile.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: No code review yet; the workflow's later review step owns it. The owner chose the layout options but has not reviewed the diff.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: f12b098b7edfd19cb14144e5f18621a359aaf17e
+    base: f3bfedb3276a6a1593ab1dc09e3d00fa0c5f7b77
+    detail: Ran 316 tests, OK (on the committed tree; no edits after the run).
+  - command: python -m tools.pdf german/french --repo ../TowerOfLLM-<Lang> --out <scratch> before and after; cmp cache/pdf models; compare PDFs with dates and ids stripped
+    status: passed
+    head: f12b098b7edfd19cb14144e5f18621a359aaf17e
+    base: f3bfedb3276a6a1593ab1dc09e3d00fa0c5f7b77
+    detail: de and fr models byte-identical; de and fr PDFs identical apart from timestamps and document ids.
+  - command: python -m pytest
+    status: not-run
+    detail: The repo's suite is unittest-based (CLAUDE context); ran unittest discover instead.
+```
