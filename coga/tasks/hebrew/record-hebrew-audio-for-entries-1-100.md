@@ -1,10 +1,23 @@
 ---
 title: Record Hebrew audio for entries 1-100
-status: draft
+status: active
 owner: ehsmeng
 contexts:
-  - course/audio
-workflow: build/agent-then-review
+- course/audio
+workflow:
+  name: build/agent-then-review
+  steps:
+  - name: build
+    skills: []
+    assignee: agent
+  - name: review
+    skills: []
+    assignee: owner
+  - name: finalize
+    skills: []
+    assignee: agent
+step: 1 (build)
+agent: claude
 ---
 
 ## Description
