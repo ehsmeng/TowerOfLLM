@@ -185,3 +185,21 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: verbs-gen-retry-patches
+
+## Decisions (owner, 2026-12-11, implement)
+
+- Patch retry = `lang.prompts["repair"]` system prompt + `repair_model(lang)` (GenRepair,
+  actions included), unchanged: no new prompt or schema pins. The problems go in as
+  the issues list; the model fixes or dismisses each. Cost: a few action tokens, and
+  repair's shorter rules summary instead of the gen prompt's.
+- Fallback rule (prefix): patches only if every problem's head (text before the first
+  ": ") is an existing cell `tense.person`, a patchable field name, or `participle.*`,
+  and no problem is a "kaikki has no such form" cell (a patch cannot remove a cell).
+  Anything else (missing persons, tense order, base, tenses omitted, not in kaikki
+  index) = full-table retry, as today.
+- Patch mode patches the last full table; a failed patch attempt re-patches that same
+  table, quoting previous patches + their problems (as repair_verb does).
