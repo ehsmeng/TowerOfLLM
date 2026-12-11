@@ -218,3 +218,19 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: verbs-repair-patches
+
+## Plan (agreed with owner 2026-12-11)
+
+- `GenRepair = {patches: [CellPatch], fields: [FieldPatch], actions}`; CellPatch{tense, person, form?, text?, en?};
+  FieldPatch{field: Literal[str fields of gen_model minus base], value}. Hebrew built per gen_model.
+- Apply to a deep copy; a patch naming a tense/person not in the verb is a check problem (retry).
+- Retry: prompt shows original verb + issues + previous patches + failed checks; model returns a full
+  replacement patch list applied to the original verb.
+- Decision: no add/delete ops — repair cannot add or drop a cell or tense (gen builds structure,
+  check_verb enforces it); such reviewer issues get dismissed or stay open. State in PR.
+- Cache keeps full final verb; round log gains additive `patches` key.
+
