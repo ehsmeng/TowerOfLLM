@@ -348,3 +348,12 @@ checks:
     detail: Run at 6b0443d, before the duplicate-patch check, which did not exist yet. Paid 2-verb Hebrew trial; repair output 6,593 vs 32,549 tokens for the same 8-call shape; 0 mismatches, 0 open.
 ```
 
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `tools/verbs-repair-returns-only-changed-cells`
+Recorded: 2026-12-11T13:12:24+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
