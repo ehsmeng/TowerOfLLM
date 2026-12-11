@@ -1,6 +1,6 @@
 ---
 name: autoclose-merged/sweep
-description: One-step script workflow that closes final-step Coga tickets whose linked PR has merged.
+description: One-step lifecycle for the autoclose recurring task's deterministic half.
 steps:
   - name: sweep
     skills:
@@ -10,8 +10,14 @@ steps:
 
 ## sweep
 
-Script step. Runs `coga/autoclose/sweep`, which calls
-`coga.autoclose.sweep_merged`: scan active and in-progress tickets, read
-their `## Dev` `pr:` link, check GitHub merge state with `gh pr view`, and mark
-only final-step or workflow-less tickets done when the linked PR has merged.
-The command exits successfully when there is nothing to close.
+Script-backed recurring task. The period task's reserved `ticket.py` runs the
+registered autoclose recipe to close merged final-step tickets and dispose of
+recorded feature checkouts under the shared retire proofs. Refused checkouts
+remain visible with their reasons and manual remedies, and the recurring
+worklist preserves follow-ups across period-task deletion. After autoclose
+succeeds, the script bumps. Unclaimed landed branches are swept per clone by
+the `scope: clone` branch-sweep template; see
+[recurring scheduling](context:coga/recurring/scheduling).
+
+The `coga/autoclose/sweep` skill
+owns the closure, disposal, reporting, and worklist rules.
