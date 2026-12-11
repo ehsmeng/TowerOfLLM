@@ -1,11 +1,24 @@
 ---
 title: Generate the Hebrew verb appendix
-status: draft
+status: active
 owner: ehsmeng
 contexts:
 - hebrew/content-generation
 - hebrew/word-list
-workflow: build/agent-then-review
+workflow:
+  name: build/agent-then-review
+  steps:
+  - name: build
+    skills: []
+    assignee: agent
+  - name: review
+    skills: []
+    assignee: owner
+  - name: finalize
+    skills: []
+    assignee: agent
+step: 1 (build)
+agent: claude
 ---
 
 ## Description
