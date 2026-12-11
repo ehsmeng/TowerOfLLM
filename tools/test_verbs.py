@@ -324,6 +324,7 @@ class GenerateRetry(unittest.TestCase):
         self.assertEqual((system, schema), (DE.prompts["repair"], GenRepair))
         self.assertIn("praesens.du: 'bis' vs kaikki ['bist']", user)
         self.assertIn("does not use the form 'bis'", user)
+        self.assertIn("hard check failure: fix it with a patch, never dismiss it", user)
         self.assertNotIn("previous repair", user)
 
     def test_structural_problem_gets_full_table(self):
@@ -364,6 +365,14 @@ class GenerateRetry(unittest.TestCase):
         gen = GenFake([bis_verb()], [patch(en="no fix")])
         with self.assertRaisesRegex(RuntimeError, "still failing after 1 retries"):
             generate_verb(gen, self.rk, KAIKKI_DU, 1, DE)
+
+    def test_last_patch_fails_keeps_earlier_passing_patch(self):
+        """Peer review (2026-12-11): when the table they patched fails a check itself, a
+        failing last try falls back to the last patched table that passed the checks."""
+        gen = GenFake([bis_verb()], [patch(text="x bis x."), patch(text="x y x.")])
+        g, mismatch, _ = generate_verb(gen, self.rk, KAIKKI_DU, 2, DE)
+        self.assertEqual(g, bis_verb("x bis x."))
+        self.assertEqual(mismatch, ["praesens.du: 'bis' vs kaikki ['bist']"])
 
     def test_patchable(self):
         from tools.verbs import patchable

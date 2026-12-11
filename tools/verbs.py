@@ -818,7 +818,9 @@ def fix_prompt(g: GenVerb, issues: list[str], problems: list[str], lang: VerbLan
     try `last` is the previous (rejected) repair and `problems` what it failed."""
     out = ("Verb:\n" + g.model_dump_json(indent=1) + "\n\nIssues (errors from the automatic "
            "checks; a note 'vs kaikki' quotes the Wiktionary table: use its form unless you are "
-           f"sure it is wrong for standard modern {lang.name}):\n- " + "\n- ".join(issues))
+           f"sure it is wrong for standard modern {lang.name}, and only then dismiss it. Every "
+           "other issue is a hard check failure: fix it with a patch, never dismiss it):\n- "
+           + "\n- ".join(issues))
     return out + _retry_tail(problems, last)
 
 
@@ -833,20 +835,25 @@ def generate_verb(gen, rk: Ranked, p: dict | None, retries: int, lang: VerbLang,
     """Generate the table and retry failed checks. Problems that patches can fix
     (`patchable`) are retried as a repair (patches to that table, since 2026-12); others
     get a new full table. A patched table that still fails is dropped and the next try
-    patches the same table again; if the last try fails, the table before it is kept."""
+    patches the same table again. If the last try fails a check, the table it patched is
+    kept if that passes the checks, else the last patched table that did (its mismatches
+    are reported)."""
     g: GenVerb = normalize_verb(gen.call(lang.prompts["gen"], hinted(gen_prompt(rk), rk.base, lang), lang.model,
                                          f"verb {rk.base}"), lang)
     full, issues, out = g, None, None    # the last full table, its problems, the last repair
+    good = None                          # the last patched table that passed check_verb
     for attempt in range(retries + 1):
         problems = check_verb(g, rk.base, lang, p)
         mismatch, checked, missing = crosscheck(g, p, lang, verbs)
         if g is not full:                # a patched table: apply_patches problems count too
+            if not problems:
+                good = g
             problems = patch_problems + problems
         if not problems and not mismatch:
             break
         if attempt == retries:
-            if g is not full and problems:
-                g = full                 # the patches broke a check: keep the table they patched
+            if g is not full and problems:   # the patches broke a check: fall back
+                g = good if good is not None and check_verb(full, rk.base, lang, p) else full
                 problems = check_verb(g, rk.base, lang, p)
                 mismatch, checked, missing = crosscheck(g, p, lang, verbs)
             if problems:
@@ -855,7 +862,7 @@ def generate_verb(gen, rk: Ranked, p: dict | None, retries: int, lang: VerbLang,
         if g is full and not patchable(g, problems + mismatch):
             g = full = normalize_verb(gen.call(lang.prompts["gen"], hinted(retry_prompt(g, problems + mismatch, lang), rk.base, lang),
                                                lang.model, f"verb {rk.base} retry {attempt + 1}"), lang)
-            issues, out = None, None
+            issues, out, good = None, None, None
             continue
         if g is full:
             issues = problems + mismatch
