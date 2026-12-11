@@ -158,3 +158,31 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: autoclose-agent-run
+
+## Diagnosis (2026-12-11)
+
+- Installed coga 0.4.1 has no `autonomy:` field (removed in #503) and the
+  packaged `coga/autoclose/sweep` skill has no `script:` frontmatter. A
+  recurring task is deterministic only via a sibling `ticket.py`; the local
+  template has none, so the runner treats it as an agent template.
+- The 13:18 on-demand run exited 2 before any `launched` line. Most likely
+  cause (inferred, not reproduced): no TTY, so the runner refused to spawn the
+  agent. Not re-run, to avoid a forced period, Slack posts, and another autofix ticket.
+- The stuck 2026-12-11 period task is already `done`: a 13:20 session ran
+  `coga run autoclose` by hand (exit 0, nothing to close).
+
+## Decision
+
+The owner (ehsmeng) runs this template only by hand from a terminal, so it stays
+agent-run (the smaller fix). The packaged `ticket.py` template was rejected:
+it adds checkout disposal (deletes worktrees and branches) and is only needed
+for unattended runs.
+Plan: remove the stale `autonomy`/`script:` wording from
+`coga/recurring/autoclose-merged/ticket.md`. Rewrite
+`coga/workflows/autoclose-merged/sweep.md` so the agent runs
+`coga run autoclose`, and on a non-zero exit records the command, exit code,
+and stderr on the period blackboard before escalating.
