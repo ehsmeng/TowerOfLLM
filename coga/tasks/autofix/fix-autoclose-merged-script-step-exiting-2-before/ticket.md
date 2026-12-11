@@ -269,3 +269,12 @@ checks:
     status: not-run
     detail: Would force a period with Slack posts and possible closures/disposal; deferred to the scheduled 2026-12-12 08:00 run.
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `autofix/fix-autoclose-merged-script-step-exiting-2-before`
+Recorded: 2026-12-11T14:16:18+00:00
+
+    Branch 'autoclose-agent-run' is not safe to publish. refs/heads/autoclose-agent-run does not contain latest origin/main. Rebase or merge before opening a PR, e.g. `git fetch origin main` then `git rebase origin/main`. Overlapping paths: coga/recurring/autoclose-merged/ticket.md, coga/recurring/autoclose-merged/ticket.py. Reconcile it and relaunch, or `coga block --task autofix/fix-autoclose-merged-script-step-exiting-2-before`.
