@@ -5,40 +5,89 @@ owner: ehsmeng
 contexts:
   - course/audio
   - course/repos
-workflow:
-  name: code/with-review
-  steps:
-  - name: implement
-    skills:
-    - code/implement
-    assignee: agent
-    requires: branch
-  - name: peer-review
-    skills: []
-    assignee: other-agent
-  - name: open-pr
-    skills:
-    - code/open-pr
-    assignee: agent
-    requires: pr
-  - name: review
-    skills:
-    - code/address-pr-comments
-    assignee: owner
-step: 1 (implement)
+workflow: build/agent-then-review
 ---
 
 ## Description
 
-Depends on the Hebrew content ticket. Generate audio for entries 1-100 with tools/audio.py (Chatterbox Multilingual supports Hebrew).
+Record the Hebrew audio for entries 1-100 in `TowerOfLLM-Hebrew` with
+`tools/audio.py` (Chatterbox Multilingual, which lists Hebrew). The owner first
+picks the Hebrew voice from short test clips, as for French, because German's
+first voice was bad and went unnoticed until late.
 
-### Requirements
-- A Hebrew reference voice tools/ref_he.wav (license-clean), plus CARRIER, TARGET_DBFS and PAUSE for he.
-- Whisper verification: Whisper returns unpointed Hebrew, so compare after stripping niqqud and normalizing; check that prefix clitics and plene/defective spelling do not cause false mismatches. Consider hebrew/homophones.txt for real homographs.
-- Spot-check pronunciation of niqqud-disambiguated homographs (sefer/siper) by listening; record findings.
-- See course/audio.
+Done means: `tools/ref_he.wav` exists, its source is recorded as licence-clean
+(see Context), and the owner picked it by ear. A 25-word trial was approved by
+the owner. Every entry in `TowerOfLLM-Hebrew/json/entries/` (1-100) has a
+matching pushed mp3 in `audio/`, and every line was Whisper-checked. Fallback
+lines are listed in `REVIEW.md` for the owner. The hub's `tools/` changes are
+committed with passing tests (`.venv-tools/bin/python -m unittest discover
+tools`, German and French unaffected).
+
+### Steps under `build/agent-then-review`
+
+- **build**
+  1. **Voice candidates.** Make 3-5 candidate reference clips (~6-10 s) and
+     have the owner pick one; gender does not matter. Each candidate speaks the
+     same short Hebrew test: one pointed sentence plus a few niqqud-only
+     homographs (e.g. סֵפֶר / סִפֵּר), rendered through Chatterbox with that
+     reference, so the owner judges the actual output, not only the clip.
+     Sources to try, licence first (see Context): Chatterbox's own default
+     voice speaking Hebrew; a CC0/CC BY Hebrew speech corpus clip (e.g. Mozilla
+     Common Voice Hebrew, licence to be confirmed from the official source);
+     a bootstrapped clip (Chatterbox output from one of those, re-used as the
+     reference). If the owner supplies a recording of a consenting speaker,
+     include it. Record on the blackboard how each clip was made and the exact
+     licence text or URL for its source.
+  2. **Adapt `tools/audio.py` for `he`**, with tests in `tools/test_audio.py`:
+     `CARRIER` (a noun-phrase carrier, e.g. "הַמִּלָּה:"), `TARGET_DBFS`,
+     `PAUSE`, number words if needed, and the Whisper match (see Context).
+     Whether Chatterbox reads pointed or unpointed text better is a trial
+     question: try both on the candidates' homographs.
+  3. **25-word trial** (`--range 1-25`), detached, with checkpoint pushes.
+     Write on the blackboard: timing per word, attempts per line, failed and
+     fallback lines, and what the owner should judge by ear (voice, Hebrew vs.
+     English loudness, headword cuts, homograph pronunciation).
+- **review**: the owner listens to the voice pick result and the trial and
+  approves or writes feedback.
+- **finalize**: apply the feedback; if the recipe changed, regenerate the trial
+  and let the owner listen again (French needed two trials). Once approved,
+  run 26-100, record PID, log path and status command, and finish with
+  `coga bump` only after `status` shows 100 mp3s and `check-push` is clean.
+  Record the homograph spot-check findings and update `course/audio` with the
+  Hebrew voice decision and lessons.
 
 ## Context
+
+### Licence rule (hard requirement, owner 2026-12-11)
+
+The reference voice must be republishable under CC BY 4.0 (see `course/audio`).
+Read the licence from the official source before making a candidate; a
+candidate with an unclear licence is not shown to the owner.
+
+- **Ruled out: Piper `he_IL-saspeech-medium`**, the only Piper Hebrew voice.
+  It is trained on SASPEECH (openslr.org/134), "Custom non-commercial", owned
+  by the Israeli Public Broadcast Corporation, and it is the voice of a real,
+  identifiable journalist. Do not clone it or any other identifiable person
+  without their consent.
+- **Ruled out:** Meta MMS-TTS (CC BY-NC).
+- English lines keep Chatterbox's default voice, unchanged.
+
+### Hebrew-specific audio points
+
+- Whisper returns unpointed Hebrew: compare after stripping niqqud and
+  normalising. Check that prefix clitics (ו, ה, ב, ל, מ, ש, כ) and plene vs.
+  defective spelling do not cause false mismatches. `hebrew/spelling.txt`
+  already exists; add `hebrew/homophones.txt` only for real homographs.
+- Niqqud-only homographs (סֵפֶר sefer / סִפֵּר siper) pass Whisper either way:
+  only listening catches a wrong reading. Spot-check them and record findings.
+- The headword carrier must be a noun phrase (imperatives make verbs read as
+  commands), and Hebrew is non-LEGACY, so it gets the stricter headword checks.
+- Hebrew book 1 is 1-100 only; `hebrew/language.toml` has `code = "he"`.
+- The run host, two-job GPU setup and worktree rules are in `course/audio`.
+
+### Out of scope
+
+- Changing the TTS engine or the English voice; entries beyond 100.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
