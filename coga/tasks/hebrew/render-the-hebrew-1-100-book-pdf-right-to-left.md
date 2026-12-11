@@ -129,10 +129,13 @@ ordinary ticket.
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
-## Waits for hebrew/switch-to-the-israeli-cast (2026-12-10)
+## Inputs ready (2026-12-11)
 
-Owner decision at hebrew/owner-review-and-push-hebrew-1-100-course-content:
-the 1-100 content (pushed, TowerOfLLM-Hebrew 6301f06) switches to an Israeli
-cast and Israeli cities, and entry 60 (כְּ) changes. That rewrites ~180
-sentences, so do not start until hebrew/switch-to-the-israeli-cast has
-landed in TowerOfLLM-Hebrew.
+Nothing blocks the start any more:
+- Israeli cast and the entry 60 (כְּ) fix landed: TowerOfLLM-Hebrew 238fc67
+  (hub PR #27 merged 2026-12-10). The book uses the cast יוֹסִי, דָּנִי,
+  עִידּוֹ, רוֹנִית, מָאיָה, לִיאַת and Israeli cities.
+- `json/verbs.json` exists and is pushed: TowerOfLLM-Hebrew 2c24f76 (hub
+  PR #34, verb exceptions, merged 2026-12-11). So the verb-appendix
+  requirements apply. Note the tense labels from `tense_label`, such as
+  the literary present of הָיָה.
