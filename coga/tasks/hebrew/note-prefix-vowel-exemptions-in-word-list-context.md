@@ -20,8 +20,8 @@ Done when `coga/contexts/hebrew/word-list/SKILL.md` has these changes:
   the rule: qamats on ו is not checked against the next letter, because
   pretonic וָ is legitimate (וָשׁוּב, יוֹם וָלַיְלָה).
 - The existing Known gaps bullet "Cast pointing is not enforced …" also says
-  that a prefix before a `names.txt` name skips the next-letter rule, so a
-  mispointed prefix before a cast name (e.g. לָיוֹסִי) still passes.
+  that a prefix before a `names.txt` person or place skips the next-letter
+  rule, so a mispointed prefix before a name (e.g. לָיוֹסִי) still passes.
 - The edit follows the context's existing style: terse bullets, with code
   details left to `hebrew/wordlist.py`, which the context already names as
   the home of the prefix-split detail.
@@ -41,28 +41,35 @@ and the "Cast pointing is not enforced" bullet under `## Known gaps`.
 Source: `hebrew/wordlist.py`, the comment above `HATAF` / `BEFORE` and the
 functions `_fits_next`, `_prefix_vowels_ok`, `_split_known`. Tests:
 `tools/test_checker.py`, `test_prefix_vowel_fits_the_next_letter`,
-`test_prefix_vowel_copies_a_hataf`, `test_next_letter_rule_skipped_before_a_name`.
+`test_prefix_hiriq_needs_a_shva_or_yod`, `test_prefix_vowel_copies_a_hataf`,
+`test_prefix_vav_qamats_before_any_letter` (exemption 1),
+`test_next_letter_rule_skipped_before_a_name` (exemption 2).
 
 - `PREFIX_VOWELS` first limits which vowels each prefix letter can carry.
   Then b+ requires that vowel to also fit the letter after it (in the prefix
   or the stem). Only ו ה ב כ ל are checked.
-- Patach is always free, because the nakdan drops the article's dagesh itself
-  (בַּדָבָר).
+- Only qamats, segol and hiriq are restricted. Patach is free, because the
+  nakdan drops the article's dagesh itself (בַּדָבָר). Tsere, shva and shuruk
+  are free too, since they are not in `BEFORE`. Don't write "only patach".
 - On ה ב כ ל, qamats only before the gutturals א ע ר ה ח, or before ז
   (pretonic בָּזֶה, לָזוֹ). Segol only before ה ח ע (also on ו).
 - Hiriq on ב כ ל ו only before a shva or a yod (בִּשְׁבִיל, בִּימֵי).
 - A vowel copying the next letter's hataf always fits (לַעֲבוֹדָה,
   בֶּאֱלוֹהִים).
-- A failing token is not split, so it stays one unknown word and the checker
-  rejects it (הָבַּיִת, בִּבַּיִת).
+- A prefix reading that fails is not split off. If no shorter prefix
+  works either, the token stays one unknown word and the checker rejects it
+  (הָבַּיִת, בִּבַּיִת).
 
 Exemptions (owner-confirmed):
 
 1. Qamats on ו is never checked against the next letter: pretonic וָ
    (וָשׁוּב, יוֹם וָלַיְלָה). This is an explicit branch in `_fits_next`.
-2. Before a `names.txt` name the next-letter rule is skipped: in
-   `_split_known` the stem is passed as empty when it is a name, because
-   names have no standard pointing. The per-letter `PREFIX_VOWELS` check
+2. Before a `names.txt` **person or place** the next-letter rule is
+   skipped. `_name` matches `CAST`, the names.txt entries of those two
+   categories: the course cast and the old Tatoeba people and places.
+   Country, brand and other entries are not exempt. In `_split_known` the
+   stem is passed as empty when it is such a name, because names have no
+   standard pointing. The per-letter `PREFIX_VOWELS` check
    still applies. So לָיוֹסִי passes, but a vowel no prefix can take is
    still rejected.
 
@@ -158,3 +165,20 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Evaluator review
+
+Ready to launch after small fixes; one factual imprecision, a few minor gaps.
+
+- **Clarity:** Good. File, both target bullets, rationale, style constraint, and out-of-scope are named. A no-context agent can start immediately.
+- **Done:** Clear and checkable (three bullets: rule + exemption 1 in the "Prefix vowels" decision, exemption 2 in the "Cast pointing is not enforced" known gap, terse style).
+- **Workflow:** direct/body fits a one-file, no-code edit. One unstated assumption: how the change lands. Recent history uses PRs; direct/body has no `requires: branch`. State "commit to main" or "branch + PR" explicitly, or the agent will guess.
+- **Contexts:** Correctly empty. No style/meta context in `coga/contexts/` is needed.
+- **Accuracy vs code:** Mostly exact (PREFIX_VOWELS first; only ו ה ב כ ל; patach free; BEFORE qamats = א ע ר ה ח ז, segol = ה ח ע incl. on ו; hiriq needs shva/yod; hataf copy fits; ו-qamats is an explicit `_fits_next` branch, placed after the hataf/hiriq checks, which doesn't change the outcome). Issues:
+  - **Mismatch:** Exemption 2 says "a `names.txt` name", but `_name` checks `CAST` = only `person`/`place` entries (wordlist.py:319). names.txt also has `country` (30), `brand`, `other`, `unsplit` — those do not skip the rule. Reword to "a `names.txt` person or place" (it also covers old Tatoeba names, not just the cast).
+  - **Minor:** "A failing token is not split" — true only for that prefix length; `_split_known` still tries shorter prefixes. Harmless for a context bullet.
+  - **Minor:** Tsere, shva and shuruk are also free (not in `BEFORE`); the ticket only says patach is "always free". Fine for a terse bullet, but don't write "only patach".
+  - **Test list** omits `test_prefix_vav_qamats_before_any_letter` (direct test for exemption 1) and `test_prefix_hiriq_needs_a_shva_or_yod`. Add both.
+- **Scope:** Reasonable, tightly bounded.
+- **Assumptions to question:** landing mechanism (above); whether the owner wants to see the wording, since direct/body has no review step (acceptable for a doc edit); exemption 2 under Known gaps vs. next to the decision (the ticket's choice is sensible).
+- **Prompt size:** No layer over 40% (task_context ~34%, base_prompt ~31%); most of task_context is the required field-guide comment. No trim needed.
