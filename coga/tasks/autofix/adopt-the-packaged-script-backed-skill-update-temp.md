@@ -178,7 +178,7 @@ review:
     status: returned
     reviewed: diff main...0e268d3 (base 017d318); rebase to 37e1dfb changed no file bytes (cmp 3/3 vs package)
     result: no findings
-  - tool: /simplify (4 agents: reuse, simplification, efficiency, altitude)
+  - tool: "/simplify (4 agents: reuse, simplification, efficiency, altitude)"
     independence: self-review
     status: returned
     result: no edits; prose-duplication/upstream-history notes skipped (would break byte-identity)
@@ -223,3 +223,13 @@ Recorded: 2026-12-11T14:47:13+00:00
       in "<unicode string>", line 26, column 30:
           - tool: /simplify (4 agents: reuse, simplification, efficie ... 
                                      ^
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `autofix/adopt-the-packaged-script-backed-skill-update-temp`
+Recorded: 2026-12-11T14:47:26+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review must be a mapping.
