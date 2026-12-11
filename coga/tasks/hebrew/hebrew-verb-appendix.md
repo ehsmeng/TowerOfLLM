@@ -2,6 +2,9 @@
 title: Hebrew verb appendix
 status: draft
 owner: ehsmeng
+contexts:
+- hebrew/content-generation
+- hebrew/word-list
 workflow:
   name: code/with-review
   steps:
@@ -26,8 +29,38 @@ step: 1 (implement)
 ---
 
 ## Description
+Split from hebrew/generate-hebrew-content-for-entries-1-100 (owner, 2026-12-10).
+Build `json/verbs.json` for the Hebrew course with `tools.verbs`, the same
+appendix German and French already have, so the Hebrew book can print a verb
+appendix. Hebrew needs language hooks the pipeline does not have yet: a
+`VERBS` dict in `hebrew/wordlist.py` and a replacement for `simplemma`, which
+has no Hebrew.
 
-Split from hebrew/generate-hebrew-content-for-entries-1-100 (owner, 2026-12-10). Build json/verbs.json for the Hebrew course with tools.verbs: a VERBS hook in hebrew/wordlist.py (kaikki Hebrew tag mapping for binyanim, gendered persons אַתָּה/אַתְּ, אַתֶּם/אַתֶּן, הֵם/הֵן, past/present/future/imperative tenses plus infinitive), a lemmatizer replacement (simplemma probably has no Hebrew), fully pointed forms and examples checked by the nakdan review_texts hook. German/French verb output must stay unchanged.
+Done when: (1) the hub PR adds the Hebrew `VERBS` hook, the lemmatizer
+replacement and unit tests, and the existing test suite still passes;
+(2) German and French verb output is provably unchanged (same prompts and
+request schemas, re-ranking and cross-checks from cached model output give
+byte-identical `verbs.json`); (3) `python -m tools.verbs hebrew --repo
+../TowerOfLLM-Hebrew` has produced the top 20 verbs (the `DEFAULT_TOP`), every
+form and example fully pointed and passing the nakdan `review_texts` check
+(or with each remaining flag listed for the owner), `tools.schema validate`
+passes, and `verbs.json` is committed in TowerOfLLM-Hebrew but **not pushed**
+until the owner has reviewed it.
+
+### Owner decisions (2026-12-11)
+- Top 20 verbs (the default; no special case for Hebrew).
+- Tenses: past, present, future, imperative, plus the infinitive. Persons
+  are gendered: אֲנִי, אַתָּה/אַתְּ, הוּא/הִיא, אֲנַחְנוּ, אַתֶּם/אַתֶּן,
+  הֵם/הֵן (imperative: אַתָּה/אַתְּ/אַתֶּם/אַתֶּן).
+- **Present tense uses full person rows**: repeat the four gender/number
+  forms under every person (אֲנִי, אַתָּה and הוּא all show the masculine
+  singular, etc.), so all finite tenses share one person list. אֲנִי and
+  אֲנַחְנוּ are gender-neutral in past/future; in the present they have both
+  genders, so pick and document one display rule (e.g. masculine, with a
+  note).
+- No transliteration of verb forms; no schema change.
+- Binyan (not owner-decided): suggest recording it in each verb's `notes`
+  rather than adding a schema field.
 
 ## Context
 
@@ -114,6 +147,43 @@ Recurring parents (coga/recurring/<name>/ticket.md) take schedule and related
 template settings owned by coga/recurring/templates; do not add them to an
 ordinary ticket.
 -->
+
+### Pipeline facts
+- `tools.verbs` (see its module docstring) is language-neutral; everything
+  language-specific comes from `VerbLang`, built from `VERBS` in
+  `<lang>/wordlist.py`. Its fields: `kaikki_url`, `persons`,
+  `finite_persons`, `imperative`, `imperative_persons`, `tenses`,
+  `optional_tenses`, `prompts` (shares/gen/review/repair), plus optional
+  hooks (`kaikki_cell`, `paradigm`, `expected_cells`, `cell_key`,
+  `form_words`, `text_tokens`, `headword`, `keep_verb`, `entry_base`,
+  `check_forms`, `check_example`, `normalize_text`, `notes`). Models:
+  `german/wordlist.py` and `french/wordlist.py` `VERBS`.
+- `VerbLang.code` doubles as kaikki lang_code and simplemma language;
+  `tools.verbs.readings` calls a `lemmatize` callable. Add the Hebrew
+  lemmatizer as a hook (e.g. kaikki form-of lookup with niqqud stripped via
+  `strip_points`) without changing what German/French call.
+- `participles` is optional in the schema; Hebrew can leave it empty (the
+  present tense is the participle).
+- kaikki Hebrew forms are often unpointed or tagged differently from
+  German/French; check what the extract actually carries before writing
+  `kaikki_cell`. Cache under `cache/kaikki/hebrew/` (gitignored).
+- Pointing: reuse the existing hooks in `hebrew/wordlist.py`
+  (`normalize_text`, `check_text`, `review_texts`, `niqqud_diffs`,
+  `modernize`); the niqqud review loop and its known limits are in the
+  attached `hebrew/content-generation`; nakdan setup and model pins in the
+  attached `hebrew/word-list`.
+- Words come from `../TowerOfLLM-Hebrew/json/words.json` and entries
+  1-100; a top verb may sit beyond entry 100 (no entry), so the no-entry
+  reading path must work for Hebrew.
+
+### Out of scope
+- Rendering the appendix in the RTL book PDF:
+  hebrew/render-the-hebrew-1-100-book-pdf-right-to-left.
+- Pushing the course repo before owner review.
+- Shared API key, model and effort defaults are in `german/content-generation`
+  (cited, not attached; read its setup section). LLM calls use
+  `TOWER_ANTHROPIC_KEY`.
+
 
 <!-- coga:blackboard -->
 
