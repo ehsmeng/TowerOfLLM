@@ -243,11 +243,11 @@ files:
   tools/test_pdf.py: Cover the dir/translit keys, LTR model unchanged, bad DIRECTION, RTL compile, geresh and translit apostrophes.
 review:
   reviewer: Claude Opus 5.5 (/code-review, default effort)
-  kind: self-review (same model family as the implementer; not independent)
+  kind: self
   status: returned
   head: 501e364
   base: a73fcede204e5dc34f759ff5f9655fe7ae5ce358
-  detail: 4 findings, all latent for book 1; 1, 3, 4 fixed in ae56d51, 2 accepted by the owner as a recorded limitation. ae56d51 and ba6f5aa (docs only) postdate the tool review and were self-checked.
+  detail: Same model family as the implementer, so not independent. 4 findings, all latent for book 1; 1, 3, 4 fixed in ae56d51, 2 accepted by the owner as a recorded limitation. ae56d51 and ba6f5aa (docs only) postdate the tool review and were self-checked.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
@@ -273,3 +273,13 @@ Recorded: 2026-12-11T17:55:33+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: review kind must be independent, self, or none.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/render-the-hebrew-1-100-book-pdf-right-to-left`
+Recorded: 2026-12-11T17:55:41+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
