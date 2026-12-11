@@ -73,6 +73,10 @@ Exemptions (owner-confirmed):
    still applies. So לָיוֹסִי passes, but a vowel no prefix can take is
    still rejected.
 
+### Landing
+
+Work on a branch and open a PR against main; don't commit to main directly.
+
 ### Out of scope
 
 Any code change, including enforcing prefix pointing before names. Don't
@@ -166,19 +170,3 @@ ordinary ticket.
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
-## Evaluator review
-
-Ready to launch after small fixes; one factual imprecision, a few minor gaps.
-
-- **Clarity:** Good. File, both target bullets, rationale, style constraint, and out-of-scope are named. A no-context agent can start immediately.
-- **Done:** Clear and checkable (three bullets: rule + exemption 1 in the "Prefix vowels" decision, exemption 2 in the "Cast pointing is not enforced" known gap, terse style).
-- **Workflow:** direct/body fits a one-file, no-code edit. One unstated assumption: how the change lands. Recent history uses PRs; direct/body has no `requires: branch`. State "commit to main" or "branch + PR" explicitly, or the agent will guess.
-- **Contexts:** Correctly empty. No style/meta context in `coga/contexts/` is needed.
-- **Accuracy vs code:** Mostly exact (PREFIX_VOWELS first; only ו ה ב כ ל; patach free; BEFORE qamats = א ע ר ה ח ז, segol = ה ח ע incl. on ו; hiriq needs shva/yod; hataf copy fits; ו-qamats is an explicit `_fits_next` branch, placed after the hataf/hiriq checks, which doesn't change the outcome). Issues:
-  - **Mismatch:** Exemption 2 says "a `names.txt` name", but `_name` checks `CAST` = only `person`/`place` entries (wordlist.py:319). names.txt also has `country` (30), `brand`, `other`, `unsplit` — those do not skip the rule. Reword to "a `names.txt` person or place" (it also covers old Tatoeba names, not just the cast).
-  - **Minor:** "A failing token is not split" — true only for that prefix length; `_split_known` still tries shorter prefixes. Harmless for a context bullet.
-  - **Minor:** Tsere, shva and shuruk are also free (not in `BEFORE`); the ticket only says patach is "always free". Fine for a terse bullet, but don't write "only patach".
-  - **Test list** omits `test_prefix_vav_qamats_before_any_letter` (direct test for exemption 1) and `test_prefix_hiriq_needs_a_shva_or_yod`. Add both.
-- **Scope:** Reasonable, tightly bounded.
-- **Assumptions to question:** landing mechanism (above); whether the owner wants to see the wording, since direct/body has no review step (acceptable for a doc edit); exemption 2 under Known gaps vs. next to the decision (the ticket's choice is sensible).
-- **Prompt size:** No layer over 40% (task_context ~34%, base_prompt ~31%); most of task_context is the required field-guide comment. No trim needed.
