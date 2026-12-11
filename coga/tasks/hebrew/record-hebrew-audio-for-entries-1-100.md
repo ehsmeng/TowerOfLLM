@@ -4,7 +4,6 @@ status: draft
 owner: ehsmeng
 contexts:
   - course/audio
-  - course/repos
 workflow: build/agent-then-review
 ---
 
@@ -18,10 +17,11 @@ first voice was bad and went unnoticed until late.
 Done means: `tools/ref_he.wav` exists, its source is recorded as licence-clean
 (see Context), and the owner picked it by ear. A 25-word trial was approved by
 the owner. Every entry in `TowerOfLLM-Hebrew/json/entries/` (1-100) has a
-matching pushed mp3 in `audio/`, and every line was Whisper-checked. Fallback
-lines are listed in `REVIEW.md` for the owner. The hub's `tools/` changes are
-committed with passing tests (`.venv-tools/bin/python -m unittest discover
-tools`, German and French unaffected).
+matching pushed mp3 in `audio/`, and every line was Whisper-checked (the run
+logs show it). Fallback lines are listed in `REVIEW.md` for the owner. The
+hub's `tools/` changes and `tools/ref_he.wav` land on a branch and PR, with
+passing tests (`.venv-tools/bin/python -m unittest discover tools`, German and
+French unaffected).
 
 ### Steps under `build/agent-then-review`
 
@@ -37,7 +37,11 @@ tools`, German and French unaffected).
      a bootstrapped clip (Chatterbox output from one of those, re-used as the
      reference). If the owner supplies a recording of a consenting speaker,
      include it. Record on the blackboard how each clip was made and the exact
-     licence text or URL for its source.
+     licence text or URL for its source. **Gate:** the owner picks the voice
+     before anything else in build runs. Ask them if they are present;
+     otherwise `coga block --task <id> --reason "pick the Hebrew voice"` and
+     continue after `unblock`. Never run the trial on a voice the owner has
+     not heard.
   2. **Adapt `tools/audio.py` for `he`**, with tests in `tools/test_audio.py`:
      `CARRIER` (a noun-phrase carrier, e.g. "הַמִּלָּה:"), `TARGET_DBFS`,
      `PAUSE`, number words if needed, and the Whisper match (see Context).
@@ -47,12 +51,12 @@ tools`, German and French unaffected).
      Write on the blackboard: timing per word, attempts per line, failed and
      fallback lines, and what the owner should judge by ear (voice, Hebrew vs.
      English loudness, headword cuts, homograph pronunciation).
-- **review**: the owner listens to the voice pick result and the trial and
-  approves or writes feedback.
+- **review**: the owner listens to the trial and approves or writes feedback.
 - **finalize**: apply the feedback; if the recipe changed, regenerate the trial
   and let the owner listen again (French needed two trials). Once approved,
-  run 26-100, record PID, log path and status command, and finish with
-  `coga bump` only after `status` shows 100 mp3s and `check-push` is clean.
+  run 26-100, record PID, log path and status command. Finish with
+  `coga mark done` only after `status` shows 100 mp3s, `check-push` is clean
+  and the hub PR is merged.
   Record the homograph spot-check findings and update `course/audio` with the
   Hebrew voice decision and lessons.
 
@@ -70,6 +74,9 @@ candidate with an unclear licence is not shown to the owner.
   identifiable journalist. Do not clone it or any other identifiable person
   without their consent.
 - **Ruled out:** Meta MMS-TTS (CC BY-NC).
+- **Allowed (owner, 2026-12-11):** anonymous CC0 donor clips such as Common
+  Voice Hebrew count as consented (the donor released them under CC0). Still
+  confirm the current terms at the official distribution point.
 - English lines keep Chatterbox's default voice, unchanged.
 
 ### Hebrew-specific audio points
@@ -78,12 +85,35 @@ candidate with an unclear licence is not shown to the owner.
   normalising. Check that prefix clitics (ו, ה, ב, ל, מ, ש, כ) and plene vs.
   defective spelling do not cause false mismatches. `hebrew/spelling.txt`
   already exists; add `hebrew/homophones.txt` only for real homographs.
+- `norm()` already strips niqqud (סֵפֶר -> ספר). The maqaf joins words
+  (עַל־יַד -> עליד) while Whisper likely writes "על יד": handle it.
+- `hebrew/spelling.txt` exists as the word list's variant -> course spelling
+  file, and `load_spelling` will read it as the audio lookup too. Check that
+  this double use is right (defective -> plene is the useful direction) or
+  give audio its own file.
+- Chatterbox's tokenizer (`chatterbox/models/tokenizers/tokenizer.py`) calls
+  `add_hebrew_diacritics` (Dicta, package `dicta_onnx`) on Hebrew text.
+  `dicta_onnx` is not in `.venv`, so today Chatterbox warns and uses our
+  pointed text as given. Installing it could re-point text we already pointed;
+  adding it to `tools/audio-requirements.txt` is an explicit decision.
+- Whisper's Hebrew is weaker than its French: name the model used and expect
+  a higher fallback rate.
+- Defaults to set for `he`: `number_words` has no Hebrew; `TARGET_DBFS` /
+  `PAUSE` fall back to German values until set by ear; `HEAD_MAX_CUT_POS`
+  (0.53) was measured on French headwords, so expect to retune it.
 - Niqqud-only homographs (סֵפֶר sefer / סִפֵּר siper) pass Whisper either way:
   only listening catches a wrong reading. Spot-check them and record findings.
 - The headword carrier must be a noun phrase (imperatives make verbs read as
   commands), and Hebrew is non-LEGACY, so it gets the stricter headword checks.
 - Hebrew book 1 is 1-100 only; `hebrew/language.toml` has `code = "he"`.
+- Tempo (owner, 2026-12-11): Hebrew book 1 is slowed to 0.9x like French
+  book 1 (`TEMPO`, beginners): add `"he": (100, 0.9)`.
 - The run host, two-job GPU setup and worktree rules are in `course/audio`.
+
+### Inputs
+
+The content is final: hebrew/switch-to-the-israeli-cast is done
+(TowerOfLLM-Hebrew 238fc67, Israeli cast, entry 60 fixed), so audio can start.
 
 ### Out of scope
 
@@ -176,11 +206,3 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
-
-## Waits for hebrew/switch-to-the-israeli-cast (2026-12-10)
-
-Owner decision at hebrew/owner-review-and-push-hebrew-1-100-course-content:
-the 1-100 content (pushed, TowerOfLLM-Hebrew 6301f06) switches to an Israeli
-cast and Israeli cities, and entry 60 (כְּ) changes. That rewrites ~180
-sentences, so do not start until hebrew/switch-to-the-israeli-cast has
-landed in TowerOfLLM-Hebrew.
