@@ -1,6 +1,6 @@
 ---
 title: verbs repair returns only changed cells
-status: draft
+status: active
 owner: ehsmeng
 workflow:
   name: code/with-review
@@ -23,6 +23,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+agent: claude
 ---
 
 ## Description
