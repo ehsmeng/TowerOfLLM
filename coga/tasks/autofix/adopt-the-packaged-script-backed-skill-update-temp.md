@@ -23,7 +23,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (self-qa)
 agent: claude
 ---
 
@@ -133,3 +133,45 @@ Plan (agreed with owner): copy packaged `recurring/skill-update/ticket.md`,
 `recurring/skill-update/ticket.py`, `workflows/skill-update/run.md` from coga
 0.4.1 byte-identical. Drift in dream / build/onboarding / _rem is out of scope,
 filed as autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp.
+
+## Handoff (implement)
+
+Changed (commit 0e268d3, pushed): `coga/recurring/skill-update/ticket.md`,
+new `coga/recurring/skill-update/ticket.py`, `coga/workflows/skill-update/run.md`
+— each `cmp`-identical to coga 0.4.1 `resources/templates/coga/`.
+
+Repo-setup check: none needed. The workflow's `bootstrap/skill-update` skill is
+still bundled in 0.4.1 (`bootstrap/skills/bootstrap/skill-update`);
+`run_recipe("skill-update")` is registered in `coga.runner`; `coga/skills/`
+holds only local `code/`, `direct/` overrides, so the run is a no-op update
+then `coga bump`. Launch runs ticket.py via `sys.executable`, so the packaged
+0644 mode is kept (autoclose-merged's is 0755; harmless either way).
+
+Scope decision (owner): dream / build/onboarding / _rem drift excluded; filed
+as draft autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp.
+
+## PR
+
+```yaml
+title: "chore(coga): adopt packaged script-backed skill-update template"
+author: claude-opus-5-5 (Claude Code, attended launch)
+head: 0e268d3bbc9e2ed46741c8550131e4de315a8407
+base: 017d318a958a286ec0583f6d1fc76948988be11b
+review_depth: light
+review_depth_rationale: three files copied byte-identical from the installed package; no hub code changed
+implementation: replace local skill-update template (removed autonomy key, no ticket.py) with packaged copies
+deviations: none
+limitations: no live recurring run exercised; next scheduled fire Mon 2026-12-14 09:00
+files:
+  coga/recurring/skill-update/ticket.md: packaged template; drops removed autonomy key
+  coga/recurring/skill-update/ticket.py: script half so unattended runs need no agent/TTY
+  coga/workflows/skill-update/run.md: packaged workflow prose matching ticket.py
+checks:
+  - command: cmp <package>/<f> coga/<f> for the three files
+    result: identical (3/3)
+  - command: coga validate --json
+    result: ok_count 21, issues 0
+  - command: .venv-tools/bin/python -m unittest discover tools
+    result: Ran 305 tests, OK (run on head 0e268d3 tree)
+review: not run — code review is a later workflow step
+```
