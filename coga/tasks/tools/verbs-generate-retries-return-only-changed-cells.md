@@ -302,3 +302,13 @@ checks:
     base: 3f8411d970f9c4e9b7bf2887d775012ee336d4e9
     detail: Historical paid trial (before the peer-review fixes); 3 patch retries, 1,295 output tokens ($0.085) vs a baseline of 4 retries with 16,483 ($0.385); both verbs end with 0 mismatches.
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `tools/verbs-generate-retries-return-only-changed-cells`
+Recorded: 2026-12-11T16:55:55+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
