@@ -1,6 +1,6 @@
 ---
 title: Adopt the packaged script-backed skill-update template
-status: in_progress
+status: done
 owner: ehsmeng
 workflow:
   name: code/with-self-review
@@ -23,7 +23,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 agent: claude
 ---
 
