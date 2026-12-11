@@ -1,6 +1,6 @@
 ---
 title: Fix stale autonomy auto comment in coga.toml
-status: draft
+status: canceled
 owner: ehsmeng
 workflow: null
 ---
