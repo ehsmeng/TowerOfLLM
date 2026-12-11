@@ -17,7 +17,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 2 (review)
+step: 3 (finalize)
 agent: claude
 ---
 
@@ -260,6 +260,9 @@ for 1b/2), re-validate, commit in TowerOfLLM-Hebrew ("Verbs: conjugation tables"
 - Owner (2026-12-11): keep נָתַן as written (open nakdan flag on future אֲנַחְנוּ = nakdan error; kaikki אֵתֵּן
   vs standard אֶתֵּן = kaikki error). All owner decisions on open points are now made.
 
+## Dev
+branch: hebrew-verb-exceptions
+
 ## Handoff: build -> review (2026-12-11)
 Deliverable: ../TowerOfLLM-Hebrew/json/verbs.json, 20 verbs, **untracked, not committed**; schema validate
 0 errors, checker 0 problems. Review page: https://claude.ai/artifact/UEwk1qPbWXuhnTSeCWov3b (tables, per-verb
@@ -270,7 +273,7 @@ review logs, decisions). **Total API cost $11.47.**
 - Open flags left (all ruled on by the owner, keep text): הָיָה imperative אַתְּ ×2 (reviewer wants הֱיִי),
   נָתַן future אֲנַחְנוּ (nakdan). kaikki mismatches left: 1 (נָתַן אֶתֵּן vs kaikki אֵתֵּן).
 - **Review step (owner):** read the remaining verbs on the page (only the flagged ones were discussed).
-- **Hub change, uncommitted on main's working tree** (tools/verbs.py, hebrew/wordlist.py, tools/test_verbs.py):
+- **Hub change, committed locally on branch `hebrew-verb-exceptions` @ 6f3b99a (not pushed; main is clean)** (tools/verbs.py, hebrew/wordlist.py, tools/test_verbs.py):
   `tense_label` / `verb_hint` hooks; Hebrew `_VERB_EXCEPTIONS` (labels, hints, 3rd-person restriction via
   "absent"); kaikki "unpointed \ pointed" split; normative 2fs acceptance (`_GUTTURAL_2FS`); הָיָה present
   allowed (prompts edited); tests incl. test_verb_exceptions, test_third_person_only,
