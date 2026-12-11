@@ -161,6 +161,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/36
 branch: autoclose-agent-run
 
 ## Diagnosis (2026-12-11)
@@ -242,28 +243,32 @@ files:
   coga/recurring/autoclose-merged/ticket.py: New; packaged deterministic half (run_recipe autoclose, then coga bump).
   coga/workflows/autoclose-merged/sweep.md: Packaged script-backed workflow text.
 review:
-  kind: /code-review (Claude forked subagent, default effort)
-  independence: self-review (same model family as author)
-  status: returned
+  kind: self
+  reviewer: claude
+  status: passed
   head: 2d30bc843a3df3fbd498f3d7f3b51fbd9997284a
   base: d045c55263e9d39a38235cb30883e1eb3fcb1248
-  detail: No findings on 2d30bc8, which differs from the rebased head e0420b8 only by main-side coga state (rebase onto acdd51a; feature diff unchanged). An earlier pass on the superseded agent-run commit returned findings that this head resolves by adopting the package.
+  detail: /code-review (Claude forked subagent, default effort) returned no findings on 2d30bc8, which differs from the rebased head e0420b8 only by main-side coga state (rebase onto acdd51a; feature diff unchanged). An earlier pass on the superseded agent-run commit returned findings that this head resolves by adopting the package.
 checks:
   - command: coga validate
     status: passed
     head: e0420b8704f9d68119b8b262de6362835f6ae364
+    base: acdd51a06a6a362ee9dbd37796124fb6930127f2
     detail: All good (19 tasks checked).
   - command: coga recurring list
     status: passed
     head: e0420b8704f9d68119b8b262de6362835f6ae364
+    base: acdd51a06a6a362ee9dbd37796124fb6930127f2
     detail: autoclose-merged template loads with its schedule.
   - command: cmp against coga 0.4.1 packaged templates
     status: passed
     head: e0420b8704f9d68119b8b262de6362835f6ae364
+    base: acdd51a06a6a362ee9dbd37796124fb6930127f2
     detail: ticket.md, ticket.py, sweep.md and .gitattributes byte-identical.
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
     head: e0420b8704f9d68119b8b262de6362835f6ae364
+    base: acdd51a06a6a362ee9dbd37796124fb6930127f2
     detail: Ran 305 tests, OK (no tools/ code touched).
   - command: coga recurring launch autoclose-merged
     status: not-run
