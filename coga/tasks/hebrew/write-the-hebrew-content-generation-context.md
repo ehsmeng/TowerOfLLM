@@ -1,9 +1,16 @@
 ---
 title: Write the Hebrew content-generation context
-status: draft
+status: active
 owner: ehsmeng
-workflow: direct/body
+workflow:
+  name: direct/body
+  steps:
+  - name: execute
+    skills:
+    - direct/body
+    assignee: agent
 agent: claude
+step: 1 (execute)
 ---
 
 ## Description
