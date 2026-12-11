@@ -321,7 +321,7 @@ files:
   french/wordlist.py: Repair prompt asks for patches instead of the whole verb.
   hebrew/wordlist.py: Repair prompt asks for patches instead of the whole verb.
 review:
-  reviewer: claude (claude-opus-5-5, /code-review default effort)
+  reviewer: claude-opus-5-5
   kind: self
   status: returned
   head: 85ade0ed8343bbde74f35b56364abb0c578469e3
@@ -367,3 +367,13 @@ Recorded: 2026-12-11T13:12:30+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: reviewer must be a compact identity.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `tools/verbs-repair-returns-only-changed-cells`
+Recorded: 2026-12-11T13:12:36+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid status 'returned'.
