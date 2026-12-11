@@ -8,8 +8,8 @@ import unittest
 from tools.schema import Entry, Meaning, Verbs, WordList, WordListItem, from_dict, to_dict
 from tools.verbs import (OTHER, REPO, CellPatch, GenExample, GenForm, GenTense, GenVerb, GenRepair,
                          RepairAction, Repair, apply_patches, ReviewIssue, VerbReview, candidates, check_verb,
-                         count_note, crosscheck, load_verb_lang, paradigm, rank, readings,
-                         repair_verb, review_verb, to_verb, uses_form)
+                         count_note, crosscheck, generate_verb, load_verb_lang, paradigm, rank,
+                         Ranked, readings, repair_verb, review_verb, to_verb, uses_form)
 
 DE = load_verb_lang(REPO / "german")
 FINITE_PERSONS, PERSONS, kaikki_cell = DE.finite_persons, DE.persons, DE.kaikki_cell
@@ -283,6 +283,108 @@ class RepairPass(unittest.TestCase):
         self.assertEqual(len(r.rounds), 2)
         self.assertEqual(r.open, [ISSUE])
 
+
+
+KAIKKI_DU = {"table": {"praesens": {"du": ["bist"]}}, "participles": {}}
+
+
+def bis_verb(text="x bist x."):
+    """sein with a wrong praesens du form 'bis' (kaikki: 'bist')."""
+    g = sein_verb()
+    g.tenses[0].forms[1].form = "bis"
+    g.tenses[0].examples[1].text = text
+    return g
+
+
+class GenFake:
+    """Answers generate calls (full tables) and patch retries (repairs) from queues."""
+    def __init__(self, tables, repairs):
+        self.tables, self.repairs, self.calls = list(tables), list(repairs), []
+
+    def call(self, system, user, schema, label):
+        self.calls.append((system, user, schema, label))
+        return (self.repairs if schema is GenRepair else self.tables).pop(0)
+
+
+def patch(**cell):
+    return GenRepair(patches=[CellPatch(tense="praesens", person="du", **cell)], fields=[], actions=[])
+
+
+class GenerateRetry(unittest.TestCase):
+    """A failed generate check is retried as a repair (patches) unless the table's
+    structure is wrong (2026-12-11)."""
+    rk = Ranked("sein", 1, [], [])
+
+    def test_patch_retry(self):
+        gen = GenFake([bis_verb()], [patch(form="bist")])
+        g, mismatch, _ = generate_verb(gen, self.rk, KAIKKI_DU, 2, DE)
+        self.assertEqual((g, mismatch), (sein_verb(), []))
+        self.assertEqual([c[3] for c in gen.calls], ["verb sein", "verb sein retry 1 patches"])
+        system, user, schema, _ = gen.calls[1]
+        self.assertEqual((system, schema), (DE.prompts["repair"], GenRepair))
+        self.assertIn("praesens.du: 'bis' vs kaikki ['bist']", user)
+        self.assertIn("does not use the form 'bis'", user)
+        self.assertIn("hard check failure: fix it with a patch, never dismiss it", user)
+        self.assertNotIn("previous repair", user)
+
+    def test_structural_problem_gets_full_table(self):
+        bad = bis_verb()
+        bad.tenses[1].forms, bad.tenses[1].examples = bad.tenses[1].forms[:5], bad.tenses[1].examples[:5]
+        gen = GenFake([bad, sein_verb()], [])
+        g, mismatch, _ = generate_verb(gen, self.rk, KAIKKI_DU, 2, DE)
+        self.assertEqual((g, mismatch), (sein_verb(), []))
+        self.assertEqual([(c[0], c[2], c[3]) for c in gen.calls],
+                         [(DE.prompts["gen"], GenVerb, "verb sein"),
+                          (DE.prompts["gen"], GenVerb, "verb sein retry 1")])
+        self.assertIn("missing persons", gen.calls[1][1])
+
+    def test_failed_patch_retried_against_same_table(self):
+        """A patch that still fails uses up a retry; the next one patches the original
+        table again and quotes the rejected patches (an unknown cell is a check problem)."""
+        gen = GenFake([bis_verb()], [patch(en="wrong fix"),
+                                     GenRepair(patches=[CellPatch(tense="praesens", person="Sie", form="x")],
+                                               fields=[], actions=[]),
+                                     patch(form="bist")])
+        g, mismatch, _ = generate_verb(gen, self.rk, KAIKKI_DU, 3, DE)
+        self.assertEqual((g, mismatch), (sein_verb(), []))
+        self.assertEqual([c[3] for c in gen.calls][1:],
+                         [f"verb sein retry {n} patches" for n in (1, 2, 3)])
+        for _, user, _, _ in gen.calls[2:]:
+            self.assertIn('"form": "bis"', user)          # patches go against the first table
+            self.assertIn("Your previous repair", user)
+        self.assertIn('"en": "wrong fix"', gen.calls[2][1])
+        self.assertIn("no cell for person 'Sie'", gen.calls[3][1])
+
+    def test_last_patch_fails_keeps_table(self):
+        """Out of retries: a patched table that breaks a check is dropped; the table it
+        patched is kept with its mismatches, or raises if it fails a check itself."""
+        gen = GenFake([bis_verb("x bis x.")], [patch(form="bist")])   # example no longer fits
+        g, mismatch, _ = generate_verb(gen, self.rk, KAIKKI_DU, 1, DE)
+        self.assertEqual(g, bis_verb("x bis x."))
+        self.assertEqual(mismatch, ["praesens.du: 'bis' vs kaikki ['bist']"])
+        gen = GenFake([bis_verb()], [patch(en="no fix")])
+        with self.assertRaisesRegex(RuntimeError, "still failing after 1 retries"):
+            generate_verb(gen, self.rk, KAIKKI_DU, 1, DE)
+
+    def test_last_patch_fails_keeps_earlier_passing_patch(self):
+        """Peer review (2026-12-11): when the table they patched fails a check itself, a
+        failing last try falls back to the last patched table that passed the checks."""
+        gen = GenFake([bis_verb()], [patch(text="x bis x."), patch(text="x y x.")])
+        g, mismatch, _ = generate_verb(gen, self.rk, KAIKKI_DU, 2, DE)
+        self.assertEqual(g, bis_verb("x bis x."))
+        self.assertEqual(mismatch, ["praesens.du: 'bis' vs kaikki ['bist']"])
+
+    def test_patchable(self):
+        from tools.verbs import patchable
+        g = sein_verb()
+        self.assertTrue(patchable(g, ["praesens.du: 'bis' vs kaikki ['bist']",
+                                      "imperativ.Sie: example 'x' does not use the form 'y'",
+                                      "translation: too long", "participle.past: 'x' vs kaikki ['y']"]))
+        for m in ["praeteritum: missing persons ['sie/Sie']", "base is 'x', expected 'sein'",
+                  "tenses omitted but in kaikki: ['imperativ']", "imperativ.ich: 'x' vs kaikki ['y']",
+                  "imperativ.du: 'sei' but kaikki has no such form",
+                  "'sein' not in the kaikki index: nothing cross-checked"]:
+            self.assertFalse(patchable(g, [m]), m)
 
 
 class ApplyPatches(unittest.TestCase):
