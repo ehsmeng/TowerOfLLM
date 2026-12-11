@@ -1,6 +1,6 @@
 ---
 title: Hebrew verb appendix
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - hebrew/content-generation
