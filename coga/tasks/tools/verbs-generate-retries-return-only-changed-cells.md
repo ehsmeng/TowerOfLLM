@@ -123,6 +123,46 @@ template settings owned by coga/recurring/templates; do not add them to an
 ordinary ticket.
 -->
 
+### Code as of this writing (tools/verbs.py)
+
+- `generate_verb` loops `retries + 1` times: `check_verb` (structural problems: tenses,
+  persons, base) plus `crosscheck` (kaikki mismatches). Structural problems left after the
+  last retry raise; mismatches left over are returned, not fatal. Each retry is
+  `gen.call(lang.prompts["gen"], hinted(retry_prompt(...)), lang.model, ...)`: the gen
+  system prompt plus a user message built in code by `retry_prompt`. That message is
+  not in `lang.prompts`, so changing it may move no prompt pin. Changing the request
+  schema moves a pin in `test_request_schemas_pinned`.
+- Repair machinery to reuse, from PR #35: `CellPatch` (tense, person, optional
+  form/text/en), `patch_fields(model)` (str fields other than `base`), `_repair_model` /
+  `repair_model(lang)` (builds `GenRepair` per `gen_model`, which also carries `actions`,
+  a repair-only field), and `apply_patches(g, out)` -> (deep copy, problems). A patch for
+  a cell that does not exist is reported as a problem, not raised. A generate-retry
+  schema probably wants patches + fields without `actions`. Decide whether to build it
+  with the same factory.
+- On a repair retry, `repair_prompt(..., last)` quotes the previous rejected patches.
+  Decide whether a generate retry needs the same.
+
+### Verifying (lessons from tools/verbs-repair-returns-only-changed-cells)
+
+- Criterion 3: call `tools.verbs.run(...)` directly, not the CLI, which commits in the
+  course repo. Use scratch trees of main and of the branch (`git archive`) and scratch
+  copies of the course repos, with `TOWER_ANTHROPIC_KEY=dummy` so an accidental API call
+  fails loudly. `run()` writes today's date into the notes, so compare main vs branch on
+  the same day, or mask the dates. There is no German gen cache on this machine. Seed
+  one from the committed verbs.json with `cache/dev/seed_de.py`. German already differs
+  from the committed file on main (drift since 2026-11-28), so main vs branch is the
+  check, not branch vs the committed file. Do not commit or push in the course repos.
+- Criterion 4: `cache/dev/repair-patches-trial/trial.py` (run with `PYTHONPATH=.`) is the
+  template: a scratch copy of the Hebrew cache plus a scratch copy of
+  `../TowerOfLLM-Hebrew`, with `tools.verbs.run(...)` called using the same
+  model/effort/retries/rounds. To exercise generate retries, delete the trial verbs'
+  gen-cache files in the scratch copy. Pick 2 verbs that needed several generate retries
+  in the baseline (09:31-10:21 in `cache/verbs/hebrew/api.jsonl`). The first gen call is
+  re-run and its output varies, so a trial verb may need no retry at all. Report per-call
+  output tokens for retries only, plus totals and cost. Ask the owner before spending
+  (about $1-2).
+- Tests: `.venv-tools/bin/python -m unittest discover tools` (not `.venv`).
+
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
