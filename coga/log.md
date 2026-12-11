@@ -523,3 +523,4 @@
 2026-12-11 13:26 v1 [tools/verbs-repair-returns-only-changed-cells] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-11 13:26 v1 [tools/verbs-repair-returns-only-changed-cells] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-11 13:26 v1 [tools/verbs-repair-returns-only-changed-cells] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-11 13:35 v1 [tools/verbs-repair-returns-only-changed-cells] [agent:claude] advanced to step 2 (peer-review) → codex — Repair now returns patches; Hebrew trial: repair output −80% (6.6k vs 32.5k tokens, same 8-call shape)

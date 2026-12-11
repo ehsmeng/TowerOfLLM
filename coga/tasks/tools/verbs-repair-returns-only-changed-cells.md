@@ -22,7 +22,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -233,4 +233,95 @@ branch: verbs-repair-patches
 - Decision: no add/delete ops — repair cannot add or drop a cell or tense (gen builds structure,
   check_verb enforces it); such reviewer issues get dismissed or stay open. State in PR.
 - Cache keeps full final verb; round log gains additive `patches` key.
+
+## Handoff (implement, 2026-12-11)
+
+Done on branch `verbs-repair-patches` (commit 6b0443d, pushed; no PR yet).
+- `tools/verbs.py`: `CellPatch`, `patch_fields(model)`, `_repair_model(model)` (GenRepair =
+  {patches, fields, actions}; FieldPatch.field is a Literal of the model's str fields minus base),
+  `apply_patches(g, out)` -> (deep copy, problems), `repair_prompt(..., last)` quotes previous
+  patches on a retry, `repair_verb` logs `patches` per round. Repair cache format unchanged
+  (full final verb); old files load (test).
+- Prompts: the "Return the complete verb" paragraph of `_VERB_REPAIR` in de/fr/he now asks for
+  patches only and says cells/tenses cannot be added or removed.
+- Pins in `tools/test_verbs.py`: de repair 402fda50cf07464d, fr repair 2bc0def84463b5cc,
+  GenRepair schema b561940363a9a4cf (was 17dc070c138a113a), each with a 2026-12-11 comment.
+  gen/review/shares pins unchanged.
+- Decision (owner-approved): no add/delete ops; structural issues get dismissed or stay open.
+
+### Verification
+- `.venv-tools/bin/python -m unittest discover tools`: 301 tests OK (at 6b0443d).
+- Criterion 3: scratch trees of main and branch (`git archive`), French cache copied, German cache
+  seeded from committed verbs.json with `cache/dev/seed_de.py` (no German gen cache exists on this
+  machine), `run(...)` with TOWER_ANTHROPIC_KEY=dummy: German and French verbs.json byte-identical
+  main vs branch, no api.jsonl written. French also equals the committed file with dates masked;
+  German differs from the committed file on main too (count drift since 2026-11-28 / seeded cache),
+  unrelated to this change.
+- Criterion 4 (paid trial, owner-approved): הִגִּיעַ + יָדַע, repair caches deleted in scratch
+  `cache/dev/repair-patches-trial/` (gen+review reused, so repair input = baseline), repo = scratch
+  copy, Opus 5.5 high, retries 2, rounds 2. Script `cache/dev/repair-patches-trial/trial.py`
+  (run with PYTHONPATH=.). Repair calls only:
+
+  | run | calls | output tokens per call | out total | cost |
+  |--|--|--|--|--|
+  | before, 09–10h (with retries) | 8 | 4323 4200 3525 3432 4903 4671 3834 3661 | 32,549 | $0.793 |
+  | before, 12h (no retries) | 4 | 3881 3403 4679 3754 | 15,717 | $0.386 |
+  | after (patches) | 8 | 1383 766 370 253 1749 1302 378 392 | 6,593 | $0.286 |
+
+  Same 8-call shape as the 09h run: output −80%, repair cost −64% (input now dominates).
+  Per call ~820 vs ~4,000 output tokens (incl. adaptive thinking). Every repair retried once:
+  the model re-pointed the feminine past (יָדַעַתְּ, הִגַּעַתְּ), kaikki rejected it, the retry
+  dismissed; same pattern as the 09h baseline. Both verbs: 0 mismatches, 0 open. Whole trial
+  incl. 4 re-reviews ~$0.44.
+
+### Follow-ups / notes
+- Not fixed here: generate retries regenerate the whole table (ticket out of scope).
+- Bare `python cache/dev/.../trial.py` can't import `tools` (script dir on sys.path); use PYTHONPATH=.
+
+## PR
+
+```yaml
+title: Return only changed cells from the verbs repair call
+author: claude
+author_evidence: Implement session ran Claude Code on claude-opus-5-5 (attended by the owner).
+head: 6b0443d37674253ef048ce904efe0ef1ea54b959
+base: a89f6fd5fb3b03dda2956b8551e8cbd2e0e72832
+depth: careful
+rationale: Changes the repair request schema and prompts for all three languages and the
+  apply/retry logic; German/French outputs are verified unchanged, behaviour change is limited
+  to repair being unable to add or drop cells.
+implementation: GenRepair becomes cell patches plus field patches plus actions, built per verb
+  model; apply_patches applies them to a deep copy, turning unknown tense/person into check
+  problems; retries quote the previous patches; round logs gain a patches key.
+deviations: None from the ticket. Repair can no longer add or drop a cell or tense (owner-approved).
+limitations: German verbs.json rebuild checked against a cache seeded from the committed file
+  (no real German gen cache on this machine). Trial is 2 verbs; model output varies per run.
+files:
+  tools/verbs.py: Patch models, per-model repair schema, apply_patches, retry prompt, round log, docstring.
+  tools/test_verbs.py: Rewrite repair tests for patches; apply/unknown-cell/broken-check/old-cache tests; update pins with notes.
+  german/wordlist.py: Repair prompt asks for patches instead of the whole verb.
+  french/wordlist.py: Repair prompt asks for patches instead of the whole verb.
+  hebrew/wordlist.py: Repair prompt asks for patches instead of the whole verb.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: No code review yet; the workflow's later review step owns it.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 6b0443d37674253ef048ce904efe0ef1ea54b959
+    base: a89f6fd5fb3b03dda2956b8551e8cbd2e0e72832
+    detail: Ran 301 tests, OK.
+  - command: tools.verbs.run(...) for german and french on main and branch scratch trees, dummy key
+    status: passed
+    head: 6b0443d37674253ef048ce904efe0ef1ea54b959
+    base: a89f6fd5fb3b03dda2956b8551e8cbd2e0e72832
+    detail: verbs.json byte-identical main vs branch for both languages; no API calls.
+  - command: PYTHONPATH=. .venv-tools/bin/python cache/dev/repair-patches-trial/trial.py
+    status: passed
+    head: 6b0443d37674253ef048ce904efe0ef1ea54b959
+    base: a89f6fd5fb3b03dda2956b8551e8cbd2e0e72832
+    detail: Paid 2-verb Hebrew trial; repair output 6,593 vs 32,549 tokens for the same 8-call shape; 0 mismatches, 0 open.
+```
 
