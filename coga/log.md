@@ -598,3 +598,4 @@
 2026-12-11 17:19 v1 [autofix/record-dream-phase-5-bare-file-ticket-gap-upstream] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-11 17:19 v1 [autofix/record-dream-phase-5-bare-file-ticket-gap-upstream] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-11 17:19 v1 [autofix/record-dream-phase-5-bare-file-ticket-gap-upstream] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-11 17:19 v1 [autofix/record-dream-phase-5-bare-file-ticket-gap-upstream] [agent:claude] task done — Appended Dream Phase 5 bare-file/grouped-ticket gap to coga/upstream-coga.md (fccc738); all three points still present in 0.4.1
