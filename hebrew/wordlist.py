@@ -667,3 +667,422 @@ def check_translit(form: str, translit: str) -> list[str]:
         elif n == 1 and vowels == 1:
             out.append(f"{word!r}: one syllable, no stress mark")
     return out
+
+
+# ---------------------------------------------------------------------------
+# Verb appendix (tools/verbs.py: the ``VERBS`` hook dict, fields of VerbLang).
+#
+# Owner decisions (2026-12-11): the top 20 verbs; past, present, future and
+# imperative plus the infinitive; ten person rows, each gendered person on its
+# own row, the same in every finite tense. The present tense (a participle)
+# has only four forms, repeated under every person; אֲנִי and אֲנַחְנוּ show both
+# genders in one cell, masculine first ("רוֹצֶה / רוֹצָה"). Feminine plural
+# future and imperative use the modern masculine-plural form (תִּהְיוּ, הֱיוּ);
+# the formal -נָה form is only in the notes. The infinitive is stored as
+# participles["infinitive"] and the binyan in each verb's notes (no schema
+# change); verb forms get no transliteration.
+#
+# kaikki (English Wiktionary) points its tables in defective spelling (ktiv
+# haser: דִּבֵּר, לִכְתֹּב) where the course writes plene (דִּיבֵּר, לִכְתּוֹב), so
+# forms are looked up and compared under ``verb_key``, which drops that
+# difference. Its page titles are unpointed and one page can hold two verbs
+# (רצה: רָצָה "want", רִצָּה "satisfy"), so a verb is indexed by the key of its
+# pointed canonical form.
+# ---------------------------------------------------------------------------
+
+from tools.verbs import GenTense  # noqa: E402  (pydantic model of one generated tense)
+from pydantic import BaseModel  # noqa: E402
+
+HOLAM_VAV = "ֺ"            # holam haser for vav (kaikki's הוֹוֺת)
+_HOLAM_MALE = re.compile(f"([{LETTERS}][{POINTS}]*)ו{HOLAM}")
+_SHURUK = re.compile(f"([{LETTERS}][{POINTS}]*)ו{DAGESH}(?![{POINTS}])")
+_MATER = re.compile(f"[וי](?![{POINTS}])(?=[{LETTERS}])")
+
+
+def verb_key(form: str) -> str:
+    """Comparison key for verb forms across defective and plene pointed spelling:
+    ``form_key``, holam male and shuruk written on the letter before (וֹ -> ֹ,
+    וּ -> ֻ), and unpointed ו/י inside a word (matres, a doubled consonantal yod)
+    dropped. דִּיבֵּר, לִכְתּוֹב, הָיְיתָה -> דִּבֵּר, לִכְתֹּב, הָיְתָה, as kaikki spells them."""
+    k = form_key(form).replace(HOLAM_VAV, HOLAM)
+    k = _HOLAM_MALE.sub(lambda m: m.group(1) + HOLAM, k)
+    k = _SHURUK.sub(lambda m: m.group(1) + QUBUTS, k)
+    k = _MATER.sub("", k)
+    return unicodedata.normalize("NFC", k)
+
+
+def verb_index_form(form: str) -> str | None:
+    """A kaikki word as the index stores it: its key, if it is one Hebrew word."""
+    return verb_key(form) if TOKEN_RE.fullmatch(form) else None
+
+
+_VERB_PERSONS = {   # label -> English, display order
+    "אֲנִי": "I",
+    "אַתָּה": "you (to a man)",
+    "אַתְּ": "you (to a woman)",
+    "הוּא": "he / it",
+    "הִיא": "she / it",
+    "אֲנַחְנוּ": "we",
+    "אַתֶּם": "you (to men or a mixed group)",
+    "אַתֶּן": "you (to women)",
+    "הֵם": "they (men or mixed)",
+    "הֵן": "they (women)",
+}
+_VERB_FINITE = list(_VERB_PERSONS)
+_VERB_IMPERATIVE = ["אַתָּה", "אַתְּ", "אַתֶּם", "אַתֶּן"]
+_VERB_TENSES = [
+    ("past", "עָבָר (past)"),
+    ("present", "הוֹוֶה (present)"),
+    ("future", "עָתִיד (future)"),
+    ("imperative", "צִיוּוּי (imperative)"),
+]
+# Present-tense persons by the participle form they take; the index stores the
+# present under these four kaikki cells (it has no persons there).
+_PRESENT_CELLS = {"ms": ["אַתָּה", "הוּא"], "fs": ["אַתְּ", "הִיא"],
+                  "mp": ["אַתֶּם", "הֵם"], "fp": ["אַתֶּן", "הֵן"]}
+_BOTH_GENDERS = {"אֲנִי": ("ms", "fs"), "אֲנַחְנוּ": ("mp", "fp")}
+_SKIP_TAGS = {"romanization", "table-tags", "inflection-template", "noun-from-verb", "passive",
+              "participle", "Biblical-Hebrew", "pausal", "possessed-form", "negative"}
+# Verbs whose present tense is not in use: modern Hebrew has no present of
+# "to be" (kaikki's הוֹוֶה is literary); the appendix omits it.
+_NO_PRESENT = {"הָיָה"}
+BINYANIM = ("pa'al", "nif'al", "pi'el", "pu'al", "hif'il", "huf'al", "hitpa'el")
+
+
+def _gn(tags: set[str]) -> str | None:
+    g = "f" if "feminine" in tags and "masculine" not in tags else "m" if "masculine" in tags else None
+    n = "s" if "singular" in tags else "p" if "plural" in tags else None
+    return g + n if g and n else None
+
+
+def verb_cells(tags: set[str]) -> list[tuple[str, str]]:
+    """(tense, person) cells of one kaikki form; present cells are "ms" "fs" "mp" "fp"."""
+    if "imperative" in tags:
+        gn = _gn(tags)
+        return [("imperative", {"ms": "אַתָּה", "fs": "אַתְּ", "mp": "אַתֶּם", "fp": "אַתֶּן"}[gn])] if gn else []
+    if "present" in tags:
+        return [("present", gn)] if (gn := _gn(tags)) else []
+    tense = "past" if "past" in tags else "future" if "future" in tags else None
+    if tense is None:
+        return []
+    number = "s" if "singular" in tags else "p" if "plural" in tags else None
+    if number is None:
+        return []
+    if "first-person" in tags:
+        return [(tense, "אֲנִי" if number == "s" else "אֲנַחְנוּ")]
+    genders = [g for g in ("m", "f") if {"m": "masculine", "f": "feminine"}[g] in tags]
+    table = {"second-person": {"ms": "אַתָּה", "fs": "אַתְּ", "mp": "אַתֶּם", "fp": "אַתֶּן"},
+             "third-person": {"ms": "הוּא", "fs": "הִיא", "mp": "הֵם", "fp": "הֵן"}}
+    for person, cells in table.items():
+        if person in tags:
+            return [(tense, cells[g + number]) for g in genders]
+    return []
+
+
+def verb_paradigm(word: str, forms: list[dict]) -> dict:
+    """kaikki forms -> index paradigm: "forms" as ``verb_key`` keys (for the word-list
+    lookup), the table and the infinitive in kaikki's own spelling, and "headword",
+    the key of the pointed canonical form (the verb's index id)."""
+    keys: set[str] = set()
+    table: dict[str, dict[str, list[str]]] = {}
+    inf: list[str] = []
+    canonical = None
+    for f in forms:
+        form, tags = unicodedata.normalize("NFC", (f.get("form") or "").strip()), set(f.get("tags") or [])
+        if not re.search(f"[{LETTERS}]", form) or tags & _SKIP_TAGS:
+            continue                                     # kaikki writes "-" for a missing form
+        if "canonical" in tags:
+            canonical = canonical or form
+        elif "infinitive" in tags or ("error-unrecognized-form" in tags and form.startswith("ל")):
+            if form not in inf:
+                inf.append(form)
+        else:
+            for tense, person in verb_cells(tags):
+                cell = table.setdefault(tense, {}).setdefault(person, [])
+                if form not in cell:
+                    cell.append(form)
+        if (k := verb_index_form(form)) is not None:
+            keys.add(k)
+    head = verb_key(canonical) if canonical else None
+    if head and TOKEN_RE.fullmatch(canonical):
+        keys.add(head)
+    p = {"forms": sorted(keys), "table": table, "participles": {"infinitive": inf} if inf else {}}
+    if head:
+        p["headword"] = head
+    return p
+
+
+def verb_expected_cells(p: dict, verbs: dict | None = None) -> dict[str, dict[str, list[str]]]:
+    """kaikki's table in the appendix's persons: the four present forms spread over
+    every person (אֲנִי, אֲנַחְנוּ: "masculine / feminine"), and the modern
+    masculine-plural form also accepted for feminine plural future and imperative."""
+    t = p.get("table", {})
+    out = {tense: {k: list(v) for k, v in cells.items()} for tense, cells in t.items() if tense != "present"}
+    for tense, fem, masc in (("future", "אַתֶּן", "אַתֶּם"), ("future", "הֵן", "הֵם"),
+                             ("imperative", "אַתֶּן", "אַתֶּם")):
+        extra = out.get(tense, {}).get(masc, [])
+        if extra:
+            cell = out[tense].setdefault(fem, [])
+            cell += [v for v in extra if v not in cell]
+    pres = t.get("present", {})
+    if pres and p.get("headword") not in {verb_key(v) for v in _NO_PRESENT}:
+        cells: dict[str, list[str]] = {}
+        for person in _VERB_FINITE:
+            if person in _BOTH_GENDERS:
+                m, f = (pres.get(c, []) for c in _BOTH_GENDERS[person])
+                vs = [f"{a} / {b}" for a in m for b in f]
+            else:
+                vs = next((pres.get(c, []) for c, ps in _PRESENT_CELLS.items() if person in ps), [])
+            if vs:
+                cells[person] = vs
+        out["present"] = cells
+    return out
+
+
+_BINYAN_HEAD = re.compile(r"\b(?:pa'al|nif'al|pi'el|pu'al|hif'il|huf'al|hitpa'el|hitpu'al) construction")
+
+
+def verb_keep(rec: dict, p: dict) -> bool:
+    """Index a verb page with a conjugation table or a headword line naming its binyan
+    ("nif'al construction": נִרְאָה has no table). kaikki also has verb pages for single
+    forms with neither and without a form-of tag ("לדבר": "To-infinitive of דיבר",
+    "יכלה" = she could), which would compete with their own verb for the form's count."""
+    head = " ".join(h.get("expansion", "") for h in rec.get("head_templates") or [])
+    return bool(p["table"]) or bool(_BINYAN_HEAD.search(head))
+
+
+def verb_lemmatizer(verbs: dict):
+    """simplemma has no Hebrew: a form's lemma is the one kaikki verb whose paradigm
+    has its key; a form with none, or several, is its own lemma (stays ambiguous)."""
+    by_key: dict[str, set[str]] = {}
+    for v, p in verbs.items():
+        for f in p["forms"]:
+            by_key.setdefault(f, set()).add(v)
+
+    def lemmatize(form: str) -> str:
+        vs = by_key.get(verb_key(form), set())
+        return next(iter(vs)) if len(vs) == 1 else form
+    return lemmatize
+
+
+def verb_text_tokens(text: str) -> list[str]:
+    return [form_key(t.replace(SEG, "")) for t in TOKEN_RE.findall(text)]
+
+
+def verb_form_words(form: str) -> list[set[str]]:
+    """A cell "רוֹצֶה / רוֹצָה" is one word in either gender; otherwise every word."""
+    alts = [a.strip() for a in form.split("/")]
+    if len(alts) > 1:
+        return [{form_key(a) for a in alts}]
+    return [{form_key(w)} for w in TOKEN_RE.findall(form)]
+
+
+def verb_check_example(text: str, form: str, tense: str) -> list[str]:
+    return [f"'{tok}': {why}" for tok, why in check_text(text)]
+
+
+def _form_problems(where: str, form: str) -> list[str]:
+    out = []
+    if _LATIN_RE.search(form) or not TOKEN_RE.search(form):
+        out.append(f"{where}: '{form}' is not Hebrew")
+    for w in TOKEN_RE.findall(form):
+        if len(re.findall(f"[{LETTERS}]", w)) > 1 and not POINTS_RE.search(w):
+            out.append(f"{where}: '{w}' has no niqqud")
+    if ACCENTS_RE.search(form) or _BIDI_RE.search(form):
+        out.append(f"{where}: '{form}' has cantillation, meteg or bidi marks")
+    return out
+
+
+def verb_check_forms(g) -> list[str]:
+    """Pointed forms, the present's two-gender cells, the binyan and the infinitive."""
+    errs = _form_problems("infinitive", g.infinitive)
+    if not strip_points(g.infinitive).startswith("ל"):
+        errs.append(f"infinitive: '{g.infinitive}' should start with ל")
+    if g.binyan not in BINYANIM:
+        errs.append(f"binyan: '{g.binyan}' must be one of {list(BINYANIM)}")
+    for t in g.tenses:
+        for f in t.forms:
+            where = f"{t.tense}.{f.person}"
+            errs += _form_problems(where, f.form)
+            two = t.tense == "present" and f.person in _BOTH_GENDERS
+            parts = [x.strip() for x in f.form.split("/")]
+            if two and (len(parts) != 2 or not all(parts)):
+                errs.append(f"{where}: write both genders, masculine first: 'רוֹצֶה / רוֹצָה'")
+            if not two and len(parts) > 1:
+                errs.append(f"{where}: one form only (no '/')")
+    return errs
+
+
+class HebrewGenVerb(BaseModel):
+    base: str
+    translation: str
+    binyan: str
+    infinitive: str
+    tenses: list[GenTense]
+
+
+# This module is loaded from its file path (not sys.modules) with postponed
+# annotations, so pydantic must be told what "GenTense" is.
+HebrewGenVerb.model_rebuild(_types_namespace={"GenTense": GenTense})
+
+
+_VERB_SHARES = """\
+You estimate how a Hebrew word form's corpus count splits between its readings.
+The corpus is Tatoeba: short everyday sentences (many questions, dialogue, first
+and second person). Forms are pointed (niqqud) as an automatic vocalizer pointed
+each occurrence in context, after splitting off the prefixes ו ה ב ל מ כ ש; a
+count is per exact pointed form.
+
+For each form you get its count and the readings to split between: one or more
+verbs, named by their third person masculine singular past (the form is a form
+of that verb), and "other" (every non-verb use: noun, adjective, preposition,
+particle, ..., and any verb not offered). Present-tense forms are participles
+and are often also nouns or adjectives (אוֹהֵב "lover", שׁוֹמֵר "guard"): give
+those uses to "other". Give a share per offered reading, summing to 1.
+Estimate realistically from your knowledge of modern Israeli Hebrew; a reading
+that is technically possible but archaic, biblical or very rare gets ~0.
+Auxiliary uses count for the verb (הָיָה with a present-tense verb, "would" or
+"used to"). Give a one-line reason."""
+
+_VERB_GEN = """\
+You write conjugation tables for a modern Hebrew vocabulary book for English
+speakers. Every Hebrew word is fully pointed (niqqud) in plene spelling (ktiv
+male), the course's house style: the letters ו and י of plene spelling stay and
+are pointed as plene pointing writes them (דִּיבֵּר, לִכְתּוֹב, הָיְיתָה, סִיפַּרְתִּי).
+No cantillation, no meteg.
+
+For the given verb (named by its third person masculine singular past, exactly
+as given) produce:
+- `base`: the verb exactly as given.
+- `translation`: English infinitive gloss, e.g. "to be", "to want"; for a verb
+  with several senses, the main one(s) in a few words.
+- `binyan`: one of pa'al, nif'al, pi'el, pu'al, hif'il, huf'al, hitpa'el.
+- `infinitive`: the infinitive with ל (לִהְיוֹת, לְדַבֵּר).
+- `tenses`, in this order, with these ids: past, present, future, imperative.
+  Persons for past, present and future, in order: אֲנִי, אַתָּה, אַתְּ, הוּא,
+  הִיא, אֲנַחְנוּ, אַתֶּם, אַתֶּן, הֵם, הֵן. Imperative persons: אַתָּה, אַתְּ,
+  אַתֶּם, אַתֶּן. If the verb has no imperative in use, omit the imperative
+  tense; omit any person the verb lacks. הָיָה has no present tense in use
+  (present "to be" is not expressed): omit its present tense.
+- Forms are standard modern Israeli Hebrew, one form per cell (the common one),
+  without the pronoun and without any prefix:
+  - present: the four participle forms, repeated under every person (אַתָּה and
+    הוּא take the masculine singular, אַתְּ and הִיא the feminine singular,
+    אַתֶּם and הֵם the masculine plural, אַתֶּן and הֵן the feminine plural).
+    אֲנִי and אֲנַחְנוּ show both genders, masculine first, separated by " / ":
+    אֲנִי "רוֹצֶה / רוֹצָה", אֲנַחְנוּ "רוֹצִים / רוֹצוֹת".
+  - future and imperative אַתֶּן, הֵן: the modern form, the same as the
+    masculine plural (תִּהְיוּ, יִהְיוּ, הֱיוּ), not the formal -נָה form.
+  - imperative: the form used in speech (דַּבֵּר, לֵךְ, תֵּן).
+- `examples`: for every tense and person, exactly one minimal, natural modern
+  Hebrew example sentence using exactly that form, plus its English
+  translation. Short (3-8 words), everyday words. Use the person's pronoun as
+  the subject where Hebrew uses one (always in the present; in past and future
+  it may be dropped for אֲנִי, אַתָּה, אַתְּ, אֲנַחְנוּ, אַתֶּם, אַתֶּן as usual).
+  The form appears in the sentence exactly as in the table, as its own word:
+  no prefix joined to it (write "וְאָז הוּא דִּיבֵּר", not "וְדִיבֵּר"). For אֲנִי
+  and אֲנַחְנוּ in the present use one of the two forms, and make the English
+  show which when it matters ("I (a woman) want"). Imperative examples are
+  commands to the person of their row. Make the English show the gender of
+  "you" where it matters ("you (to a woman)"). Every word fully pointed, names
+  too; only these names: יוֹסִי, דָּנִי, עִידּוֹ, רוֹנִית, מָאיָה, לִיאַת and the
+  cities יְרוּשָׁלַיִם, חֵיפָה, אֵילַת, נְתַנְיָה, טְבֶרְיָה, עַכּוֹ. Numbers as
+  words, no digits, no Latin letters. Your pointing is checked word by word
+  against an automatic vocalizer, so point carefully: dagesh, shin/sin dot,
+  shva, hataf vowels, and the vowel a prefix takes. Vary the sentences; don't
+  repeat the same frame across persons. English translations natural, not
+  word-for-word."""
+
+_VERB_REVIEW = """\
+You review a modern Hebrew conjugation table and its example sentences for a
+book for English speakers. Flag only real problems: a wrong or non-standard
+form, wrong pointing (a wrong vowel, a missing or extra dagesh, shin/sin dot,
+a prefix with the wrong vowel), an example that does not use the form of its
+row, a gender or number agreement error, a Hebrew sentence that is
+ungrammatical or unnatural, or an English translation that is wrong. Severity
+"error" for wrong, "warning" for doubtful. `comment` is one short sentence
+saying what to change. No issues -> empty list. Never praise.
+
+Do not flag (these are settled decisions for this book):
+- plene spelling with full pointing (דִּיבֵּר, לִכְתּוֹב, הָיְיתָה); qamats and
+  qamats qatan (כָּל / כׇּל) are both fine;
+- the present tense repeated under every person, and אֲנִי / אֲנַחְנוּ showing
+  both genders "masculine / feminine" in one cell;
+- future and imperative אַתֶּן / הֵן with the masculine-plural form (תִּהְיוּ,
+  הֱיוּ) instead of the formal -נָה form;
+- a dropped subject pronoun in the past or future (אֲנִי, אַתָּה, אַתְּ, אֲנַחְנוּ,
+  אַתֶּם, אַתֶּן);
+- no present tense for הָיָה, no imperative for a verb without one in use;
+- "add a note" or a transliteration: the book prints neither on rows."""
+
+_VERB_REPAIR = """\
+You repair a modern Hebrew conjugation table for a vocabulary book for English
+speakers. You get the verb (binyan, infinitive, forms, one example sentence per
+tense and person) and the issues raised on it. Act on every issue:
+- If it points to a real error or a clearly unnatural sentence or translation,
+  fix it: rewrite that example (Hebrew and/or English) so the problem is gone.
+  Keep the rules for examples: short (3-8 words), everyday words, the form of
+  the row exactly as in the table as its own word (no prefix joined to it),
+  every word fully pointed in plene spelling, no cantillation or meteg, only
+  the names יוֹסִי, דָּנִי, עִידּוֹ, רוֹנִית, מָאיָה, לִיאַת and the cities יְרוּשָׁלַיִם,
+  חֵיפָה, אֵילַת, נְתַנְיָה, טְבֶרְיָה, עַכּוֹ, and a natural English translation that
+  matches the Hebrew exactly. Change a *form* only if it is wrong for standard
+  modern Israeli Hebrew; the table is checked against Wiktionary afterwards.
+- A comment starting "Niqqud: the nakdan points" compares the sentence's
+  pointing with Dicta's automatic vocalizer, word by word. The vocalizer is
+  usually but not always right (it often confuses רוֹצֶה/רוֹצָה after אֲנִי,
+  אַתְּ/אֶת, לְךָ/לֵךְ, שָׁם/שֵׁם, עִם/עַם): fix the pointing when it is right
+  (change only the points), dismiss the comment when the text's pointing is
+  the correct one in context.
+- If it is not a real error (plene spelling, both genders in a present cell
+  of אֲנִי / אֲנַחְנוּ, the modern feminine plural, a dropped pronoun, a request
+  to add a note, a matter of taste), dismiss it and leave the text unchanged.
+Return the complete verb (every tense, form and example, unchanged where no
+issue applies) and one action per issue: "fixed" or "dismissed" with a short
+reason."""
+
+VERBS = {
+    "kaikki_url": "https://kaikki.org/dictionary/Hebrew/kaikki.org-dictionary-Hebrew.jsonl",
+    "persons": _VERB_PERSONS,
+    "finite_persons": _VERB_FINITE,
+    "imperative": "imperative",
+    "imperative_persons": _VERB_IMPERATIVE,
+    "tenses": _VERB_TENSES,
+    "optional_tenses": {"imperative", "present"},   # יָכוֹל has no imperative, הָיָה no present
+    "paradigm": verb_paradigm,
+    "keep_verb": verb_keep,
+    "expected_cells": verb_expected_cells,
+    "index_key": verb_key,
+    "index_form": verb_index_form,
+    "entry_base": verb_key,                     # entry bases are matched to kaikki ids by key
+    "kaikki_only": True,                        # entry "verbs" יֵשׁ, צָרִיךְ have no paradigm (owner, 2026-12-11)
+    "lemmatizer": verb_lemmatizer,
+    "lemmatizer_name": ("kaikki (the one verb paradigm containing the form under a key that "
+                        "ignores defective/plene spelling; several or none: ambiguous)"),
+    "form_words": verb_form_words,
+    "text_tokens": verb_text_tokens,
+    "check_forms": verb_check_forms,
+    "check_example": verb_check_example,
+    "normalize_text": normalize_text,
+    "bind_words": bind_words,
+    "review_texts": review_texts,
+    "check_ready": check_ready,
+    "gen_model": HebrewGenVerb,
+    "participles": lambda g: {"infinitive": unicodedata.normalize("NFC", g.infinitive)},
+    "verb_note": lambda g: f"binyan: {g.binyan}",
+    "nonverb_example": "'אוֹהֵב' = lover",
+    "prompts": {"shares": _VERB_SHARES, "gen": _VERB_GEN, "review": _VERB_REVIEW,
+                "repair": _VERB_REPAIR},
+    "notes": (
+        "Hebrew (owner, 2026-12-11): forms and examples are fully pointed in plene spelling "
+        "(ktiv male), like the word list; verbs are named by the third person masculine "
+        "singular past. Tenses: past, present, future, imperative; `participles.infinitive` is "
+        "the infinitive and each verb's notes start with its binyan. The present tense is a "
+        "participle with four forms (masculine/feminine, singular/plural), repeated under every "
+        "person (הָיָה has none: present 'to be' is not expressed); אֲנִי and אֲנַחְנוּ show both genders, masculine first (רוֹצֶה / רוֹצָה). Future "
+        "and imperative אַתֶּן / הֵן use the modern masculine-plural form (תִּהְיוּ, הֱיוּ); the "
+        "formal -נָה form (תִּהְיֶינָה) is accepted by the cross-check but not printed. kaikki "
+        "points its tables in defective spelling, so forms are compared ignoring the "
+        "defective/plene difference. Every example was pointed again by Dicta's nakdan and each "
+        "disagreement acted on by the repair pass (pointing fixed, or the nakdan overruled)."),
+}
