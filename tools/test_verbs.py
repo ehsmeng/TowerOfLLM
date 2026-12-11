@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 import unittest
 
 from tools.schema import Entry, Meaning, Verbs, WordList, WordListItem, from_dict, to_dict
@@ -640,7 +641,7 @@ class HebrewTables(unittest.TestCase):
         self.assertEqual(exp["imperative"]["אַתֶּן"], ["דַּבֵּרְנָה", "דַּבְּרוּ"])
         haya = HE.make_paradigm("היה", [{"form": "הָיָה", "tags": ["canonical"]},
                                         {"form": "הוֹוֶה", "tags": ["present", "masculine", "singular"]}])
-        self.assertNotIn("present", HE.expected(haya))                   # no present of "to be"
+        self.assertEqual(HE.expected(haya)["present"]["הוּא"], ["הוֹוֶה"])   # literary present, printed
 
     def test_readings_by_key(self):
         """Forms match kaikki under the key, verbs come back in course spelling, and an
@@ -700,6 +701,60 @@ class HebrewTables(unittest.TestCase):
         self.assertEqual(v.participles, {"infinitive": "לְדַבֵּר"})
         self.assertEqual(v.notes, "binyan: pi'el | total_count 80")
         self.assertEqual(v.tenses[1].forms["אֲנִי"], "מְדַבֵּר / מְדַבֶּרֶת")
+
+    def test_verb_exceptions(self):
+        """רָצָה's biblical imperative: its own label and a prompt note; other verbs and
+        German/French prompts are unchanged."""
+        from tools.verbs import Ranked, hinted
+        v = to_verb(he_verb(), Ranked("רָצָה", 80, [], []), "n", HE)
+        labels = {t.tense: t.label for t in v.tenses}
+        self.assertIn("biblical", labels["imperative"])
+        self.assertEqual(labels["past"], HE.labels["past"])
+        self.assertEqual(to_verb(he_verb(), Ranked("דִּיבֵּר", 80, [], []), "n", HE).tenses[-1].label,
+                         HE.labels["imperative"])
+        self.assertIn("Note for this verb: Keep the imperative", hinted("p", "רָצָה", HE))
+        self.assertEqual(hinted("p", "דִּיבֵּר", HE), "p")
+        self.assertIn("only in the 3rd person", hinted("p", "קָרָה", HE))
+        self.assertEqual(hinted("p", "sein", DE), "p")
+        self.assertEqual(hinted("p", "vouloir", FR), "p")
+
+    def test_third_person_only(self):
+        """קָרָה keeps only הוּא הִיא הֵם הֵן and no imperative: kaikki's other cells are dropped
+        and marked absent, so the checks and the cross-check accept the short table."""
+        from tools.verbs import check_verb, crosscheck, to_verb, Ranked
+        forms = [{"form": "קָרָה", "tags": ["canonical"]}] + DIBER_FORMS[1:]   # דיבר's table under קָרָה
+        p = HE.paradigm("קרה", forms)
+        third = ["הוּא", "הִיא", "הֵם", "הֵן"]
+        self.assertEqual(set(p["table"]), {"past", "present", "future"})
+        self.assertEqual(sorted(p["table"]["past"]), sorted(third))
+        self.assertEqual(p["absent"]["imperative"], HE_IMP)
+        self.assertEqual(sorted(HE.expected(p, None)["present"]), sorted(third))
+        v = he_verb(base="קָרָה")
+        v.tenses = [t for t in v.tenses if t.tense != "imperative"]
+        for t in v.tenses:
+            t.forms = [f for f in t.forms if f.person in third]
+            t.examples = [e for e in t.examples if e.person in third]
+        self.assertEqual(check_verb(v, "קָרָה", HE, p), [])
+        bad, checked, _ = crosscheck(v, p, HE, None)
+        self.assertEqual((bad, checked), ([], 13))   # 12 cells + the infinitive
+        self.assertTrue(crosscheck(he_verb(base="קָרָה"), p, HE, None)[0])   # 1st/2nd person: kaikki has none
+        labels = [t.label for t in to_verb(v, Ranked("קָרָה", 1, [], []), "n", HE).tenses]
+        self.assertTrue(all("3rd person only" in x for x in labels))
+        self.assertIn("אֲשֶׁר קָרְךָ", labels[0])
+
+    def test_kaikki_backslash_forms_and_normative_2fs(self):
+        """kaikki cells written "unpointed \\ pointed" keep the pointed form; past אַתְּ of a verb
+        ending in ע / ח also accepts the normative patach form (יָדַעַתְּ beside kaikki's יָדַעְתְּ)."""
+        yakhol = HE.paradigm("יכול", [{"form": "יָכֹל", "tags": ["canonical"]},
+                                      {"form": "יכולתי \\ יָכֹלְתִּי", "tags": ["past", "first-person", "singular", "masculine", "feminine"]}])
+        self.assertEqual(yakhol["table"]["past"]["אֲנִי"], ["יָכֹלְתִּי"])
+        self.assertIn(HE.index_key("יָכוֹלְתִּי"), yakhol["forms"])
+        yada = HE.paradigm("ידע", [{"form": "יָדַע", "tags": ["canonical"]},
+                                   {"form": "יָדַעְתְּ", "tags": ["past", "second-person", "singular", "feminine"]},
+                                   {"form": "דִּבַּרְתְּ", "tags": ["past", "second-person", "singular", "feminine"]}])
+        cell = HE.expected(yada, None)["past"]["אַתְּ"]
+        self.assertIn("יָדַעַתְּ", [unicodedata.normalize("NFC", x) for x in cell])
+        self.assertNotIn("דִּבַּרַתְּ", [unicodedata.normalize("NFC", x) for x in cell])   # not a guttural
 
     def test_request_schemas_build(self):
         """The Hebrew models are complete (the API client builds their JSON schema)."""

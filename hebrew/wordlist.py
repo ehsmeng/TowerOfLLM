@@ -743,9 +743,99 @@ _PRESENT_CELLS = {"ms": ["אַתָּה", "הוּא"], "fs": ["אַתְּ", "הִ
 _BOTH_GENDERS = {"אֲנִי": ("ms", "fs"), "אֲנַחְנוּ": ("mp", "fp")}
 _SKIP_TAGS = {"romanization", "table-tags", "inflection-template", "noun-from-verb", "passive",
               "participle", "Biblical-Hebrew", "pausal", "possessed-form", "negative"}
-# Verbs whose present tense is not in use: modern Hebrew has no present of
-# "to be" (kaikki's הוֹוֶה is literary); the appendix omits it.
-_NO_PRESENT = {"הָיָה"}
+# Verbs whose present tense is left out of the appendix (none now: הָיָה's present is
+# printed as literary, see _VERB_EXCEPTIONS; owner, 2026-12-11).
+_NO_PRESENT: set[str] = set()
+# Per-verb exceptions (owner, 2026-12-11), keyed by course spelling, matched by verb_key:
+# "labels" replace printed tense labels, "hint" is added to the verb's prompts, and
+# "persons" (if set) are the only persons of the finite tenses; the rest and the
+# imperative are dropped from the kaikki table and marked absent, as for French falloir.
+# - רָצָה: the imperative (רְצֵה) is not used for "want" in modern Hebrew, but it is the
+#   biblical imperative "be pleased with, accept" (Ps 119:108, the Amidah's רְצֵה); kept,
+#   labelled and exemplified in that sense, for learners heading for older texts.
+# - קָרָה "happen": only 3rd person, in the corpus (all 1,551 counted forms) and, in the
+#   qal, in biblical texts too (גַּם אֲנִי יִקְרֵנִי Eccl 2:15; the 1st person נִקְרֵיתִי of
+#   2 Sam 1:6 is nif'al). The biblical sense "meet, befall" (אֲשֶׁר קָרְךָ, Deut 25:18) is
+#   named in the past label.
+# - Normative pointing over colloquial (owner, 2026-12-11): past אַתֶּם/אַתֶּן of יָכוֹל is
+#   יְכׇולְתֶּם (qamats qatan, written with a vav in plene spelling), not the mixed יְכוֹלְתֶּם;
+#   past אַתְּ of a verb ending in a guttural takes a furtive-style patach: יָדַעַתְּ, הִגַּעַתְּ.
+_THIRD = ["הוּא", "הִיא", "הֵם", "הֵן"]
+_VERB_EXCEPTIONS: dict[str, dict] = {
+    "הָיָה": {
+        "labels": {"present": 'הוֹוֶה (present; literary: "is, exists")'},
+        "hint": (
+            "Include the present tense. Modern Hebrew expresses present 'to be' without a verb "
+            "(אֲנִי מוֹרֶה), but the qal participle exists in biblical (rare) and later literary Hebrew in the "
+            "sense 'is, exists, is present' (וְהוּא הָיָה וְהוּא הֹוֶה וְהוּא יִהְיֶה, Adon Olam; יַד ה׳ "
+            "הוֹיָה בְּמִקְנְךָ, Exodus 9:3), and the printed table labels it so. Forms in plene "
+            "spelling: הוֹוֶה, הוֹוָה, הוֹוִים, הוֹווֹת (אֲנִי: הוֹוֶה / הוֹוָה; אֲנַחְנוּ: הוֹוִים / "
+            "הוֹווֹת). Write each present example as a new sentence in that literary sense, often "
+            "beside the past and future of the same verb (e.g. הָיִיתִי, הוֹוֶה וְאֶהְיֶה כָּאן, 'I was, "
+            "I am and I will be here'; מָה שֶׁהָיָה הוּא הוֹוֶה, 'what was, is'), with an English "
+            "translation using 'is', 'exists' or 'is present'. Never use it for 'constitutes': that "
+            "is the pi'el מְהַוֶּה, a different verb (הוּא מְהַוֶּה סַכָּנָה). Do not quote a verse or "
+            "the liturgy. Do not flag or drop the present as unused, and do not judge these "
+            "examples by everyday speech."),
+    },
+    "יָכוֹל": {"hint": (
+        "Past אַתֶּם / אַתֶּן are יְכׇולְתֶּם / יְכׇולְתֶּן: the first syllable is reduced (shva) and the "
+        "second has a qamats qatan, written with a vav in plene spelling. Not יְכוֹלְתֶּם (a holam "
+        "after a reduced first vowel) and not the colloquial יָכוֹלְתֶּם. Use it in the form cell and "
+        "in its example.")},
+    "יָדַע": {"hint": "The past אַתְּ form takes the normative pointing with a patach under the final guttural before the tav: יָדַעַתְּ (not the colloquial יָדַעְתְּ), in the form cell and in its example."},
+    "הִגִּיעַ": {"hint": "The past אַתְּ form takes the normative pointing with a patach under the final guttural before the tav: הִגַּעַתְּ (not the colloquial הִגַּעְתְּ), in the form cell and in its example."},
+    "רָצָה": {
+        "labels": {"imperative": 'צִיוּוּי (imperative; biblical: "be pleased with, accept")'},
+        "hint": (
+            "Keep the imperative. Modern Hebrew does not use it for 'want', but it is the "
+            "biblical imperative in the sense 'be pleased with, accept' (נִדְבוֹת פִּי רְצֵה נָא, "
+            "Psalms 119:108; רְצֵה in the Amidah), and the printed table labels it so. Write each "
+            "imperative example as a new sentence in that biblical sense, liturgical in style, addressed to "
+            "God or a person (e.g. רְצֵה נָא אֶת תְּפִלָּתֵנוּ, 'Please accept our prayer'), with an "
+            "English translation using 'accept' or 'be pleased with', not 'want'; do not quote a "
+            "verse. Do not flag or drop the imperative as unused, and do not judge these examples "
+            "by modern usage."),
+    },
+    "קָרָה": {
+        "labels": {
+            "past": 'עָבָר (past; 3rd person only; biblical also "meet, befall": אֲשֶׁר קָרְךָ)',
+            "present": "הוֹוֶה (present; 3rd person only)",
+            "future": "עָתִיד (future; 3rd person only)",
+        },
+        "persons": _THIRD,
+        "hint": (
+            "This verb ('happen') is used only in the 3rd person, so the table has only the "
+            "rows הוּא, הִיא, הֵם, הֵן in past, present and future, and no imperative: omit the "
+            "imperative tense and every other person. The subject of each example is an event "
+            "or thing (מָה קָרָה?, זֶה קָרָה לִי אֶתְמוֹל, הַדְּבָרִים הָאֵלֶּה קוֹרִים), never a "
+            "person who 'happens'; the person it happens to follows לְ. Natural modern Hebrew."),
+    },
+}
+
+
+def _exception(base: str) -> dict:
+    return next((v for k, v in _VERB_EXCEPTIONS.items() if verb_key(k) == verb_key(base)), {})
+
+
+def verb_tense_label(base: str, tense: str) -> str | None:
+    return _exception(base).get("labels", {}).get(tense)
+
+
+def verb_hint(base: str) -> str:
+    return _exception(base).get("hint", "")
+
+
+def _restrict_persons(p: dict, keep: list[str]) -> None:
+    """Drop every finite person but `keep`, and the imperative, from `p`'s table; mark them absent."""
+    table = p["table"]
+    absent = {t: [x for x in _VERB_FINITE if x not in keep] for t in ("past", "present", "future")}
+    absent["imperative"] = list(_VERB_IMPERATIVE)
+    for t in ("past", "future"):
+        if t in table:
+            table[t] = {x: v for x, v in table[t].items() if x in keep}
+    table.pop("imperative", None)
+    p["absent"] = absent
 BINYANIM = ("pa'al", "nif'al", "pi'el", "pu'al", "hif'il", "huf'al", "hitpa'el")
 
 
@@ -789,6 +879,7 @@ def verb_paradigm(word: str, forms: list[dict]) -> dict:
     canonical = None
     for f in forms:
         form, tags = unicodedata.normalize("NFC", (f.get("form") or "").strip()), set(f.get("tags") or [])
+        form = form.split(" \\ ")[-1]                   # a few tables: "יכולתי \ יָכֹלְתִּי" (unpointed \ pointed)
         if not re.search(f"[{LETTERS}]", form) or tags & _SKIP_TAGS:
             continue                                     # kaikki writes "-" for a missing form
         if "canonical" in tags:
@@ -809,7 +900,15 @@ def verb_paradigm(word: str, forms: list[dict]) -> dict:
     p = {"forms": sorted(keys), "table": table, "participles": {"infinitive": inf} if inf else {}}
     if head:
         p["headword"] = head
+        keep = next((v.get("persons") for k, v in _VERB_EXCEPTIONS.items() if verb_key(k) == head), None)
+        if keep:
+            _restrict_persons(p, keep)
     return p
+
+
+# Past אַתְּ of a verb ending in ע / ח: kaikki has only the colloquial shva (יָדַעְתְּ); the
+# normative form has a patach (יָדַעַתְּ). Groups: the guttural (with any dagesh), then תְּ.
+_GUTTURAL_2FS = re.compile("([עח])\u05b0(ת[\u05b0\u05bc]{2})$")
 
 
 def verb_expected_cells(p: dict, verbs: dict | None = None) -> dict[str, dict[str, list[str]]]:
@@ -824,6 +923,11 @@ def verb_expected_cells(p: dict, verbs: dict | None = None) -> dict[str, dict[st
         if extra:
             cell = out[tense].setdefault(fem, [])
             cell += [v for v in extra if v not in cell]
+    for v in list(out.get("past", {}).get("אַתְּ", [])):   # normative יָדַעַתְּ beside colloquial יָדַעְתְּ
+        if (m := _GUTTURAL_2FS.search(v)):
+            alt = v[:m.start()] + m.group(1) + "\u05b7" + m.group(2)
+            if alt not in out["past"]["אַתְּ"]:
+                out["past"]["אַתְּ"].append(alt)
     pres = t.get("present", {})
     if pres and p.get("headword") not in {verb_key(v) for v in _NO_PRESENT}:
         cells: dict[str, list[str]] = {}
@@ -836,7 +940,10 @@ def verb_expected_cells(p: dict, verbs: dict | None = None) -> dict[str, dict[st
             if vs:
                 cells[person] = vs
         out["present"] = cells
-    return out
+    for tense, persons in p.get("absent", {}).items():   # a verb restricted to some persons
+        for x in persons:
+            out.get(tense, {}).pop(x, None)
+    return {t: c for t, c in out.items() if c}
 
 
 _BINYAN_HEAD = re.compile(r"\b(?:pa'al|nif'al|pi'el|pu'al|hif'il|huf'al|hitpa'el|hitpu'al) construction")
@@ -962,8 +1069,7 @@ as given) produce:
   Persons for past, present and future, in order: אֲנִי, אַתָּה, אַתְּ, הוּא,
   הִיא, אֲנַחְנוּ, אַתֶּם, אַתֶּן, הֵם, הֵן. Imperative persons: אַתָּה, אַתְּ,
   אַתֶּם, אַתֶּן. If the verb has no imperative in use, omit the imperative
-  tense; omit any person the verb lacks. הָיָה has no present tense in use
-  (present "to be" is not expressed): omit its present tense.
+  tense; omit any person the verb lacks.
 - Forms are standard modern Israeli Hebrew, one form per cell (the common one),
   without the pronoun and without any prefix:
   - present: the four participle forms, repeated under every person (אַתָּה and
@@ -1012,7 +1118,7 @@ Do not flag (these are settled decisions for this book):
   הֱיוּ) instead of the formal -נָה form;
 - a dropped subject pronoun in the past or future (אֲנִי, אַתָּה, אַתְּ, אֲנַחְנוּ,
   אַתֶּם, אַתֶּן);
-- no present tense for הָיָה, no imperative for a verb without one in use;
+- no imperative for a verb without one in use;
 - "add a note" or a transliteration: the book prints neither on rows."""
 
 _VERB_REPAIR = """\
@@ -1048,7 +1154,7 @@ VERBS = {
     "imperative": "imperative",
     "imperative_persons": _VERB_IMPERATIVE,
     "tenses": _VERB_TENSES,
-    "optional_tenses": {"imperative", "present"},   # יָכוֹל has no imperative, הָיָה no present
+    "optional_tenses": {"imperative", "present"},   # יָכוֹל has no imperative
     "paradigm": verb_paradigm,
     "keep_verb": verb_keep,
     "expected_cells": verb_expected_cells,
@@ -1070,6 +1176,8 @@ VERBS = {
     "gen_model": HebrewGenVerb,
     "participles": lambda g: {"infinitive": unicodedata.normalize("NFC", g.infinitive)},
     "verb_note": lambda g: f"binyan: {g.binyan}",
+    "tense_label": verb_tense_label,
+    "verb_hint": verb_hint,
     "nonverb_example": "'אוֹהֵב' = lover",
     "prompts": {"shares": _VERB_SHARES, "gen": _VERB_GEN, "review": _VERB_REVIEW,
                 "repair": _VERB_REPAIR},
@@ -1079,9 +1187,12 @@ VERBS = {
         "singular past. Tenses: past, present, future, imperative; `participles.infinitive` is "
         "the infinitive and each verb's notes start with its binyan. The present tense is a "
         "participle with four forms (masculine/feminine, singular/plural), repeated under every "
-        "person (הָיָה has none: present 'to be' is not expressed); אֲנִי and אֲנַחְנוּ show both genders, masculine first (רוֹצֶה / רוֹצָה). Future "
+        "person (for הָיָה it is literary, 'is, exists': modern Hebrew expresses present 'to be' "
+        "without a verb); אֲנִי and אֲנַחְנוּ show both genders, masculine first (רוֹצֶה / רוֹצָה). Future "
         "and imperative אַתֶּן / הֵן use the modern masculine-plural form (תִּהְיוּ, הֱיוּ); the "
-        "formal -נָה form (תִּהְיֶינָה) is accepted by the cross-check but not printed. kaikki "
+        "formal -נָה form (תִּהְיֶינָה) is accepted by the cross-check but not printed. The "
+        "imperative of רָצָה is the biblical one ('be pleased with, accept'), labelled and "
+        "exemplified in that sense; modern Hebrew does not use it for 'want'. kaikki "
         "points its tables in defective spelling, so forms are compared ignoring the "
         "defective/plene difference. Every example was pointed again by Dicta's nakdan and each "
         "disagreement acted on by the repair pass (pointing fixed, or the nakdan overruled)."),
