@@ -22,7 +22,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -278,14 +278,28 @@ Done on branch `verbs-repair-patches` (commit 6b0443d, pushed; no PR yet).
 - Not fixed here: generate retries regenerate the whole table (ticket out of scope).
 - Bare `python cache/dev/.../trial.py` can't import `tools` (script dir on sys.path); use PYTHONPATH=.
 
+## Peer review
+
+- Form: `/code-review` (default effort) run by Claude Code, claude-opus-5-5. The review **returned**.
+  It is self-review, not independent: the implementer is also Claude.
+- Covered head 85ade0e (branch rebased onto main 64b5c6e; the rebase changed no code, since main only
+  added coga log commits). Pushed with --force-with-lease. 301 tests OK on 85ade0e.
+- Findings: 4 nits, no must-fix, so nothing was applied:
+  1. Repair can't add or drop cells. Intended and owner-approved; the repair prompts already say so.
+  2. Duplicate patches for one cell or field: the last one silently wins (could report this as a problem).
+  3. A verb with a repeated tense id: only its last copy gets patched (check_verb rejects such verbs anyway).
+  4. The `test_prompts_pinned` docstring still says "byte-identical to 2026-11-28"; the pin comment
+     explains the repair change, but the docstring doesn't.
+- No terminal or UI surface is touched, so tests plus the earlier rebuild and trial checks cover it.
+
 ## PR
 
 ```yaml
 title: Return only changed cells from the verbs repair call
 author: claude
 author_evidence: Implement session ran Claude Code on claude-opus-5-5 (attended by the owner).
-head: 6b0443d37674253ef048ce904efe0ef1ea54b959
-base: a89f6fd5fb3b03dda2956b8551e8cbd2e0e72832
+head: 85ade0ed8343bbde74f35b56364abb0c578469e3
+base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
 depth: careful
 rationale: Changes the repair request schema and prompts for all three languages and the
   apply/retry logic; German/French outputs are verified unchanged, behaviour change is limited
@@ -303,25 +317,27 @@ files:
   french/wordlist.py: Repair prompt asks for patches instead of the whole verb.
   hebrew/wordlist.py: Repair prompt asks for patches instead of the whole verb.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: No code review yet; the workflow's later review step owns it.
+  reviewer: claude (claude-opus-5-5, /code-review default effort)
+  kind: self-review
+  status: returned
+  head: 85ade0ed8343bbde74f35b56364abb0c578469e3
+  base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
+  detail: Same agent family as the implementer, so not independent. Returned 4 nits, no must-fix.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 6b0443d37674253ef048ce904efe0ef1ea54b959
-    base: a89f6fd5fb3b03dda2956b8551e8cbd2e0e72832
-    detail: Ran 301 tests, OK.
+    head: 85ade0ed8343bbde74f35b56364abb0c578469e3
+    base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
+    detail: Ran 301 tests, OK (re-run by peer review on the rebased head).
   - command: tools.verbs.run(...) for german and french on main and branch scratch trees, dummy key
     status: passed
-    head: 6b0443d37674253ef048ce904efe0ef1ea54b959
-    base: a89f6fd5fb3b03dda2956b8551e8cbd2e0e72832
-    detail: verbs.json byte-identical main vs branch for both languages; no API calls.
+    head: 85ade0ed8343bbde74f35b56364abb0c578469e3
+    base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
+    detail: verbs.json byte-identical main vs branch for both languages; no API calls. Run at 6b0443d; the rebase onto 64b5c6e added only coga log commits, with no code change.
   - command: PYTHONPATH=. .venv-tools/bin/python cache/dev/repair-patches-trial/trial.py
     status: passed
-    head: 6b0443d37674253ef048ce904efe0ef1ea54b959
-    base: a89f6fd5fb3b03dda2956b8551e8cbd2e0e72832
-    detail: Paid 2-verb Hebrew trial; repair output 6,593 vs 32,549 tokens for the same 8-call shape; 0 mismatches, 0 open.
+    head: 85ade0ed8343bbde74f35b56364abb0c578469e3
+    base: 64b5c6e05f18396f6c4b001ec8c0cf77702e82e9
+    detail: Run at 6b0443d (the rebase moved no code). Paid 2-verb Hebrew trial; repair output 6,593 vs 32,549 tokens for the same 8-call shape; 0 mismatches, 0 open.
 ```
 
