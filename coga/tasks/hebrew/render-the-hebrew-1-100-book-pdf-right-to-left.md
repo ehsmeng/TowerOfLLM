@@ -263,3 +263,13 @@ checks:
     status: not-run
     detail: The repo's suite is unittest-based (CLAUDE context); ran unittest discover instead.
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `hebrew/render-the-hebrew-1-100-book-pdf-right-to-left`
+Recorded: 2026-12-11T17:55:33+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
