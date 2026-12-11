@@ -1,8 +1,16 @@
 ---
 title: Note prefix-vowel exemptions in word-list context
-status: draft
+status: active
 owner: ehsmeng
-workflow: direct/body
+workflow:
+  name: direct/body
+  steps:
+  - name: execute
+    skills:
+    - direct/body
+    assignee: agent
+step: 1 (execute)
+agent: claude
 ---
 
 ## Description
