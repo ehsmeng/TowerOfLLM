@@ -30,23 +30,25 @@ step: 1 (implement)
 
 ## Description
 Split from hebrew/generate-hebrew-content-for-entries-1-100 (owner, 2026-12-10).
-Build `json/verbs.json` for the Hebrew course with `tools.verbs`, the same
-appendix German and French already have, so the Hebrew book can print a verb
-appendix. Hebrew needs language hooks the pipeline does not have yet: a
+Make `tools.verbs` able to build `json/verbs.json` for the Hebrew course, the
+same appendix German and French already have, so the Hebrew book can print a
+verb appendix. Hebrew needs language hooks the pipeline does not have yet: a
 `VERBS` dict in `hebrew/wordlist.py` and a replacement for `simplemma`, which
 has no Hebrew.
 
 Done when: (1) the hub PR adds the Hebrew `VERBS` hook, the lemmatizer
-replacement and unit tests, and the existing test suite still passes;
-(2) German and French verb output is provably unchanged: prompt and
-request-schema hashes match those before the change, and a re-run from the
+replacement, participle handling and unit tests, and the existing test suite
+still passes; (2) German and French verb output is provably unchanged: prompt
+and request-schema hashes match those before the change, and a re-run from the
 `cache/verbs/<lang>/` cache reproduces the committed `verbs.json` byte for
-byte; (3) `python -m tools.verbs hebrew --repo
-../TowerOfLLM-Hebrew` has produced the top 20 verbs (the `DEFAULT_TOP`), every
-form and example fully pointed and passing the nakdan `review_texts` check
-(or with each remaining flag listed for the owner), `tools.schema validate`
-passes, and `verbs.json` is committed in TowerOfLLM-Hebrew but **not pushed**
-until the owner has reviewed it.
+byte; (3) a `--rank-only` run on Hebrew gives a plausible top 20, and a trial
+generation of 1-2 verbs (`--only`) gives fully pointed forms and examples that
+pass the nakdan `review_texts` check. Put the trial output and its API cost on
+the blackboard; do not commit it to TowerOfLLM-Hebrew.
+
+The full top-20 run and the course-repo commit are the sibling ticket
+hebrew/generate-the-hebrew-verb-appendix (owner split, 2026-12-11), so that
+the paid run happens only after peer review.
 
 ### Owner decisions (2026-12-11)
 - Top 20 verbs (the default; no special case for Hebrew).
@@ -197,7 +199,8 @@ ordinary ticket.
 ### Out of scope
 - Rendering the appendix in the RTL book PDF:
   hebrew/render-the-hebrew-1-100-book-pdf-right-to-left.
-- Pushing the course repo before owner review.
+- The full top-20 run and any commit to TowerOfLLM-Hebrew: sibling ticket
+  hebrew/generate-the-hebrew-verb-appendix.
 - Shared API key, model and effort defaults are in `german/content-generation`
   (cited, not attached; read its setup section). LLM calls use
   `TOWER_ANTHROPIC_KEY`.
@@ -206,44 +209,3 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
-
-## Evaluator review
-
-**Verdict:** close to launchable, but fix the wrong Context claim and add the
-two missing code facts below before launch.
-
-**Factual errors against the code**
-- **Participles are not optional.** The schema field defaults to `{}`, but `GenVerb` (tools/verbs.py:431) requires `present_participle: str` and `past_participle: str`. `to_verb` always writes both, and `tools/schema.py:614` rejects empty values. "Hebrew can leave it empty" therefore needs a code change: drop empty values in `to_verb`, or make the fields optional or a hook. Making the `GenVerb` fields optional changes the request schema and breaks done-criterion (2) for German/French. The ticket should say which route to take.
-- **The lemmatizer is not a hook today.** `ranking()` (verbs.py:759) hard-wires `simplemma_lemmatizer(lang.code)`, and `run()` imports simplemma for the report header. `VerbLang` has no lemmatize field, so "add as a hook" is right but means adding a new field. Also, simplemma with `lang='he'` does not raise an error; it returns the word unchanged (checked). A forgotten hook therefore fails silently.
-- **Missing: the default tokenizer breaks pointed Hebrew.** `TOKEN_RE` splits at every niqqud mark: `'אֲנִי הוֹלֵךְ'` becomes `['א','נ','י','הו','ל','ך']`. Hebrew must supply `text_tokens` and `form_words`, probably built on `form_key`/`strip_points`. The ticket should say so.
-- The field list leaves out `ersatz_infinitive`, `entry_kaikki_readings` and `nonverb_example`. All three have defaults, so this is minor. `--repo` exists (through `add_repo_args`) and `code = "he"`.
-
-**Clarity**
-- The description is clear and the done criteria are concrete. Criterion (2) needs a stated method, e.g. prompt and schema hashes plus a re-run from cache against the committed German/French `verbs.json`.
-- The person list is ambiguous. "אַתָּה/אַתְּ" reads as one slashed row, but the present-tense rule ("אֲנִי, אַתָּה and הוּא all show the masculine singular") implies separate rows. State whether there are 6 or 10 finite rows.
-- All four prompts (shares, gen, review, repair) need Hebrew versions. The German gen prompt lists participles, which ties back to the participle problem.
-
-**Workflow fit**
-- The paid generation run and the course-repo commit both happen inside implement, before peer-review. If the reviewer changes prompts or hooks, the run must be paid for again.
-- Suggestion: implement with `--rank-only` and unit tests, then peer-review, then the paid run, then open-pr. Alternatively, split the run into a follow-up ticket.
-- open-pr covers only the hub repo. The course-repo commit has no gate except the owner step; say so explicitly.
-- There is no cost estimate or budget cap. Add one.
-
-**Scope**
-- Borderline. The natural split: (a) hub hooks, lemmatizer, participle handling and tests; (b) the paid generation run and the course commit.
-
-**Contexts**
-- `hebrew/content-generation` is relevant for the niqqud review loop and course-repo practice. Its translit, prefix-split and cost sections are not.
-- From `hebrew/word-list`, only the "Nakdan and segmenter" section matters; the cast and corpus decisions do not. Consider citing it instead of attaching it, which saves about 2k tokens.
-- `german/content-generation` is cited rather than attached, which is fine.
-
-**Size**
-- No layer is over 40% of the total. The largest is `workflow_skill` (13.3K, about 26%).
-- `task_context` is 7.0K, but about 4K of that is the boilerplate field-guide comment, so the real content is about 3K.
-- The two attached contexts together are 16.3K (about 32%) and are the main trim candidate (see Contexts).
-
-**Assumptions to question**
-- Does the kaikki Hebrew extract carry pointed forms and usable tense, person and gender tags, especially for present (participle) cells? This decides whether the cross-check means anything.
-- Should the kaikki cross-check compare forms with points stripped?
-- `words.json` forms are pointed, so the lemmatizer must strip points before any kaikki lookup.
-- Where does the binyan go? The ticket suggests `notes`, so the agent needs a format for it.
