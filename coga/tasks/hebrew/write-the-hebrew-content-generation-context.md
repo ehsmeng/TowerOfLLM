@@ -250,3 +250,24 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: hebrew-content-generation-context
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/32
+
+## Notes (execute, 2026-12-11)
+
+- Wrote `coga/contexts/hebrew/content-generation/SKILL.md`; added the ref to
+  the focused-contexts line in `coga/context.md`.
+- Every cited code name checked against current `hebrew/wordlist.py`,
+  `tools/generate.py`, `tools/repair.py` (all exist). `check_ready` path is
+  `nakdan_python()`: `cache/nakdan-venv` or `HEBREW_NAKDAN_PYTHON`.
+- Nakdan counts verified against the sources: the owner-review brief's 15 are
+  15 flagged texts (13 distinct sentences + 2 grammar examples repeating
+  them), not "after dropping repeated examples" as the ticket guessed. The
+  20 is the brief's inference (15 + 5 prefix-before-name flags). Post-cast
+  rerun: 21 over 1,127 texts.
+- Model for 1-100 was Opus 5.5 (entry notes); effort is not in the logs, so
+  the context omits it.
+- Nothing wrong found in `hebrew/word-list`.

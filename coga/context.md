@@ -68,7 +68,8 @@ language-neutral code in `tools/`.
   failure is the wrong environment, not a pre-existing bug.
 - Focused contexts to attach under a ticket's `contexts:` when relevant:
   `german/word-list`, `french/word-list`, `hebrew/word-list`, `german/content-generation`,
-  `french/content-generation`, `course/book-pdf`, `course/audio`.
+  `french/content-generation`, `hebrew/content-generation`, `course/book-pdf`,
+  `course/audio`.
 
 ## Defaults for agents
 
