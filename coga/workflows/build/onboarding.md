@@ -36,9 +36,13 @@ shape-defining one back into the chat.
 Never fabricate. If something you'd need is missing, stub it and ask — don't
 invent a fact to fill the gap.
 
+Before writing the vision, resolve **`<contexts-dir>`** from `coga.toml`: use
+the checkout-root-relative `[layout] contexts` directory when the key is set,
+or `coga/contexts/` when it is unset. Do not assume the default path.
+
 On sign-off:
 
-- Write the agreed vision to **`coga/contexts/product/vision/SKILL.md`** in
+- Write the agreed vision to **`<contexts-dir>/product/vision/SKILL.md`** in
   this repo: valid `SKILL.md` frontmatter, the few sentences above as the body.
   Frame it as a living starter doc the owner edits as the project evolves, not a
   finished spec.
@@ -65,15 +69,56 @@ Rules for the batch:
   one flat list (slug + one line each, neutral order); don't rank, don't bucket
   (not even "build" vs "decision"), don't suggest a starting point.
 
-Create each ticket as a **bare draft, non-interactively** — do not launch a
-per-ticket authoring interview. The capability this step depends on is
-non-interactive bulk draft creation, which ships today via `create_task`
-(surfaced as `coga create <slug>`); if/when `coga ticket` consolidates
-creation (`marketing/coga-ticket-creates`), use `coga ticket <slug>` instead.
-The command name is the only thing that changes — this step does not block on
-that ticket.
+Create each ticket as a **draft, non-interactively** — do not launch a
+per-ticket authoring interview. Every draft must carry an explicit workflow so
+the handoff really is launchable:
 
-End in chat (no separate approval step): present the flat list, get the user's
-approval, then hand over the generic launch command — e.g. "Here's your starter
-batch — launch any one with `coga launch <ticket-slug>`." Then `coga mark
-done`.
+- implementation work: `coga create "<title>" --workflow
+  code/design-then-implement` (the ticket is intentionally thin, so its first
+  step turns the what+why into a reviewed spec);
+- decide/evaluate work: `coga create "<title>" --workflow draft-for-human`
+  (the agent prepares the decision material and the human owns the judgment).
+
+After each non-interactive create, add `product/vision` to `contexts:` and write
+its thin what+why body. Do not leave any starter ticket with `workflow: null`:
+such a draft cannot be activated or launched.
+
+End in chat (no separate approval step): present the flat list and get the
+user's approval. Do **not** show a launch command yet — a starter ticket is
+launchable only once its vision context is on the published branch, or a fresh
+clone gets tickets whose `product/vision` is missing.
+
+After approval, publish the vision and the batch explicitly and confirm it
+landed:
+
+```sh
+cd "$COGA_REPO_ROOT" && coga run publish-state \
+  --message "Publish build vision and starter tickets" \
+  <contexts-dir>/product/vision/SKILL.md <each starter ticket file>
+```
+
+Run it from the checkout root (`$COGA_REPO_ROOT`, which launch exports):
+`publish-state` resolves its operands against the current directory, and
+`<contexts-dir>` is checkout-root-relative. Name every file: the vision
+`SKILL.md` and each starter ticket file you edited. `coga create` prints only
+`<slug>: created (draft)`, not a path; derive each ticket's file from that
+slug as `<coga-root>/tasks/<slug>.md`, where `<coga-root>` is the Coga root
+(`coga/` by default; launch exports its absolute path as `$COGA_COGA_OS_ROOT`).
+The recipe runs the same publication as Coga's end-of-command sweep,
+but exits 0 only when every named file is confirmed on the control branch.
+
+- **Exit 0:** hand over the generic launch command — e.g. "Here's your starter
+  batch — launch any one with `coga launch <ticket-slug>`." Then `coga bump`.
+  (If it reports `[git].enabled = false`, there is no published branch: say
+  the batch is launchable from this checkout only, then hand over and bump.)
+- **Non-zero exit:** the handoff is unfinished. Do **not** present launch
+  commands as ready and do **not** `coga bump`; the files stay on disk as
+  written. Tell the user in chat that the handoff is unfinished, quote the
+  failure the recipe printed, and say how to retry: fix the cause (for
+  example a rejected or unreachable push), then rerun the same
+  `coga run publish-state` command, or rerun `coga build` to resume this
+  step. Record the same — failure, files left on disk, retry command — on
+  this ticket's blackboard under `## Unfinished handoff` (the recipe also
+  appends its own `## Recipe Failure` section there). Stay in the chat so the
+  user can fix it and you can retry; only an exit 0 lets you hand over and
+  bump.
