@@ -2,26 +2,35 @@
 title: Record Dream Phase 5 bare-file ticket gap upstream
 status: draft
 owner: ehsmeng
-workflow: null
+workflow: direct/body
 ---
 
 ## Description
 
 Dream's Phase 5 cleanup in packaged coga 0.4.1 cannot see bare-file or grouped
 tickets. This repo is mostly made of those, so Phase 5 will never clean anything
-up here. Report this to Coga's maintainers by appending the entry below,
-verbatim, to the end of `coga/upstream-coga.md`. That file is append-only, and
+up here. Report this to Coga's maintainers by appending the entry below to the end of
+`coga/upstream-coga.md`. That file is append-only, and
 Coga's `recurring/upstream-coga` job sweeps it and files one upstream ticket per
 entry, so the entry is the report. Do not open a GitHub issue as well.
 
-Before appending, re-check that the cited code still matches the installed coga
-(`coga --version`). If the installed version has fixed it, record that on the
-blackboard and append nothing. Do not edit the local
-`coga/recurring/dream/ticket.md` or any packaged file. The local template stays
-byte-identical to the packaged one.
+Before appending, re-check the entry against the installed coga
+(`coga --version`, the packaged `dream_cleanup_orphan_markers.py` and the
+packaged `templates/coga/recurring/dream/ticket.md`). Change only facts (version,
+line numbers, the date and the id's date prefix); keep the wording otherwise.
+If one point (1)-(3) has been fixed, drop it from the entry and say so on the
+blackboard. If all three are fixed, append nothing. For the format, check the
+existing entries in `coga/upstream-coga.md` and the upstream entry-shape spec in
+the packaged Dream template (cited, not attached: search it for
+`upstream-coga.md`). Do not edit the local `coga/recurring/dream/ticket.md` or any
+packaged file. The local template stays byte-identical to the packaged one.
 
-Done: the entry is the last entry in `coga/upstream-coga.md`, committed and
-pushed on `main`, and the ticket is closed with `coga mark done`.
+Done is either of these:
+- The entry is the last entry in `coga/upstream-coga.md`, committed and pushed
+  directly on `main` (this repo's usual practice for coga state), and the ticket
+  is closed with `coga mark done`.
+- Upstream has already fixed everything: a blackboard note saying so, no commit,
+  and `coga mark done`.
 
 ### Entry to append
 
@@ -35,7 +44,7 @@ pushed on `main`, and the ticket is closed with `coga mark done`.
 - target: coga/dream_cleanup_orphan_markers.py
 - evidence: coga/recurring/dream/ticket.md:449
 
-Coga supports two ticket shapes, a bare `<slug>.md` file and a `<slug>/ticket.md` directory, and slugs can be grouped (`autofix/<name>`). Dream Phase 5 ("cleanup orphan markers") and its recipe handle only one case: an ungrouped directory ticket. (1) The packaged template's Cleanup gate (`templates/coga/recurring/dream/ticket.md`, "Phase 5", near line 449) is worded entirely around "the task directory's `ticket.md`" and a PR that "deletes only the resolved task directory". (2) `dream_cleanup_orphan_markers.find_candidates` iterates only the direct children of `coga/tasks/`, skips anything that is not a directory, and reads `<dir>/ticket.md`. So a done bare-file ticket (`coga/tasks/foo.md`) is never a candidate, and a grouped ticket (`coga/tasks/autofix/foo.md` or `coga/tasks/autofix/foo/ticket.md`) is never reached, because the group directory has no `ticket.md` of its own. (3) `pr_touches_task` matches only `coga/tasks/<slug>/` or `coga/tasks/<slug>`, never `coga/tasks/<slug>.md`. (4) Independently, `render_report` ends every run that has eligible candidates with `Result: human-needed` ("cleanup PR dispatch should follow the sibling delete-task skill's final launch contract"), so Phase 5 never deletes anything yet. In this repo (coga 0.4.1), 21 of the 24 tickets are bare files and every ticket is either a bare file or grouped (`autofix/`, `hebrew/`, `tools/`, `recurring/`). Phase 5 therefore has zero reachable candidates, and done tickets with a `## Retro` marker accumulate unseen. Suggested fix: enumerate tasks through Coga's own task discovery (both shapes, any group depth) and use the full grouped slug. Word the gate as "the resolved task path" (the file or the directory), and have the PR-overlap check match `<slug>.md` as well. The local copy of the template was deliberately kept byte-identical to the packaged one, so this has to be fixed upstream. Found by code review during this repo's `autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp`.
+Coga supports two ticket shapes, a bare `<slug>.md` file and a `<slug>/ticket.md` directory, and slugs can be grouped (`autofix/<name>`). Dream Phase 5 ("cleanup orphan markers") and its recipe handle only one case: an ungrouped directory ticket. (1) The packaged template's Cleanup gate (`templates/coga/recurring/dream/ticket.md`, "Phase 5", near line 449) is worded entirely around "the task directory's `ticket.md`" and a PR that "deletes only the resolved task directory". (2) `dream_cleanup_orphan_markers.find_candidates` iterates only the direct children of `coga/tasks/`, skips anything that is not a directory, and reads `<dir>/ticket.md`. So a done bare-file ticket (`coga/tasks/foo.md`) is never a candidate, and a grouped ticket (`coga/tasks/autofix/foo.md` or `coga/tasks/autofix/foo/ticket.md`) is never reached, because the group directory has no `ticket.md` of its own. (3) `pr_touches_task` matches only `coga/tasks/<slug>/` or `coga/tasks/<slug>`, never `coga/tasks/<slug>.md`. Context, already documented upstream: `render_report` currently ends every run that has eligible candidates with `Result: human-needed`, so Phase 5 deletes nothing for any ticket shape yet. Once that PR-dispatch wiring lands, (1)-(3) decide what it can reach. In this repo (coga 0.4.1), nearly all tickets are bare files, and every ticket is either a bare file or grouped (`autofix/`, `hebrew/`, `tools/`, `recurring/`). Phase 5 therefore has zero reachable candidates, and done tickets with a `## Retro` marker would accumulate unseen. Suggested fix: build the candidate list from `coga.tasks.list_tasks(cfg)`, which already walks both shapes at any group depth (`find_candidates` already has a `Config` in `run_cleanup_orphan_markers_recipe`), and use `TaskRef.id_slug` / `TaskRef.ticket_path`. Word the gate as "the resolved task path" (the file or the directory), and have the PR-overlap check match `<slug>.md` as well. The local copy of the template was deliberately kept byte-identical to the packaged one, so this has to be fixed upstream. Found by code review during this repo's `autofix/refresh-drifted-dream-onboarding-and-rem-coga-temp`.
 ```
 
 ### No new tickets (owner rule)
