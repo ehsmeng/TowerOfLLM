@@ -417,3 +417,42 @@ branch: hebrew-audio
   boundaries but makes many very short prompts, which Chatterbox often hallucinates. A take whose
   sentences run together with no quiet point needs handling (reject, or sentence by sentence).
 - The voice (D, provisional) was not mentioned; ask before 26-100.
+
+## Finalize 1: 500 ms between sentences, trial 3 (started 2026-12-12 15:30, python PID 2676031)
+
+- Owner (2026-12-12, in session): approved the gap method below; **voice D for 26-100** (decided).
+  26-100 still waits for the owner's approval of trial 3 by ear.
+- Built in tools/audio.py (hub branch hebrew-audio, 6e01900; not pushed yet, no PR yet). Code worktree:
+  `cache/hub-hebrew-audio`; main checkout stays on main. One take per line; `sentence_gap` finds the
+  quiet between the sentences, `spread` stretches each sentence on its own and sets the silence to
+  `SENTENCE_PAUSE` (0.5 s). No pause in a take = retry; a fallback is split at its quietest point.
+  All languages, LEGACY too; English lines unchanged; German/French not re-run. Tests 330 OK.
+- Checked on the 24 two-sentence lines of 1-25, reproduced from their trial 2 seeds: silence came out
+  0.47-0.51 s in all 24, and all keep the trial 2 take (23 pass; entry 14 "יֵשׁ לְעִידּוֹ?" was already a fallback).
+- Run (from the code worktree): `--redo --entries 1,...,25 --batch 25 --push`, log dir
+  `../TowerOfLLM-Hebrew-audio-logs/trial3` (run.log, run.out, REVIEW.md). One push at the end.
+- Status: `.venv/bin/python tools/audio.py status hebrew --repo ../TowerOfLLM-Hebrew-audio`
+- Next: compare with trial 2 (only two-sentence lines should differ), owner listens, then run 26-100
+  (~3.7 h, fresh log dir), update `course/audio`, hub PR merged, `coga mark done`.
+
+### Trial 3 result (done 2026-12-12 16:46)
+
+- 25 mp3s pushed (TowerOfLLM-Hebrew d781ad7), 4,503 s, no errors. Every line uses the same take as trial 2
+  (the chosen takes in the two run logs are identical), so only the sentence pauses changed: the 15 entries
+  with two-sentence lines are longer, the other 10 have the same length. Same 24 fallback lines as trial 2.
+- **Waiting for the owner to listen** (e.g. entry 10, first example). Then 26-100 with voice D.
+
+## Finalize 2: entries 26-100 (started 2026-12-12 16:55, python PID 2699449)
+
+- Owner approved trial 3 (entries 1-25 are final) and the 26-100 run, voice D.
+- Run from `cache/hub-hebrew-audio`: `--range 26-100 --device cuda --asr torch --push`, log dir
+  `../TowerOfLLM-Hebrew-audio-logs/run-26-100` (run.log, run.out, REVIEW.md), a push every 10 words.
+- Status: `.venv/bin/python tools/audio.py status hebrew --repo ../TowerOfLLM-Hebrew-audio`
+- If it dies: run the same command again, it skips finished mp3s. Don't edit tools/audio.py meanwhile.
+- Then: `status` = 100, `check-push` clean, fallback list to the owner, homograph spot-check notes,
+  update `course/audio`, merge main into hebrew-audio (only this ticket file conflicts: take main's), hub PR.
+- 20:15: 46 of 75 words done, ~260 s per word; expected end ~22:20.
+- `course/audio` drafted, uncommitted in `cache/hub-hebrew-audio` (one TODO line: 1-100 totals, homograph check).
+- Owner approved (2026-12-12): after the run, add to TowerOfLLM-Hebrew README "Licence and credits" and push:
+  "**Audio voice:** synthetic speech made with Chatterbox Multilingual; the Hebrew voice is based on a recording
+  from [Google FLEURS](https://huggingface.co/datasets/google/fleurs), licensed under CC BY 4.0."
