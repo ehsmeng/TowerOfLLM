@@ -402,3 +402,18 @@ branch: hebrew-audio
   - Loudness of Hebrew against English.
   - Homographs read by the points: אַתְּ / אֶת (24, 13), שֶׁל (21), כׇּל (20).
 - Hold 26-100 until the owner has approved the trial and decided on the voice.
+
+## Review: owner feedback on trial 2 (2026-12-12)
+
+- The only problem the owner has with trial 2: no gap between two sentences in one line (e.g. entry 10,
+  first example, "יֵשׁ? כֵּן, יֵשׁ."). Wanted: **500 ms of silence between sentences in the target language**;
+  the English translation stays as it is.
+- It applies to all languages (code default, German included), but do **not** re-run French or German now.
+- Then re-run Hebrew 1-25 with the change, and the owner listens again before 26-100.
+- Cause: `lines()` sends the whole text as one line to Chatterbox; `PAUSE` is only added after each line.
+- Suggested (not built or tested): keep one take per line, find the sentence boundary from Whisper's word
+  times plus the quietest point between the two words, and bring the silence there to 500 ms. Do it after
+  the tempo stretch, or 0.9x makes it 555 ms. The alternative, one take per sentence, gives clean
+  boundaries but makes many very short prompts, which Chatterbox often hallucinates. A take whose
+  sentences run together with no quiet point needs handling (reject, or sentence by sentence).
+- The voice (D, provisional) was not mentioned; ask before 26-100.
