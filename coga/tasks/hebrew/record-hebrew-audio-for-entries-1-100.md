@@ -16,7 +16,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 agent: claude
 ---
 
@@ -219,3 +219,186 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build 1: voice candidates (2026-12-11)
+
+Script: `cache/voice-he/candidates.py` (gitignored cache). Output in
+`cache/voice-he/out/`: `<cand>.wav` = the reference clip (24 kHz, silence
+trimmed), `<cand>-test.mp3` = the test spoken by Chatterbox with that
+reference, `heard.txt` = Whisper small transcripts. Settings: t=0.6, cfg 0.5,
+exag 0.4, seed 1000+line, every line at -17 dBFS RMS, 0.8 s gaps.
+Test lines: 1 `הַמִּלָּה: טוֹב.`; 2 `הוּא הָיָה בְּאֵילַת, וַאֲנִי הָיִיתִי בִּטְבֶרְיָה.`;
+3 `הוּא סִפֵּר לִי עַל הַסֵּפֶר.` (pointed); 4 the same unpointed;
+5 `סֵפֶר. סִפֵּר.`; 6 `דָּבָר. דִּבֵּר.`
+
+Candidates and sources:
+- A-default: Chatterbox's built-in voice (`conds.pt` in ResembleAI/chatterbox,
+  MIT incl. weights). No reference clip.
+- B-fleurs-m1: FLEURS he_il train `6824914904809382990.wav` (male, 9.8 s).
+- C-fleurs-m2: FLEURS he_il train `3491195261338276318.wav` (male, 9.2 s).
+  Speaker-embedding cosine with B is 0.91, so B and C may be the same speaker
+  (FLEURS gives no speaker IDs).
+- D-fleurs-f1: FLEURS he_il train `8968800125961437474.wav` (female, 8.9 s;
+  female clips are noisier, ~39 dB SNR against ~65 dB for male ones).
+- E-boot-default: Chatterbox default voice speaking a Hebrew text
+  (`boot_text` in the script), the output re-used as the reference (5.9 s). MIT.
+
+Licences, read at the source on 2026-12-11:
+- FLEURS: https://huggingface.co/api/datasets/google/fleurs → `license:
+  cc-by-4.0`, `gated: false`; the card says "All datasets are licensed under
+  the Creative Commons license (CC-BY)". Speakers are anonymous (only gender
+  is given). CC BY 4.0, not CC0: attribution needed (Google FLEURS, CC BY 4.0).
+- Common Voice Hebrew: https://mozilladatacollective.com/datasets/cmu5pryjm010xmi07rcfd1gs1
+  ("Common Voice Scripted Speech 27.0 - Hebrew", 151 MB, licence
+  "Creative Commons Zero v1.0 Universal (CC0-1.0)"). Download needs a signed-in
+  Mozilla Data Collective account and its terms, so not fetched by the agent.
+- Piper saspeech and MMS-TTS: ruled out in the ticket.
+
+Early observations (Whisper small, one take each): Hebrew output is rough with
+every voice. Whisper often writes ר as ל (ספל, דבל) and drops the opening ה
+of הוּא / הַמִּלָּה. Expect a high fallback rate with Whisper small; step 2
+should try a bigger Whisper. The pointed vs unpointed comparison is lines 3/4.
+
+Owner feedback on round 1 (2026-12-11): none is good. D had the least
+noise and sounds most Israeli, but speaks too fast to tell the syllables apart.
+A, B, C and E sound like non-native speakers. The owner is considering option 4,
+a consenting speaker they know recording a reference clip. Recording brief sent
+(script below). Chatterbox uses the first 6 s of the reference for the speech
+model (pace, accent: `ENC_COND_LEN`) and the first 10 s for the vocoder
+(timbre: `DEC_COND_LEN`), so pace in the first 6 s matters most.
+Proposed script: הַיּוֹם בַּבֹּקֶר הָלַכְתִּי לַשּׁוּק עִם חָבֵר טוֹב. קָנִינוּ לֶחֶם, גְּבִינָה וְעַגְבָנִיּוֹת, וְאַחַר כָּךְ יָשַׁבְנוּ בְּבֵית קָפֶה קָטָן לְיַד הַיָּם.
+
+ElevenLabs licence check (owner asked, 2026-12-11; terms and use policy
+updated 2026-10-09):
+- Terms s.4(c)(ii) https://elevenlabs.io/terms-of-use: "you retain all rights
+  in and to your Output". s.1(c): commercial use only on paid plans; free use is
+  non-commercial.
+- Use Policy s.12 https://elevenlabs.io/use-policy prohibits making Output
+  available to third parties "on terms more permissive than those that apply to
+  you". It also prohibits using Output "to develop, train, fine-tune, or improve
+  any AI model or service", or "to research or develop products or services that
+  compete with ours".
+- Reading (not legal advice): CC BY 4.0 lets anyone reuse the audio for
+  anything, AI training included, which our own terms forbid. So a CC BY grant
+  looks "more permissive" and conflicts with s.12. Using an ElevenLabs clip as
+  the Chatterbox reference is worse: it also touches the AI and competing-product
+  clauses. Not licence-clean under the owner's rule without written permission
+  from ElevenLabs.
+- Hebrew is supported by eleven_v3 / v4 (https://elevenlabs.io/docs/models),
+  not by Multilingual v2 or Flash v2.5. Changing the engine is out of scope.
+
+## Decision: voice D, provisional (owner, 2026-12-11)
+
+The owner picked D (FLEURS he_il train/8968800125961437474.wav, female,
+CC BY 4.0) for now; they are looking for a consenting voice actor. Swapping
+voices later means regenerating all Hebrew audio. Plan agreed: trial 1-25 with
+D now, and decide on 26-100 once the voice question is settled.
+
+## Dev
+
+branch: hebrew-audio
+
+## Build 2: tools/audio.py for he (hub branch hebrew-audio, uncommitted)
+
+- `tools/ref_he.wav` = D's clip (24 kHz, silence trimmed, 8.9 s); provenance
+  and the "Google FLEURS" credit in `voice_ref()`'s docstring.
+- `CARRIER["he"] = "הַמִּילָּה: "`: written in the course's full spelling,
+  which matches Whisper's unpointed spelling once the points are stripped.
+  (A defective spelling, הַמִּלָּה, would become המלה against Whisper's המילה.)
+- `TEMPO["he"] = (100, 0.9)`. TARGET_DBFS / PAUSE "he" set to German values
+  explicitly, until judged by ear.
+- `WHISPER_MODEL = {"he": "large-v3-turbo"}` (small stays the default).
+  Compared on the voice-candidate takes: turbo heard D's lines 1, 3 and 6
+  exactly, medium did the same, small only 3 and 6. Turbo: 1.7 s per check,
+  ~4.9 GB GPU peak, against 0.96 s and 1.5 GB for small. Turbo once
+  hallucinated "תודה רבה" ×3 on voice A; such a take fails the check anyway.
+- `duration_ok` counts letters, not niqqud (`strip_marks`). `syllables()`
+  counts Hebrew vowel points (`hebrew_syllables`: shuruq counts, shva doesn't,
+  mark order ignored), so the cut-into-headword check works for Hebrew.
+  `sound_tokens` splits on the maqaf. `norm()` already strips niqqud; it joins
+  across a maqaf, and match_ratio ignores spacing, so עַל־יַד = "על יד".
+- `hebrew/spelling.txt` used as the audio respelling too: its pairs map
+  defective → plene (מאד → מאוד, היתה → הייתה, אתך → איתך), the direction
+  Whisper needs. No separate file. No `homophones.txt` yet.
+- `dicta_onnx` not installed (decision): course text is already pointed
+  (Dicta nakdan + review); Chatterbox then uses our points as given.
+- Pointed vs unpointed (candidate test, lines 3/4): unpointed
+  `הוא סיפר לי על הספר` came out garbled with every voice (Whisper:
+  "ושתי פעולי על הסב", "אוסיפול לילסה"); pointed was heard exactly by
+  turbo for both A and D. → keep pointed text.
+- No digits in Hebrew sentence text, so no Hebrew number_words.
+- Tests: `Hebrew` class in tools/test_audio.py; full suite 322 OK.
+
+## Build 3: 25-word trial 1 (done 2026-12-11 22:13)
+
+- Worktree `../TowerOfLLM-Hebrew-audio` (detached at origin/main), log dir
+  `../TowerOfLLM-Hebrew-audio-logs/trial1` (run.log, run.out).
+- Started 2026-12-11 20:26, PID 2603161:
+  `setsid nohup .venv/bin/python tools/audio.py run hebrew --repo ../TowerOfLLM-Hebrew-audio --range 1-25 --device cuda --asr torch --push --log-dir ../TowerOfLLM-Hebrew-audio-logs/trial1`
+- Status: `.venv/bin/python tools/audio.py status hebrew --repo ../TowerOfLLM-Hebrew-audio`
+- Risk to watch: entries 11-17 are bare prefixes (הַ, בְּ, לְ, שֶׁ, מִ, וְ)
+  as headwords; Whisper may never write them as a word.
+
+- Result: 25 mp3s pushed (TowerOfLLM-Hebrew 2f02470, ba1cf49, 130d516).
+  6,350 s = 254 s per word (French: ~280 s with two jobs). 353 lines, 1,092
+  tries (3.1 per line). 66 fallback lines (19%): 40 Hebrew, 26 English; 19 of
+  25 words have one. GPU: 6.3 GB allocated, 7.6 GB reserved → one job only.
+- **Bug: every headword kept the carrier.** All 14 carrier passes were cut at
+  ~0.03 s, and each clip alone was heard as "המילה + word". Cause:
+  `pause_cut(inner=True)` took the silence before the one-word carrier as the
+  pause, and the alone check allowed 2 words. Fixed: the inner pause must follow
+  sound, and an alone clip that starts with the carrier word fails. Test added.
+- **English names had no tolerance** (names.txt was Hebrew only): 17 of the 26
+  English fallbacks were names (Donnie, Danny, ILAT, Yassi, Eido). Fixed: Latin cast
+  forms in `hebrew/names.txt` (the word list ignores them, 114 names load).
+- **Hebrew names behind a prefix had no tolerance** (בְּעַכּוֹ heard as בעקו,
+  מיטבריה). Fixed: `load_names` adds Hebrew names with HEBREW_PREFIXES.
+  Whisper rarely knows עכו: heard as עקו, רכו, הכו, הכור, ברקו.
+- `hebrew/homophones.txt`: אַתָּה עַתָּה (headword 8 heard as "המילה עתה").
+- Tests 325 OK after the fixes.
+- **Open: words run together.** Short Hebrew lines come back as one phonetic
+  word: לוטוב, חוטוב, הולאידו, הירונית, זלי, זאתי. The ה of הוּא / הִיא is
+  dropped, as in natural speech. A consonant-skeleton comparison (joined, אעהוי
+  dropped) would pass 23 of the 40 Hebrew fallbacks, but it is loose: it also
+  passes למאיה → "למאה" and לֹא הָיָה לִי → "לואי עלי". Not adopted; for the owner.
+- **Open: bare prefix headwords** (הַ, בְּ, לְ, שֶׁ, מִ, וְ): Whisper can't write
+  one alone (אה, Hah?, Devanagari and Cyrillic text). For the owner.
+- **Open: "Yesss!"** (entry 10 English) can never match; change the text or keep the fallback.
+- Next: rerun 1-25 as trial 2 in a fresh log dir with the fixes (seeds per line, so
+  unchanged lines reproduce; headwords and name lines change).
+
+## Build 4: 25-word trial 2 (started 2026-12-12 08:55, python PID 2643975)
+
+- Owner (2026-12-12): change "Yesss!" in the JSON; re-record; "if a particular word
+  does not pass at all, just take the sound file with least errors". So the check
+  stays strict, and fallback lines (bare prefixes too) use the best take.
+- Entry 10 English is now "Yes!" (TowerOfLLM-Hebrew 7764507). The book PDF still
+  says "Yesss!" until it is next built.
+- The fallback ranked carrier takes with the carrier counted, so for מִ "המילה מילה"
+  beat a clean "מי". Fixed for `he` only (`SCORE_WITHOUT_CARRIER`, `after_carrier`).
+- `hebrew/homophones.txt`: added מִ מִי and כׇּל קוֹל (identical sound). Tests 326 OK.
+- Run: `--redo --entries 1,...,25 --batch 25 --log-dir ../TowerOfLLM-Hebrew-audio-logs/trial2`.
+  Batch 25 because --redo leaves deleted files in the worktree, and a checkpoint
+  can't rebase over them: one push at the end.
+- Don't edit tools/audio.py while it runs. Next: compare with trial 1, write the
+  listening list here, owner listens, commit the hub branch, `coga bump`.
+
+### Trial 2 result (done 2026-12-12 10:11)
+
+- 25 mp3s pushed in one commit (TowerOfLLM-Hebrew 6e02b0a). 4,468 s = 179 s per
+  word (trial 1: 254). 353 lines, 772 tries (2.2 per line; trial 1: 3.1).
+- 24 fallback lines (7%; trial 1: 66, 19%): 17 Hebrew, 7 English, in 15 of 25 words.
+  Full list: `../TowerOfLLM-Hebrew-audio-logs/trial2/REVIEW.md`, raw takes in `rejected/`.
+- Headwords: 24 of 25 pass. Fallback: 11 הַ (heard "אה"). No headword clip was heard
+  with the carrier in it.
+- Entries 26-100 at this rate: about 3.7 h.
+- **Owner should judge by ear** (mp3s in `../TowerOfLLM-Hebrew-audio/audio/`):
+  - Headwords Whisper passed in the phrase but heard differently as a clip:
+    6 הוּא ("חו"), 7 הִיא ("תודה רבה"), 17 וְ ("זה"), 21 שֶׁל ("שלא"); and 11 הַ.
+  - Least certain lines: 2 זֶה עִידּוֹ? ("זה ידע"), 22 דָּנִי הָיָה בְּעַכּוֹ? ("תניהיה ברקו"),
+    22 לֹא הָיָה לִי. ("לואי עלי"), 23 הֵם מֵעַכּוֹ? and 24 אַתְּ מֵעַכּוֹ? ("מרקו").
+  - Words run together (4, 6, 7, 19, 20, 25): natural speech or too slurred?
+  - Voice D (provisional) and tempo 0.9: are the syllables clear enough?
+  - Loudness of Hebrew against English.
+  - Homographs read by the points: אַתְּ / אֶת (24, 13), שֶׁל (21), כׇּל (20).
+- Hold 26-100 until the owner has approved the trial and decided on the voice.

@@ -639,3 +639,4 @@
 2026-12-11 19:09 v1 [hebrew/record-hebrew-audio-for-entries-1-100] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-11 19:10 v1 [hebrew/record-hebrew-audio-for-entries-1-100] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-11 19:10 v1 [hebrew/record-hebrew-audio-for-entries-1-100] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-12 10:11 v1 [hebrew/record-hebrew-audio-for-entries-1-100] [agent:claude] advanced to step 2 (review) → ehsmeng
