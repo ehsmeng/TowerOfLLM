@@ -249,3 +249,16 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: new-language-context
+
+## Decisions (owner, 2026-12-13, in session)
+
+- The word-list rebuild comparison is dropped from the procedure: finished
+  lists are never rebuilt, not even in memory as a check. Instead: no git diff
+  on `words.json` / `order.txt`, and the sentence checker over each course.
+  This supersedes the "Word list" check in the ticket body.
+- The comparison script goes into the context itself (no change under
+  `tools/`). Accepted tradeoff: no test covers it, so it can go stale.
