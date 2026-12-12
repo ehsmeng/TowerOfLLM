@@ -1,6 +1,6 @@
 ---
 title: Record Hebrew audio for entries 1-100
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - course/audio
@@ -16,7 +16,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 agent: claude
 ---
 
@@ -297,6 +296,7 @@ D now, and decide on 26-100 once the voice question is settled.
 ## Dev
 
 branch: hebrew-audio
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/41
 
 ## Build 2: tools/audio.py for he (hub branch hebrew-audio, uncommitted)
 
@@ -456,3 +456,26 @@ branch: hebrew-audio
 - Owner approved (2026-12-12): after the run, add to TowerOfLLM-Hebrew README "Licence and credits" and push:
   "**Audio voice:** synthetic speech made with Chatterbox Multilingual; the Hebrew voice is based on a recording
   from [Google FLEURS](https://huggingface.co/datasets/google/fleurs), licensed under CC BY 4.0."
+
+### Result 26-100 (done 2026-12-12 22:32)
+
+- No errors. `status` 100/100, `check-push` clean, all 100 on origin/main (TowerOfLLM-Hebrew f9afe88).
+- 1-100 (trial 3 + this run): 1,930 lines, 3,967 tries, 246 s per word; 109 fallback lines (96 he, 13 en) in 52 words,
+  7 of them headwords. Combined list, worst first: `../TowerOfLLM-Hebrew-audio-logs/REVIEW-1-100.md`.
+- Headword fallbacks: אַל/על, לוֹ/לא, אַף/עף sound the same, so likely fine; אָמַר (heard אמה) and הַ, כְּשֶׁ, מַשֶּׁהוּ need an ear.
+- Homographs by niqqud in 1-100: only אֶת/אַתְּ (13, 24) and בַּיִת/בֵּית (51, 83). Not yet listened to.
+- FLEURS credit pushed to the course README (333a4c3). Its status text still says entries, audio and book are not built: stale.
+- `course/audio` finished; main merged into hebrew-audio (kept main's copy of this ticket); tests 330 OK; hub PR #41 open.
+- Left: owner listens (re-record bad words with `--entries N --redo` in a log dir with failed.jsonl records, for fresh
+  seeds), owner merges #41, then `coga mark done`, remove worktree `cache/hub-hebrew-audio`.
+
+### Owner listening fixes (2026-12-12)
+
+- 00043 headword had an extra "a-i": the doubled try's copies ran together and the cut kept the start of the second.
+  Fixed in tools/audio.py (hub 2399fea: reject such a cut), re-recorded and pushed (90bef99). Only the headword changed.
+- Suspects for the same fault by loudness at the cut, not listened to: 00047, 00067, 00074, 00086; less likely 00071.
+  Asked the owner whether to re-record them.
+- Owner (2026-12-13): 43 fixed; 47, 67, 74, 86 had the fault, re-recorded and pushed (fe24964), each ends cleanly; 74 is
+  a fallback (Whisper hears עף/עב for אַף) and needs the owner's ear. Owner says 11, 62, 85 fine, 71 ends abruptly but ok.
+- Owner (2026-12-13): 47, 67, 74, 86 good now. Merged hub PR #41 (c4e66b1). README status text updated and pushed (f60c0a1).
+  Not reported on by the owner: the worst-scoring sentences (98, 41, 89, 43, 85) and the niqqud pairs (13, 24, 51, 83).

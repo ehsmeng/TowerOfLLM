@@ -646,3 +646,4 @@
 2026-12-12 12:06 v1 [hebrew/record-hebrew-audio-for-entries-1-100] [human:ehsmeng] advanced to step 3 (finalize) → claude
 2026-12-12 12:06 v1 [hebrew/record-hebrew-audio-for-entries-1-100] [human:ehsmeng] launched (operator=claude, agent=claude)
 2026-12-12 20:25 v1 [korean/build-the-korean-word-list] [human:ehsmeng] created (status=draft)
+2026-12-13 00:21 v1 [hebrew/record-hebrew-audio-for-entries-1-100] [agent:claude] task done
