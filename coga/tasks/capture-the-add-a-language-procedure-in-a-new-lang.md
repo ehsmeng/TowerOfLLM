@@ -2,38 +2,146 @@
 title: Capture the add-a-language procedure in a new-language context
 status: draft
 owner: ehsmeng
-workflow:
-  name: code/with-review
-  steps:
-  - name: implement
-    skills:
-    - code/implement
-    assignee: agent
-    requires: branch
-  - name: peer-review
-    skills: []
-    assignee: other-agent
-  - name: open-pr
-    skills:
-    - code/open-pr
-    assignee: agent
-    requires: pr
-  - name: review
-    skills:
-    - code/address-pr-comments
-    assignee: owner
-step: 1 (implement)
+workflow: docs/with-review
 ---
 
 ## Description
 
-Filed by Dream 2026-12-10, Phase 2 knowledge scan, shard k1, finding G2 (gap).
+Write a new context, `course/new-language`, that tells an agent how to add a
+language to the course and how to prove the existing courses did not change,
+and link it from `coga/context.md`. Today each porting ticket re-specifies
+this; the only written version is `german/word-list` § "Porting to another
+language", which covers the word list alone. French and Hebrew both repeated
+the discovery, and the Korean draft (korean/build-the-korean-word-list)
+restates the same rules, so this should land before Korean starts.
 
-Every French ticket re-specified the same porting rule and re-invented its verification. Language behaviour goes behind opt-in hooks with neutral defaults (<lang>/wordlist.py: SHORT_WORDS, SHARED, PROMPT, normalize_text, check_text, STRICT_SPELLING, VERBS, typeset_text). German output is then proven unchanged: words.json rebuilt from the cached export, prompts diffed or pinned by sha256 in tools/test_verbs.py, verb ranking diffed, and the book model cache/pdf/de-1-1000.json diffed before/after (rebuild it after running the unit tests, which overwrite it). The only home today is german/word-list § Porting, which covers only the word list. A third language would repeat the discovery.
+Done means: the context is merged and linked; an agent starting a language can
+follow it from empty course repo to audio without reading old tickets; every
+hook, command and path in it was checked against current code; and each
+"unchanged" check in it was run once for German, French and Hebrew. This branch
+changes no code, so those runs prove the commands: with current `main` as both
+baseline and candidate they report no difference and leave the course repos
+clean. Put the commands and results on the blackboard, or the reason a check
+could not run.
 
-Decide whether to add a course/new-language context (outline: pipeline order word list → content → verbs → book → audio; the hooks-not-branches rule; the prove-other-languages-unchanged checks), and link it from coga/context.md. Related Dream knowledge PRs: #20 french/word-list, #24 course/repos.
+### What the context covers
+
+- The order of work: course repo, word list, content, verbs, book, audio; for
+  each stage, the inputs to create, the tool, the gate before the next stage
+  (e.g. the owner signs off the learning order before content exists), and a
+  link to the topic that owns the detail.
+- The rule: language behaviour goes in `<lang>/wordlist.py` hooks with neutral
+  defaults, not in `if language == ...` branches in `tools/`. Audio is the
+  exception today: say so and list its per-language settings (below).
+- Which hooks exist, by stage: name, the tool that reads it, required or
+  optional. Where a module docstring already explains a hook, point there.
+- The checks that other languages are unchanged, with safe commands (below).
+- What Hebrew added beyond French (non-Latin script, right to left, outside
+  models, headword transliteration), as a guide to what a new script can need.
+
+### Out of scope
+
+- Any change under `tools/` or `<lang>/`, including new tests or pins. Record
+  a gap in the context as a known gap instead.
+- Korean decisions, and editing the Korean ticket.
+- Repeating what another topic owns: link to it.
 
 ## Context
+
+Docs only, in this hub; no course repo is changed. Origin: Dream 2026-12-10
+knowledge scan.
+
+### Owner decision: word lists and learning order are final (2026-12-13)
+
+For every language, the published frequency list (`json/words.json`) never
+changes, and neither does the learning order (the reorders in
+`<lang>/order.txt`) unless the owner explicitly says so. Never regenerate,
+reorder or commit either one as part of other work, this ticket included. A new
+language's list becomes final when the owner signs it off. State this rule in
+the new context, and bring the word-list contexts into line with it.
+
+### Files to edit (read them first; not attached)
+
+- `coga/contexts/course/new-language/SKILL.md`: new. Aim for about a page or
+  two, as the other `course/*` topics link out for detail.
+- `coga/contexts/german/word-list/SKILL.md` § "Porting to another language":
+  move the general part to the new context and leave a one-line pointer. Keep
+  the genitive-s exclusion rule findable. In § "Changing the list", state the
+  owner decision above; today it describes rebuilding as routine.
+- `coga/contexts/french/word-list/SKILL.md` and
+  `coga/contexts/hebrew/word-list/SKILL.md`: state the same decision in a line,
+  and fix any text that contradicts it.
+- `coga/context.md`: add `course/new-language` to the focused-contexts list,
+  and `course/repos`, which is missing from it.
+
+### Topics to link to (cited, not attached)
+
+All under `coga/contexts/`:
+
+- `course/repos` § "New course repo checklist": standing up the repo.
+- `course/book-pdf` § "Verifying a template change": the book-model check;
+  § "Right-to-left books".
+- `course/audio`, the "Porting" bullet: loudness and pauses are inherited from
+  German until set by ear, symbol spelling is per language, and a spelling
+  reform needs `<lang>/spelling.txt`. The owner picks the voice, licence first.
+- `hebrew/content-generation` § "Hooks"; `french/content-generation` (intro and
+  § "Verb appendix").
+- `hebrew/word-list`: word-list decisions for a non-Latin script.
+
+### Facts to start from (checked 2026-12-13; re-check against the code)
+
+- `frequency.load_language_module` requires `EXPORT_URL`, `modernize`,
+  `split_clitics`, `is_excluded`. `tools.verbs` also requires `VERBS`
+  (`verbs.load_verb_lang`). The other module-level hooks are optional; find
+  them by grepping `tools/` for both `getattr(lang` and `hasattr(lang`
+  (`preprocess` uses the latter). The `tools/frequency.py` docstring documents
+  the word-list hooks.
+- The keys of `VERBS` are the fields of `verbs.VerbLang`, documented there;
+  fields without a default are required (`key`, `name`, `code` are filled in).
+- `tools/audio.py` does not load `wordlist.py`. Its per-language settings are
+  tables keyed by language code (`TARGET_DBFS`, `PAUSE`, `TEMPO`, `CARRIER`,
+  `WHISPER_MODEL`, `SCORE_WITHOUT_CARRIER`), French branches in the number and
+  symbol spelling, and the voice file `tools/ref_<code>.wav`.
+- Settings also live in `<lang>/language.toml`, and some languages have extra
+  input files (`spelling.txt`, `homophones.txt`).
+
+### The unchanged checks, and their traps
+
+Compare `main` with the branch, using the same `cache/`; do not assume the
+committed output is a valid baseline. The checks need this host's gitignored
+`cache/` and the course checkouts.
+
+- **Word list.** `python -m tools.frequency <lang> --repo ...` overwrites
+  `json/words.json` in the course repo and commits it when it differs (on a
+  validation error it leaves the file modified), so using it as a check commits
+  the regression. `frequency.build(root)` returns the list without writing it;
+  it downloads the export if `cache/` has none.
+  The committed file is a baseline only when the export sha256 in its `notes`
+  matches the cached export. French and Hebrew match; German does not
+  (committed from `e16c57e6...`, cached `28dafacb...`), so German must be
+  compared build against build.
+  The check only compares in-memory builds; it never writes a list.
+- **Verb prompts and schemas.** German and French are pinned by sha256 in
+  `tools/test_verbs.py` (`GermanUnchanged`, `FrenchAndSchemasUnchanged`).
+  Hebrew is not pinned: known gap.
+- **Content prompts** (`generate.prompts_for`, and the `tools.repair`
+  prompts). No hash pin in the tests: known gap. Render them on `main` and on
+  the branch and diff.
+- **Verb ranking.** `tools.verbs --rank-only` overwrites
+  `cache/verbs/<lang>/ranking.json`: copy it first, then diff. It needs
+  `TOWER_ANTHROPIC_KEY` set even when everything is cached, and makes paid
+  calls for any share missing from `shares.json`. Set a dummy key so that a
+  miss fails instead of billing. Do not pay for calls in this ticket; if the
+  cache is incomplete, record that.
+- **Book model.** Diff `cache/pdf/<code>-<book id>.json` before and after
+  (identical except `built`). `python -m unittest discover tools` overwrites
+  `cache/pdf/de-1-1000.json` with a test fixture (it looked like the fixture on
+  2026-12-13), so rebuild the baseline first, and again after running tests. A
+  full-book `tools.pdf` run commits the PDF in the course repo; pass `--out` to
+  avoid that.
+- **Audio.** No unchanged check exists: known gap, unless `course/audio`
+  already describes one.
+- Run from `.venv-tools`, not `.venv` (see the repo context).
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
