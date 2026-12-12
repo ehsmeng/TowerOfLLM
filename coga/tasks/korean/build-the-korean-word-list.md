@@ -2,6 +2,11 @@
 title: Build the Korean word list
 status: draft
 owner: ehsmeng
+contexts:
+- german/word-list
+- french/word-list
+- hebrew/word-list
+- course/repos
 workflow:
   name: code/with-review
   steps:
@@ -34,7 +39,7 @@ Done means: words.json has 5,000 forms and passes `tools.schema validate`; the o
 ### Owner decisions (2026-12-12)
 
 - Particles (은/는, 이/가, 을/를, 에 ...) are split off and are entries of their own, like the Hebrew prefixes. Verb and adjective forms stay whole (있어요, 갔어요), each its own entry.
-- Both casual and polite Korean are taught. Each example sentence is marked casual or polite, and the examples include both kinds. This replaces the agent's first proposal (polite only), so the word list must not filter out casual forms.
+- Both casual and polite Korean are taught. Each example sentence is marked casual or polite, and the examples include both kinds, mixed: each sentence is one or the other, and an entry has some of each where the known words allow (not the same sentence in both forms). This replaces the agent's first proposal (polite only), so the word list must not filter out casual forms.
 - word_count 5000, book 1 = 1-100. Expect expansion.
 - One romanization per headword (the existing `translit` field idea from Hebrew), not per sentence.
 
@@ -51,18 +56,19 @@ Tatoeba is too small: 15,979 Korean sentences, about 70,000 space-separated word
 - Morphological analysis: Kiwi (kiwipiepy, Apache-2.0, 0.25.1 on PyPI) proposed for splitting particles from nouns. Check its output on a sample first. Pin the version, use its own venv if it conflicts, and cache raw output under cache/ so post-processing is cheap to change.
 - Decide with the owner, with examples: particle pairs that depend on the preceding sound (은/는, 이/가, 을/를: one entry or two); contracted forms (난, 내가, 그건, 뭘); the copula (이에요/예요, 이야/야); compound verb endings and auxiliaries (하고 있어요, 할 수 있어요); dependent nouns (것, 수); counters and numbers; spacing variants.
 - Register: propose how a form is known to be casual, polite or neutral (있어 / 있어요), so content generation can use it. Whether it belongs in words.json is a proposal for the owner.
+- Sentence register in the JSON (owner, 2026-12-12): every Korean sentence says whether it is casual or polite. Add it here so it exists before content: proposed an optional `register` field on `Sentence` in tools/schema.py, value "casual" or "polite", omitted for languages that do not use it. The validator requires it on every sentence of a language that opts in (e.g. `registers = ["casual", "polite"]` in language.toml) and rejects other values. German, French and Hebrew JSON stays unchanged. Grammar examples in grammar.json need the same mark. Cover it in docs/format.md and tests.
 - Language-specific behaviour goes in korean/wordlist.py hooks with neutral defaults; tools/frequency.py currently reads a Tatoeba-style TSV (EXPORT_URL), so the new source needs a neutral hook. The corpus is about 50 times Hebrew's: watch memory and run time, and sampling is acceptable if the random-half overlap check shows the ranks are stable.
 - Names and non-vocabulary go to korean/names.txt, screened over the top 5,000.
 
 ### For the later content, book and audio tickets
 
-- `Sentence` in tools/schema.py has no register field. Content needs one (casual / polite), shown in the book; how it is shown, and whether the audio says it, is open.
-- The known-words rule counts 있어 and 있어요 as separate forms, so early entries may only have one register available. Agree the target mix with the owner.
+- The `register` field is filled by content generation. How the book shows it, and whether the audio says it, is open.
+- The known-words rule counts 있어 and 있어요 as separate forms, so early entries may only have one register available. The mix is per entry where the known words allow; agree a target share with the owner.
 - Chatterbox Multilingual supports ko. The owner picks the voice by ear, licence first (see course/audio).
 
-### Owner input needed at the start
+### Course repo
 
-The GitHub repo ehsmeng/TowerOfLLM-Korean must be created and cloned next to the hub (the first push to an empty repo is a plain git push, see french/word-list).
+The owner created github.com/ehsmeng/TowerOfLLM-Korean (public); it is cloned at /home/ehsmeng/TowerOfLLM-Korean on the host `super`, empty as of 2026-12-12. The first push is a plain git push (see french/word-list).
 
 ## Context
 
