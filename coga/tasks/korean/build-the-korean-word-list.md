@@ -34,7 +34,7 @@ step: 1 (implement)
 
 Build the Korean word list (code ko): json/words.json with 5,000 ranked forms, the same size as French and German, in a new course repo TowerOfLLM-Korean next to the hub. Book 1 covers forms 1-100 only, but the course is expected to grow, so nothing may be built for 100 words only. Start after hebrew/record-hebrew-audio-for-entries-1-100 is done.
 
-Done means: words.json has 5,000 forms and passes `tools.schema validate`; the owner signed off the learning order of 1-100; German, French and Hebrew words.json rebuild unchanged; tests pass; a korean/word-list context records the decisions; hub PR merged.
+Done means: words.json has 5,000 forms and passes `tools.schema validate`; the owner signed off the learning order of 1-100; German, French and Hebrew word lists build the same before and after the code change (compare in-memory `frequency.build()` results from the same `cache/`; the published words.json files are final, so never regenerate or commit them); tests pass; a korean/word-list context records the decisions; hub PR merged.
 
 ### Owner decisions (2026-12-12)
 
