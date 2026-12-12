@@ -20,7 +20,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -262,3 +262,36 @@ branch: new-language-context
   This supersedes the "Word list" check in the ticket body.
 - The comparison script goes into the context itself (no change under
   `tools/`). Accepted tradeoff: no test covers it, so it can go stale.
+
+## Implement handoff (2026-12-13)
+
+Branch pushed, no PR yet. New `course/new-language`; the final-list rule in
+the three word-list contexts; `coga/context.md` links `course/new-language`
+and `course/repos`. No change under `tools/` or `<lang>/`.
+
+Checks run (commands and script are in the new context, run as extracted
+from the page; `main` against the branch):
+
+| Check | German | French | Hebrew |
+|---|---|---|---|
+| `words.json` diff vs origin/main, `order.txt` diff vs main | none | none | none |
+| `checker.check_language` | 0 problems, same | 0, same | 0, same |
+| Content, repair, contrib and verb prompts; request schemas | same | same | same |
+| Fresh verb index and verb ranking (no paid calls; shares cache complete) | same | same | same |
+| Book model | same | same | same |
+
+- Course repos and `cache/` were unchanged afterwards (HEADs, status, file
+  sizes and times compared).
+- Negative control: one edit each in a scratch copy of `checker.py`,
+  `repair.py`, `verbs.py` and `pdf.py` was reported as a difference.
+- Hooks in the page's table were matched against every `getattr`/`hasattr` on
+  the language module in `tools/`: none missing. `coga validate`: no issues.
+- Not run: the unit tests (no code changed; they overwrite a cached book
+  model) and any audio check (none exists: known gap in the page).
+- Before the owner dropped it, the in-memory list rebuild was run once, in
+  scratch only: base and checkout equal; German differs from the published
+  list at 4,164 positions (newer export), French and Hebrew forms match.
+
+For the owner: the Korean draft still asks for the dropped rebuild comparison
+(its "Done means" line); not edited, out of scope here. `../TowerOfLLM-Hebrew`
+is 18 commits behind origin; left as is.

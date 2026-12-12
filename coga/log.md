@@ -653,3 +653,4 @@
 2026-12-13 00:35 v1 [capture-the-add-a-language-procedure-in-a-new-lang] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-13 00:35 v1 [capture-the-add-a-language-procedure-in-a-new-lang] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-13 00:35 v1 [capture-the-add-a-language-procedure-in-a-new-lang] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-13 00:56 v1 [capture-the-add-a-language-procedure-in-a-new-lang] [agent:claude] advanced to step 2 (peer-review) → codex
