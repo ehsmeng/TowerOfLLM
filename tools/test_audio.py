@@ -14,7 +14,7 @@ from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks
                          spell_symbols, LEGACY, peak_db, same_sounding, sound_tokens, spoken_text, tempo,
                          syllables, cut_into_headword, headword_and_more, load_spelling, EN_SPELLING,
                          strip_marks, WHISPER_MODEL, CARRIER, after_carrier,
-                         sentence_tokens, sentence_starts, sentence_gap)
+                         sentence_tokens, sentence_starts, sentence_gap, runs_into_repeat)
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
@@ -642,6 +642,17 @@ class SentencePause(unittest.TestCase):
         self.assertEqual(a, b)
         self.assertTrue(0.49 <= a <= 0.55, a)
         self.assertEqual(sentence_gap([], 1000, 0.2, 0.1, -20.0), (0.0, 0.0, False))
+
+
+class RepeatCut(unittest.TestCase):
+    """A doubled headword take whose copies run together (00043 "הָיִיתִי", 2026-12-12)."""
+
+    def test_clip_must_die_away_before_the_repeat(self):
+        clean = [0.5] * 400 + [0.005] * 200 + [0.5] * 400
+        self.assertFalse(runs_into_repeat(clean, 1000, -0.08, 0.55))
+        self.assertTrue(runs_into_repeat(clean, 1000, -0.08, 0.65))  # cut after the second onset
+        closure = [0.5] * 200 + [0.001] * 60 + [0.4] * 740  # the only quiet is inside the word
+        self.assertTrue(runs_into_repeat(closure, 1000, -0.08, 0.7))
 
 
 class Hebrew(unittest.TestCase):

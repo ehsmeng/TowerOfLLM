@@ -191,6 +191,11 @@ listening catches it.
   job, about 6.8 h in all. 109 lines (6%) in 52 words are fallbacks: 96 Hebrew,
   13 English; 7 of them are headwords (הַ, אַל, לוֹ, כְּשֶׁ, מַשֶּׁהוּ, אַף, אָמַר). Trial 1,
   before the fixes, had 19% fallbacks and 254 s per word.
+- A doubled headword try ("הָיִיתִי, הָיִיתִי.") can run its two copies together, and
+  the cut then keeps the start of the second ("hayiti-hayi", entry 43, found by the
+  owner; Whisper had passed it). Since 2026-12-12 such a take is rejected: the clip
+  must be 25 dB below its peak at the cut. Headwords recorded before that (German,
+  French, Hebrew 1-100) were not checked for it.
 - The only words in 1-100 that differ in niqqud alone are אֶת / אַתְּ and
   בַּיִת / בֵּית (entries 13, 24, 51, 83), so those are the ones to check by ear.
 

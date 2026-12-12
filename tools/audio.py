@@ -104,6 +104,10 @@ LEGACY = {"de"}
 TEMPO = {"fr": (1000, 0.9), "he": (100, 0.9)}
 CARRIER_MIN_PAUSE = 0.06          # s of quiet that counts as the pause between carrier and headword
 HEAD_MAX_DROP_DB = 20.0           # a cut headword quieter than the take's peak by more is noise, not the word
+# A headword cut before its repeat must have died away at the cut. If the two copies run together,
+# the cut keeps the start of the second ("הָיִיתִי" + "הָיִי", owner 2026-12-12), still near full level.
+REPEAT_END_DROP_DB = 25.0         # dB below the clip's peak that the last REPEAT_END s must reach
+REPEAT_END = 0.06
 # Where the carrier cut may fall in Whisper's span of a headword of 2+ syllables (0 = its start,
 # 1 = its end). Whisper starts the span early, in the pause, so a good cut sits near the middle,
 # but a "t" closure inside the word also reads as a pause: "plutôt" cut at 0.82 kept only
@@ -269,6 +273,13 @@ def peak_db(samples, sr: int, lo: float, hi: float, frame: float = 0.02) -> floa
     a, b = max(0, int(lo * sr)), min(len(samples), int(hi * sr))
     return max((10 * math.log10(sum(x * x for x in samples[i:i + n]) / n + 1e-12)
                 for i in range(a, max(a, b - n) + 1, n) if i + n <= len(samples)), default=-120.0)
+
+
+def runs_into_repeat(samples, sr: int, start: float, end: float) -> bool:
+    """Is the clip start-end (s), cut before a repeated headword, still loud at its end?"""
+    end = min(end, len(samples) / sr)
+    return (peak_db(samples, sr, max(start, end - REPEAT_END), end)
+            > peak_db(samples, sr, start, end) - REPEAT_END_DROP_DB)
 
 
 def sentence_tokens(text: str) -> list[int]:
@@ -679,7 +690,7 @@ def match_ratio(target: list[str], heard: list[str], names: set[str] = frozenset
 # lost part of the word, or is not the word. Such a take is a last resort as a fallback
 # (the owner heard "mot fut", "mot feu", "mo cet" from "[no pause before the headword]" takes).
 BAD_CUT = ("[no pause before the headword]", "[cut clip is not speech]", "[cut clip alone heard as",
-           "into the headword]")
+           "into the headword]", "[cut runs into the repeat]")
 
 
 # Languages where a carrier take is ranked by what was heard after the carrier only. Counting
@@ -1068,6 +1079,9 @@ class Engine:
                         heard += f" [cut clip alone heard as {alone!r}: the headword and more]"
                     else:
                         heard += f" [alone {alone!r}]"  # logged: data for tuning these checks
+        if strict and headword and k and not junk and runs_into_repeat(samples, self.sr, *cut):
+            ratio = min(ratio, 0.99)  # try again; as a fallback it ranks below a clean cut
+            heard += " [cut runs into the repeat]"
         gaps = []  # (start, end) of the quiet between the sentences of a target-language line
         counts = sentence_tokens(text) if lang == self.code and headword is None else []
         if len(counts) > 1 and words:
