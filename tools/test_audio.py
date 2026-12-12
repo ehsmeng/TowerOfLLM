@@ -13,7 +13,8 @@ from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks
                          PAUSE, TARGET_DBFS, headword_tail, load_homophones, load_spelling, number_words, recipe,
                          spell_symbols, LEGACY, peak_db, same_sounding, sound_tokens, spoken_text, tempo,
                          syllables, cut_into_headword, headword_and_more, load_spelling, EN_SPELLING,
-                         strip_marks, WHISPER_MODEL, CARRIER, after_carrier)
+                         strip_marks, WHISPER_MODEL, CARRIER, after_carrier,
+                         sentence_tokens, sentence_starts, sentence_gap)
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
@@ -603,6 +604,44 @@ class ThirdReview(unittest.TestCase):
         heard = spell_numbers(norm("Le mot 7"), "fr", norm("Le mot : cet."))
         self.assertEqual([("cet" if t in homophones["cet"] else t) for t in heard], ["le", "mot", "cet"])
         self.assertIn("cest", homophones["sais"])  # "Le mot c'est" for "sais"
+
+
+class SentencePause(unittest.TestCase):
+    """Two sentences in one line get a fixed silence between them (owner, 2026-12-12)."""
+
+    def test_sentence_tokens(self):
+        for text, n in [("יֵשׁ? כֵּן, יֵשׁ.", [1, 2]), ("Ist sie hier? – Ja.", [3, 1]),
+                        ("C'est Yanni ? — Je suis Yanni.", [2, 3]), ("Wir? Nein!", [1, 1]),
+                        ("Wer ist das? Ich? Nein.", [3, 1, 1]), ("Ich bin hier.", [3]),
+                        ("Quoi ? dit-il.", [2]), ("Ja, gern!", [2]), ("", [])]:
+            self.assertEqual(sentence_tokens(text), n, text)
+
+    def starts(self, text, *heard):
+        return sentence_starts(sentence_tokens(text), norm(text), [norm(w) for w in heard])
+
+    def test_starts_follow_letters_not_words(self):
+        self.assertEqual(self.starts("יֵשׁ? כֵּן, יֵשׁ.", "יש,", "כן,", "יש"), [1])
+        # Whisper joined and split words: "דנימית וריה" for "דָּנִי מִטְּבֶרְיָה", "יש לי דו" for "יֵשׁ לְעִידּוֹ"
+        self.assertEqual(self.starts("דָּנִי מִטְּבֶרְיָה? כֵּן.", "דנימית", "וריה", "כן"), [2])
+        self.assertEqual(self.starts("יֵשׁ לְעִידּוֹ? כֵּן, יֵשׁ.", "יש", "לי", "דו,", "כן", "יש."), [3])
+        self.assertEqual(self.starts("Wer ist das? Ich? Nein.", "Wer", "ist", "das?", "Ich?", "Nein."), [3, 4])
+        self.assertEqual(self.starts("יֵשׁ? כֵּן.", "ישכן"), [])  # one Whisper word: no break to find
+
+    def test_gap_is_the_longest_quiet_run_between_sound(self):
+        # 0.05 s closure inside a word, the pause 0.5-0.7, then silence after the speech
+        wav = [0.5] * 200 + [0.001] * 50 + [0.5] * 250 + [0.001] * 200 + [0.5] * 300 + [0.001] * 400
+        a, b, found = sentence_gap(wav, 1000, 0.0, 1.4, peak_db(wav, 1000, 0.0, 1.4))
+        self.assertTrue(found)
+        self.assertAlmostEqual(a, 0.5, delta=0.02)
+        self.assertAlmostEqual(b, 0.7, delta=0.02)
+
+    def test_sentences_run_together(self):
+        wav = [0.5] * 500 + [0.1] * 40 + [0.5] * 460  # only a dip
+        a, b, found = sentence_gap(wav, 1000, 0.2, 0.9, peak_db(wav, 1000, 0.0, 1.0))
+        self.assertFalse(found)
+        self.assertEqual(a, b)
+        self.assertTrue(0.49 <= a <= 0.55, a)
+        self.assertEqual(sentence_gap([], 1000, 0.2, 0.1, -20.0), (0.0, 0.0, False))
 
 
 class Hebrew(unittest.TestCase):
