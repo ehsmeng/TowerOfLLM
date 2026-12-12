@@ -22,6 +22,11 @@ languages get the stricter checks (parenthesised remarks not spoken,
 headword cut checks).
 Each mp3 holds the word, then each sentence in the target language followed
 by its English translation (owner choice: the fullest of the three options).
+Two sentences in one target-language line ("יֵשׁ? כֵּן, יֵשׁ.") get 500 ms of silence
+between them (`SENTENCE_PAUSE`; owner, 2026-12-12). This applies to every
+language, but German and French were not re-run: any later re-record there,
+contribution releases included, changes their two-sentence lines. English
+lines keep the model's own pauses.
 
 ## Licence rule (owner, 2026-11-26)
 
@@ -39,7 +44,7 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   system voices to personal, non-commercial use (official text not read).
 - Fallback if Chatterbox fails: paid services. Licence notes from the 2026-11-29
   research, a starting point only: OpenAI and ElevenLabs (paid plans) give the
-  customer the output; Google's "Generated Output is Customer Data" clause may
+  customer the output (but see ElevenLabs under the Hebrew voices below); Google's "Generated Output is Customer Data" clause may
   not cover TTS; Azure's ownership terms were not read. OpenAI and Azure ask
   for disclosure that the voice is synthetic.
 - German reference voice `tools/ref_de.wav` (`ref_<code>.wav` per language) was made with Piper
@@ -50,6 +55,18 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   `fr_FR-siwis-medium` (SIWIS data, CC BY 4.0, fine-tuned from the US
   `hifi_tts_92` voice), same prompt-only use. French book 1 is slowed to 0.9x
   (`TEMPO`, owner: beginners); later French books are not.
+- Hebrew reference voice `tools/ref_he.wav` (owner choice by ear, 2026-12-11,
+  confirmed for all of book 1 on 2026-12-12): one anonymous female speaker from
+  Google FLEURS, `he_il` train `8968800125961437474.wav`, CC BY 4.0, so credit
+  "Google FLEURS". Book 1 (1-100) is slowed to 0.9x like French. Another voice
+  means re-recording all the Hebrew audio.
+- Hebrew voices ruled out on licence: Piper `he_IL-saspeech-medium`
+  (non-commercial, and the voice of an identifiable journalist) and Meta MMS-TTS
+  (CC BY-NC). ElevenLabs (terms read 2026-12-11): its use policy forbids passing
+  output on under more permissive terms, which CC BY 4.0 would do, so treat it as
+  ruled out for every language unless they give written permission. Allowed but
+  not tried: Common Voice Hebrew (CC0; the download needs a Mozilla Data
+  Collective account).
 
 ## Non-negotiables
 
@@ -140,6 +157,47 @@ listening catches it.
 - After editing entry text (a name, a word), regenerate only those words:
   delete their mp3s in the audio worktree and `run` without `--push` (deleted
   files block the push pre-check's rebase), then commit and push by hand.
+
+## Lessons from the Hebrew run (2026-12-11/12)
+
+- The reference clip sets the accent and the pace. Of five candidates, the
+  Chatterbox default voice, a clip bootstrapped from it and two male FLEURS clips
+  sounded non-native to the owner; only the female FLEURS clip sounded Israeli.
+  Chatterbox takes pace and accent from the first 6 s of the clip and timbre
+  from the first 10 s.
+- Give Chatterbox the pointed text. Unpointed, the same sentence came out garbled
+  with every voice. `dicta_onnx` is deliberately not installed: it could
+  re-point text the course has already pointed.
+- Whisper `small` is too weak for Hebrew: `WHISPER_MODEL` uses `large-v3-turbo`
+  (1.7 s per check). With Chatterbox that reserves 7.6 GB of the 12 GB GPU, so
+  run one Hebrew job at a time.
+- A one-word carrier ("הַמִּילָּה:") broke the headword cut in trial 1: the silence
+  before the carrier was taken for the pause, and every headword kept the carrier.
+  The pause must now follow sound, and a clip that starts with the carrier fails.
+- `names.txt` needs the Latin spellings of the cast too: 17 of the 26 English
+  fallbacks in trial 1 were names ("Donnie" for Dani). Hebrew names are also
+  matched behind a prefix (`HEBREW_PREFIXES`).
+- `hebrew/spelling.txt` (defective -> full spelling) serves both the word list
+  and the audio check. `homophones.txt` is only for words that sound the same
+  (אַתָּה / עַתָּה).
+- Expect more fallbacks than in French. Short lines run together as in natural
+  speech and Whisper writes one word ("לוטוב" for לֹא טוֹב), and it cannot write a
+  bare prefix (הַ) alone. The check stays strict and the take with the fewest
+  errors ships (owner, 2026-12-12). Comparing consonants only would pass most of
+  them, but also wrong words (לְמָאיָה heard as "למאה"), so it was not adopted.
+- Whisper cannot tell apart words that differ only in niqqud (סֵפֶר / סִפֵּר): only
+  listening does.
+- Cost of 1-100: 1,930 lines, 3,967 tries (2.1 per line), 246 s per word with one
+  job, about 6.8 h in all. 109 lines (6%) in 52 words are fallbacks: 96 Hebrew,
+  13 English; 7 of them are headwords (הַ, אַל, לוֹ, כְּשֶׁ, מַשֶּׁהוּ, אַף, אָמַר). Trial 1,
+  before the fixes, had 19% fallbacks and 254 s per word.
+- A doubled headword try ("הָיִיתִי, הָיִיתִי.") can run its two copies together, and
+  the cut then keeps the start of the second ("hayiti-hayi", entry 43, found by the
+  owner; Whisper had passed it). Since 2026-12-12 such a take is rejected: the clip
+  must be 25 dB below its peak at the cut. Headwords recorded before that (German,
+  French, Hebrew 1-100) were not checked for it.
+- The only words in 1-100 that differ in niqqud alone are אֶת / אַתְּ and
+  בַּיִת / בֵּית (entries 13, 24, 51, 83), so those are the ones to check by ear.
 
 ## Contribution releases (2026-12-10)
 

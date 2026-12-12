@@ -1,0 +1,5 @@
+# Same-sounding Hebrew words, one group per line (tools/audio.py load_homophones).
+# Whisper picks among them by guessing. Modern Hebrew merges א/ע and ט/ת.
+אַתָּה עַתָּה
+מִ מִי
+כׇּל קוֹל

@@ -118,3 +118,19 @@
 אלג'יריה country
 קובה country
 מקסיקו country
+
+# --- the cast in the English translations (audio check, 2026-12-11) ---
+# tools/audio.py lets Whisper spell a name freely ("Danny" for Dani); English
+# lines need the Latin forms. Never in Hebrew text, so the word list is unaffected.
+Yossi person
+Dani person
+Ido person
+Ronit person
+Maya person
+Liat person
+Jerusalem place
+Haifa place
+Eilat place
+Netanya place
+Tiberias place
+Akko place

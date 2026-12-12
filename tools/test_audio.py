@@ -12,7 +12,9 @@ from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks
                          order_of, parse_entries, parse_range, redo, partial_path, pending, pause_cut, review_list, spell_numbers, take_score,
                          PAUSE, TARGET_DBFS, headword_tail, load_homophones, load_spelling, number_words, recipe,
                          spell_symbols, LEGACY, peak_db, same_sounding, sound_tokens, spoken_text, tempo,
-                         syllables, cut_into_headword, headword_and_more, load_spelling, EN_SPELLING)
+                         syllables, cut_into_headword, headword_and_more, load_spelling, EN_SPELLING,
+                         strip_marks, WHISPER_MODEL, CARRIER, after_carrier,
+                         sentence_tokens, sentence_starts, sentence_gap, runs_into_repeat)
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
@@ -602,3 +604,124 @@ class ThirdReview(unittest.TestCase):
         heard = spell_numbers(norm("Le mot 7"), "fr", norm("Le mot : cet."))
         self.assertEqual([("cet" if t in homophones["cet"] else t) for t in heard], ["le", "mot", "cet"])
         self.assertIn("cest", homophones["sais"])  # "Le mot c'est" for "sais"
+
+
+class SentencePause(unittest.TestCase):
+    """Two sentences in one line get a fixed silence between them (owner, 2026-12-12)."""
+
+    def test_sentence_tokens(self):
+        for text, n in [("יֵשׁ? כֵּן, יֵשׁ.", [1, 2]), ("Ist sie hier? – Ja.", [3, 1]),
+                        ("C'est Yanni ? — Je suis Yanni.", [2, 3]), ("Wir? Nein!", [1, 1]),
+                        ("Wer ist das? Ich? Nein.", [3, 1, 1]), ("Ich bin hier.", [3]),
+                        ("Quoi ? dit-il.", [2]), ("Ja, gern!", [2]), ("", [])]:
+            self.assertEqual(sentence_tokens(text), n, text)
+
+    def starts(self, text, *heard):
+        return sentence_starts(sentence_tokens(text), norm(text), [norm(w) for w in heard])
+
+    def test_starts_follow_letters_not_words(self):
+        self.assertEqual(self.starts("יֵשׁ? כֵּן, יֵשׁ.", "יש,", "כן,", "יש"), [1])
+        # Whisper joined and split words: "דנימית וריה" for "דָּנִי מִטְּבֶרְיָה", "יש לי דו" for "יֵשׁ לְעִידּוֹ"
+        self.assertEqual(self.starts("דָּנִי מִטְּבֶרְיָה? כֵּן.", "דנימית", "וריה", "כן"), [2])
+        self.assertEqual(self.starts("יֵשׁ לְעִידּוֹ? כֵּן, יֵשׁ.", "יש", "לי", "דו,", "כן", "יש."), [3])
+        self.assertEqual(self.starts("Wer ist das? Ich? Nein.", "Wer", "ist", "das?", "Ich?", "Nein."), [3, 4])
+        self.assertEqual(self.starts("יֵשׁ? כֵּן.", "ישכן"), [])  # one Whisper word: no break to find
+
+    def test_gap_is_the_longest_quiet_run_between_sound(self):
+        # 0.05 s closure inside a word, the pause 0.5-0.7, then silence after the speech
+        wav = [0.5] * 200 + [0.001] * 50 + [0.5] * 250 + [0.001] * 200 + [0.5] * 300 + [0.001] * 400
+        a, b, found = sentence_gap(wav, 1000, 0.0, 1.4, peak_db(wav, 1000, 0.0, 1.4))
+        self.assertTrue(found)
+        self.assertAlmostEqual(a, 0.5, delta=0.02)
+        self.assertAlmostEqual(b, 0.7, delta=0.02)
+
+    def test_sentences_run_together(self):
+        wav = [0.5] * 500 + [0.1] * 40 + [0.5] * 460  # only a dip
+        a, b, found = sentence_gap(wav, 1000, 0.2, 0.9, peak_db(wav, 1000, 0.0, 1.0))
+        self.assertFalse(found)
+        self.assertEqual(a, b)
+        self.assertTrue(0.49 <= a <= 0.55, a)
+        self.assertEqual(sentence_gap([], 1000, 0.2, 0.1, -20.0), (0.0, 0.0, False))
+
+
+class RepeatCut(unittest.TestCase):
+    """A doubled headword take whose copies run together (00043 "הָיִיתִי", 2026-12-12)."""
+
+    def test_clip_must_die_away_before_the_repeat(self):
+        clean = [0.5] * 400 + [0.005] * 200 + [0.5] * 400
+        self.assertFalse(runs_into_repeat(clean, 1000, -0.08, 0.55))
+        self.assertTrue(runs_into_repeat(clean, 1000, -0.08, 0.65))  # cut after the second onset
+        closure = [0.5] * 200 + [0.001] * 60 + [0.4] * 740  # the only quiet is inside the word
+        self.assertTrue(runs_into_repeat(closure, 1000, -0.08, 0.7))
+
+
+class Hebrew(unittest.TestCase):
+    """Hebrew (2026-12-11): pointed course text, unpointed Whisper output."""
+    HUB = REPO / "hebrew"
+
+    def test_niqqud_and_maqaf_vanish(self):
+        self.assertEqual(norm("הַמִּילָּה: סֵפֶר."), ["המילה", "ספר"])
+        self.assertEqual(norm("עַל־יַד"), ["עליד"])
+        self.assertEqual(sound_tokens("עַל־יַד הַבַּיִת"), ["על", "יד", "הבית"])
+        t, h = norm("הוּא גָּר עַל־יַד הַיָּם."), norm("הוא גר על יד הים")
+        self.assertEqual(match_ratio(t, h), 1.0)  # spacing doesn't count
+        self.assertLess(match_ratio(norm("סֵפֶר"), norm("ספל")), 1.0)
+
+    def test_carrier_tempo_and_whisper(self):
+        self.assertEqual(headword_spellings("טוֹב", "he")[0], "הַמִּילָּה: טוֹב.")
+        self.assertEqual(norm(CARRIER["he"]), ["המילה"])  # course (plene) spelling, as Whisper writes it
+        self.assertEqual((tempo("he", 100), tempo("he", 101)), (0.9, 1.0))
+        self.assertEqual(WHISPER_MODEL.get("he"), "large-v3-turbo")
+        self.assertNotIn("fr", WHISPER_MODEL)
+        self.assertNotIn("de", WHISPER_MODEL)
+        self.assertNotIn("he", LEGACY)
+
+    def test_syllables_count_vowel_points(self):
+        for word, n in [("אֲנִי", 2), ("טוֹב", 1), ("הוּא", 1), ("בְּ", 1), ("שֶׁלִּי", 2),
+                        ("יְרוּשָׁלַיִם", 4), ("כׇּל", 1), ("לֹא", 1), ("זֶה", 1)]:
+            self.assertEqual(syllables(word), n, word)
+        # a vav with dagesh and a vowel is a consonant + that vowel, in either mark order
+        self.assertEqual(syllables("צִוָּה"), 2)
+        self.assertEqual(syllables("צִו\u05bc\u05b8ה"), 2)
+        self.assertEqual((syllables("plutôt"), syllables("il")), (2, 1))  # French unchanged
+
+    def test_duration_counts_letters_not_niqqud(self):
+        self.assertEqual(strip_marks("הַמִּילָּה"), "המילה")
+        self.assertEqual(strip_marks("café"), "café")
+        # 4 letters: at most 4 * 0.25 + 1 = 2 s, though the pointed word is 8 characters
+        self.assertTrue(duration_ok("טוֹבָה", 1.9, 1.9))
+        self.assertFalse(duration_ok("אֲנִי", 2.0, 2.0))
+
+    def test_spelling_table_maps_defective_to_plene(self):
+        sp = load_spelling(self.HUB / "spelling.txt")
+        self.assertEqual((sp["מאד"], sp["היתה"], sp["אתך"]), ("מאוד", "הייתה", "איתך"))
+        self.assertFalse(set(sp) & set(sp.values()))  # one hop, no chains
+        self.assertTrue(all(k != v for k, v in sp.items()))
+
+    def test_inner_pause_must_follow_sound(self):
+        # one-word carrier: the window starts at the take's start, 0.0-0.08 is silence before
+        # "הַמִּילָּה" (0.08-0.5), the pause 0.5-0.7, the headword 0.7-1.0
+        wav = [0.001] * 80 + [0.5] * 420 + [0.001] * 200 + [0.5] * 300
+        cut = pause_cut(wav, 1000, 0.0, 1.0, inner=True, min_run=0.06)
+        self.assertTrue(0.64 <= cut <= 0.7, cut)
+        self.assertIsNone(pause_cut([0.001] * 80 + [0.5] * 920, 1000, 0.0, 1.0, inner=True, min_run=0.06))
+
+    def test_names_behind_a_prefix(self):
+        names = load_names(self.HUB / "names.txt")
+        self.assertTrue({"עכו", "בעכו", "מעכו", "ולעידו", "dani", "eilat"} <= names)
+        self.assertEqual(match_ratio(norm("אֲנִי בְּעַכּוֹ."), norm("אני בעקו"), names), 1.0)
+        self.assertEqual(match_ratio(norm("Was Dani in Akko?"), norm("Was Donnie in Akko?"), names), 1.0)
+        self.assertLess(match_ratio(norm("אֲנִי בְּעַכּוֹ."), norm("אני בבית"), names), 1.0)
+        self.assertNotIn("בטוב", names)
+
+    def test_fallback_ranks_the_headword_not_the_carrier(self):
+        self.assertEqual(after_carrier(["המילה", "מילה"], "he"), ["מילה"])
+        self.assertEqual(after_carrier(["המילה"], "he"), [])
+        self.assertEqual(after_carrier(["מילה", "הם"], "he"), ["מילה", "הם"])
+        wrong = take_score("הַ", after_carrier(norm("המילה תודה"), "he"), True)
+        near = take_score("הַ, הַ.", norm("אה, אה."), True)
+        self.assertGreater(near, wrong)
+
+    def test_homophones(self):
+        h = load_homophones(self.HUB / "homophones.txt")
+        self.assertEqual(h["אתה"], {"עתה"})
