@@ -14,18 +14,23 @@ do not explain.
 
 ## Changing the list
 
-- Never hand-edit `words.json`. Exclusions go in `german/names.txt`,
-  reorders in `german/order.txt` (inputs stay in the hub); then rebuild with
-  `python -m tools.frequency german --repo ../TowerOfLLM-German`, which
-  writes and commits `json/words.json` there (cached export; `--refresh`
-  downloads a new one, which changes counts because Tatoeba's export changes
-  daily). A fresh clone has no cached export, so the first run downloads one
-  and the counts drift (e.g. `verbs.json` `count_splits` then fail
-  validation, and nothing is committed).
-- The learning order was signed off by the owner on 2026-11-27 and content,
-  grammar and audio for 1–1,000 now depend on it. Changing any position
-  ≤ 1,000 means renaming entries and mp3s and re-running the checker, so it
-  needs an owner decision first.
+- **The list is final (owner, 2026-12-13, every language):** `words.json`
+  never changes, and neither does the learning order (`german/order.txt`)
+  unless the owner explicitly says so. Never rebuild, reorder or commit either
+  as part of other work.
+- How it was built, for a list not yet signed off: exclusions go in
+  `<lang>/names.txt`, reorders in `<lang>/order.txt` (inputs stay in the hub),
+  never by hand in `words.json`; then
+  `python -m tools.frequency <lang> --repo <course repo>` writes and commits
+  `json/words.json` there. It uses the cached export; `--refresh`, or a
+  fresh clone without a cache, downloads a new one, and the counts change
+  because Tatoeba's export changes daily.
+- Don't run it for German even to look: the cached export is newer than the
+  one the published list was built from, so the result differs at most
+  positions, and it overwrites `words.json`.
+- The learning order was signed off by the owner on 2026-11-27, and content,
+  grammar and audio for 1–1,000 depend on it: a moved position means renaming
+  entries and mp3s and re-running the checker.
 - `german/names.txt` `person` names also feed the content generator's random
   cast (`tools/generate.py`), so adding a person name there changes
   generation too.
@@ -60,13 +65,13 @@ do not explain.
   stoplist of common abbreviations, or flagging short lowercase forms; flag
   forms whose sentences are mostly another language. Unowned so far.
 - Names are screened only down to rank ~5,800 (see the header of
-  `names.txt`). Before raising `word_count` (e.g. to 10,000), screen the
-  capitalized forms below that and extend `names.txt` — owner condition.
+  `names.txt`). If the owner ever decides to raise `word_count` (e.g. to
+  10,000), screen the capitalized forms below that and extend `names.txt`
+  first — owner condition.
 
 ## Porting to another language
 
-Mirror `<lang>/wordlist.py` (spelling, clitics, exclusions), `<lang>/names.txt`
-and `<lang>/order.txt`, and ask the owner which forms, if any, are
-`reorder_exempt` (German: ja/nein; French: none). Keep the rule that genitive-s auto-exclusion applies only to
-capitalized excluded forms (otherwise excluding `de` would also drop `des`),
-or its equivalent for the new language.
+The procedure is in `course/new-language`. From German, keep the rule that
+genitive-s auto-exclusion applies only to capitalized excluded forms
+(otherwise excluding `de` would also drop `des`), or its equivalent for the
+new language.
