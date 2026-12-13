@@ -1257,8 +1257,13 @@ class Generator:
             rec = self._read_record(key)
             if rec and "message" in rec:
                 if self.reuse and rec.get("run") != self.run_id:
-                    return anthropic.types.Message.model_validate(rec["message"]), True, key
-                rec = None      # --reroll, or a repeat in this run: ask again
+                    # A refusal's direct resend came from the beta stream.
+                    cls = anthropic.types.beta.BetaMessage if rec.get("direct") else anthropic.types.Message
+                    try:
+                        return cls.model_validate(rec["message"]), True, key
+                    except ValueError:
+                        pass    # unreadable (e.g. an SDK change): ask again
+                rec = None      # --reroll, a repeat in this run, or unreadable: ask again
             if rec:
                 print(f"  {label}: collecting batch {rec['id']} from an earlier run", file=sys.stderr)
             else:
@@ -1330,14 +1335,17 @@ def transient(e: Exception) -> bool:
 
 
 def forget_failed_batch(fn):
-    """Around `run` / `run_fill_ahead`: when a batch fails for good (an
-    exception or sys.exit, not Ctrl-C), drop the stored answers it used."""
+    """Around `run` / `run_fill_ahead`: when a batch fails on its content
+    (sys.exit: wrong entries, still failing, checker; RuntimeError: refused,
+    max_tokens, batch failed; an answer that won't validate), drop the
+    stored answers it used, so the next run asks again. API errors, Ctrl-C
+    and other crashes keep them: resuming reuses them."""
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
         n = len(Generator.instances)
         try:
             return fn(*args, **kwargs)
-        except (Exception, SystemExit):
+        except (SystemExit, RuntimeError, ValueError):     # pydantic's ValidationError is a ValueError
             for gen in Generator.instances[n:]:
                 gen.forget_batch()
             raise

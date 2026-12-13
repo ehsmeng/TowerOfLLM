@@ -698,6 +698,40 @@ class BatchApi(unittest.TestCase):
             self.assertFalse(kept._record_path(self.key(kept, ["a", "b"])).exists())
             self.assertTrue(kept._record_path(self.key(kept, ["x", "y"])).exists())
 
+    def test_api_error_keeps_answers(self):
+        import tempfile
+        from unittest import mock
+        import anthropic
+        import tools.generate as g
+        with tempfile.TemporaryDirectory() as d:
+            this = self
+
+            @g.forget_failed_batch
+            def run():
+                gen = this.gen(d, this.fake_client(), log="run.jsonl")
+                gen.begin_batch()
+                gen.call("sys", ["a", "b"], GenBatch, "t")
+                raise anthropic.APIConnectionError(request=mock.Mock())
+            with self.assertRaises(anthropic.APIConnectionError):
+                run()
+            gen = self.gen(d, None)
+            self.assertTrue(gen._record_path(self.key(gen, ["a", "b"])).exists())
+
+    def test_direct_resend_restored_as_beta_message(self):
+        import tempfile
+        from unittest import mock
+        import anthropic.types.beta as bt
+        with tempfile.TemporaryDirectory() as d:
+            gen = self.gen(d, self.fake_client())
+            gen.call("sys", ["a", "b"], GenBatch, "t")
+            key = self.key(gen, ["a", "b"])
+            rec = gen._read_record(key)
+            gen._write_record(key, {**rec, "direct": True})
+            later = self.gen(d, self.fake_client(), log="later.jsonl")
+            msg, reused, _ = later.call_batch("sys", ["a", "b"], GenBatch, "t")
+            self.assertTrue(reused)
+            self.assertIsInstance(msg, bt.BetaMessage)
+
     def test_poll_survives_transient_error(self):
         import tempfile
         from types import SimpleNamespace as NS
