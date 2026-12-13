@@ -244,7 +244,7 @@ files:
   tools/test_frequency.py: Test the new hooks and the Korean splitting, spelling, register and corpus rules.
   tools/test_schema.py: Test register validation with and without opt-in.
 review:
-  reviewer: claude (Claude Opus 5.5, /code-review at default effort, peer-review step)
+  reviewer: claude
   kind: self
   status: returned
   head: 4a0c923c893116ab5ea45a0acc2d3c3e700bdc76
@@ -295,3 +295,13 @@ Recorded: 2026-12-13T08:28:37+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: reviewer must be a compact identity.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/build-the-korean-word-list`
+Recorded: 2026-12-13T08:28:42+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid status 'returned'.
