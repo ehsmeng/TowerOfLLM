@@ -318,7 +318,8 @@ The blackboard is a notepad to be written to often as the human and agent works 
   `/home/ehsmeng/TowerOfLLM-Korean-audio/audio/`.
 
 #### State of the hub branch
-- `korean/audio`, **not committed** (build step: commit in finalize): tools/audio.py,
+- `korean/audio`: committed after the session as 561d85b (rebased on main, pushed to
+  origin/korean/audio, no PR yet). It holds tools/audio.py,
   tools/test_audio.py, korean/names.txt, korean/homophones.txt, korean/female.txt,
   tools/ref_ko.wav, tools/ref_ko_female.wav. 411 tests OK.
 - The two check fixes (korean_yeyo, joined-before-names) came after the trial. They only
