@@ -1,0 +1,143 @@
+# Sound changes: printed by tools/pdf.py as a "Sound" box on the first entry
+# whose headword or sentences show the rule (owner, 2026-12-13). Optional;
+# schema in tools/schema.py (Sounds). Hand-written reference, not generated;
+# the owner checks the wording.
+#
+# Placement is computed at every render by the sound_rules hook in
+# korean/wordlist.py (detectors in korean/sounds.py): by spelling, inside one
+# written word, in entries 1..detect_until. Adding sentences moves a box; a
+# plain re-render is enough. A rule spelling can't show gets `entry` instead.
+#
+# Each rule: `id` (the hook's name for it), `title`, `explanation`, and a fixed
+# `example` with how it is pronounced (`translit`, syllables split by
+# hyphens). The box also shows the word on its own page that has the change.
+# Letter sounds (ㅇ silent or ng, ㄹ r or l, 에 and 애, the readings of 의) are
+# in script.toml, not here.
+
+detect_until = 50        # owner: by entry 50 we have seen the combinations that matter
+label = "Sound"
+
+[[rules]]
+id = "voicing"
+title = "ㄱ ㄷ ㅂ ㅈ are voiced between vowels"
+explanation = """\
+At the start of a word ㄱ ㄷ ㅂ ㅈ are soft, between English g and k, d and t, \
+b and p, j and ch. Between two vowels, or after ㄴ ㄹ ㅁ ㅇ, they are fully \
+voiced: g, d, b, j. The romanization always writes g d b j, so read it as \
+written here."""
+example = "친구"
+translit = "chin-gu"
+
+[[rules]]
+id = "linking"
+title = "A final consonant moves to the next vowel"
+explanation = """\
+When a syllable ends in a consonant and the next one starts with the silent \
+ㅇ, the consonant is said at the start of the next syllable. This happens \
+with almost every particle or ending that starts with a vowel: 서울에 is \
+seo-u-re, 있어 is i-sseo. A final that would change its sound keeps its own \
+sound when it moves: 옷이 is o-si, not ot-i."""
+example = "집에"
+translit = "ji-be"
+
+[[rules]]
+id = "final-stops"
+title = "Only seven sounds end a syllable"
+explanation = """\
+At the end of a word, or before another consonant, a final consonant is cut \
+short and not released, and several letters sound the same: ㄱ ㄲ ㅋ are k; \
+ㄷ ㅅ ㅆ ㅈ ㅊ ㅌ are t; ㅂ ㅍ are p. With ㄴ ㄹ ㅁ ㅇ that makes seven final \
+sounds. So 것 is geot and 밖 is bak. Before a vowel the letter keeps its own \
+sound (see linking)."""
+example = "옷"
+translit = "ot"
+
+[[rules]]
+id = "double-finals"
+title = "Two final letters: one is said, or one moves on"
+explanation = """\
+Some syllables end in two consonant letters (ㄳ ㄵ ㄶ ㄺ ㄻ ㄼ ㄽ ㄾ ㄿ ㅀ ㅄ). \
+Before a consonant or at the end of a word only one of them is said: 없다 is \
+eop-tta, 많다 man-ta. Before a vowel the second one moves to the next \
+syllable: 없어 is eop-seo, 읽어 il-geo; a second ㅎ is silent (괜찮아)."""
+example = "없어"
+translit = "eop-seo"
+
+[[rules]]
+id = "silent-h"
+title = "A final ㅎ is silent before a vowel"
+explanation = """\
+A final ㅎ, alone or in ㄶ and ㅀ, is not said before a vowel: 좋아 is jo-a, \
+괜찮아 gwaen-cha-na, 싫어 si-reo. In everyday speech an ㅎ after ㄴ ㄹ ㅁ ㅇ \
+often fades too: 전화 sounds like jeo-nwa."""
+example = "좋아"
+translit = "jo-a"
+
+[[rules]]
+id = "aspiration"
+title = "ㅎ next to ㄱ ㄷ ㅂ ㅈ gives k t p ch"
+explanation = """\
+When ㅎ meets ㄱ ㄷ ㅂ ㅈ, in either order, the two merge into one sound with \
+a puff of air, as in ㅋ ㅌ ㅍ ㅊ: 좋다 is jo-ta, 축하해 chu-ka-hae. A final \
+ㅅ counts as ㄷ here: 못해 is mo-tae."""
+example = "좋다"
+translit = "jo-ta"
+
+[[rules]]
+id = "tensing"
+title = "After k, t, p the next consonant is tense"
+explanation = """\
+After a final that sounds k, t or p, a following ㄱ ㄷ ㅂ ㅅ ㅈ is said tense, \
+like ㄲ ㄸ ㅃ ㅆ ㅉ: 있다 is it-tta, 학교 hak-kkyo. Neither the spelling nor \
+the romanization shows it (itda, hakgyo)."""
+example = "학교"
+translit = "hak-kkyo"
+
+[[rules]]
+id = "nasalisation"
+title = "k, t, p become ng, n, m before ㄴ and ㅁ"
+explanation = """\
+A final that sounds k, t or p turns into a nasal before ㄴ or ㅁ: k becomes \
+ng, t becomes n, p becomes m. 합니다 is ham-ni-da, 있는 in-neun, 먹는 \
+meong-neun."""
+example = "합니다"
+translit = "ham-ni-da"
+
+[[rules]]
+id = "r-to-n"
+title = "ㄹ is n after most consonants"
+explanation = """\
+After any final consonant except ㄴ and ㄹ, a ㄹ is said n: 강릉 is \
+gang-neung. After k, t or p the final becomes nasal as well: 국립 is \
+gung-nip."""
+example = "강릉"
+translit = "gang-neung"
+
+[[rules]]
+id = "double-l"
+title = "ㄴ and ㄹ together are ll"
+explanation = """\
+When ㄴ and ㄹ meet, in either order, both are said l: 연락 is yeol-lak, \
+설날 seol-lal."""
+example = "연락"
+translit = "yeol-lak"
+
+[[rules]]
+id = "palatalisation"
+title = "ㄷ and ㅌ before 이 are j and ch"
+explanation = """\
+A final ㄷ or ㅌ before 이 is said j or ch, and ㄷ before 히 is ch: 같이 is \
+ga-chi, 굳이 gu-ji, 닫혀 da-chyeo."""
+example = "같이"
+translit = "ga-chi"
+
+[[rules]]
+id = "tensing-modifier"
+title = "After the -ㄹ that means “will” or “to”, the next sound is tense"
+explanation = """\
+A verb ending in -ㄹ or -을 before a noun (할 수, 갈 거야) makes that noun's \
+first ㄱ ㄷ ㅂ ㅅ ㅈ tense, across the space: 할 수 있어 is hal ssu i-sseo, \
+할 거야 hal kkeo-ya. Spelling can't show this; learn it with the pattern."""
+example = "할 수"
+translit = "hal ssu"
+entry = 38               # 수, "can" in -ㄹ 수 있다: spelling can't place this rule

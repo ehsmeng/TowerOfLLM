@@ -16,6 +16,9 @@ polite, from the endings), ``check_text``, ``normalize_text``, the hunspell
 spelling flag (``review_texts``, ``check_ready``), ``PROMPT`` and the headword
 romanization (``TRANSLIT``, ``check_translit``), and the cast (``PEOPLE``,
 ``PLACES``, ``NOT_CAST``).
+
+For the book (tools.pdf): ``sound_rules`` and ``SOUND_RULES``, the sound-change
+detectors of ``korean/sounds.py`` behind the "Sound" boxes.
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ from multiprocessing import Pool
 from pathlib import Path
 from typing import Iterable, Iterator
 
-from korean import kiwi
+from korean import kiwi, sounds
 from korean.corpus import read_corpus  # noqa: F401  (hook)
 
 HERE = Path(__file__).resolve().parent
@@ -389,3 +392,9 @@ def check_translit(form: str, translit: str) -> list[str]:
     if m := _NOT_RR_RE.search(translit.replace("ch", "")):
         return [f"{m.group()!r} is not a Revised Romanization letter"]
     return []
+
+
+# --- sound-change boxes (tools.pdf, owner 2026-12-13) ------------------------
+
+sound_rules = sounds.rules          # text -> [(rule id, word)], see korean/sounds.py
+SOUND_RULES = sounds.RULES          # every id sound_rules can return

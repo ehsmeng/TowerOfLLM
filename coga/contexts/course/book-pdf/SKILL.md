@@ -152,6 +152,26 @@ written to and committed at that repo's root (`--push` to publish); pilots
   ㄴ …), in the jamo order the sort key already gives.
 - A headword in Hangul gets 0.7 em leading (0.5 for Latin) so the
   romanization line under it doesn't crowd it.
+- "Reading Korean" (owner, 2026-12-13): the Hebrew overview mechanism, from
+  `korean/script.toml`: syllable blocks, consonants (ㅇ silent or ng, ㄹ r or
+  l), vowels (에 and 애 alike, the readings of 의). Letter sounds only; no
+  per-letter boxes, since entries 2 and 4 alone bring 21 new letters. In a
+  left-to-right book the overview's sign and example columns are flush left
+  (Hebrew keeps them flush right).
+- Sound boxes (owner, 2026-12-13): each sound-change rule in the optional
+  `<lang>/sounds.toml` (schema `Sounds`) is a box like the grammar box,
+  labelled SOUND, on the first entry up to `detect_until` (50; a setting) whose
+  headword or any sentence shows it. Placement is computed at every render by
+  the `sound_rules(text)` hook (Korean: `korean/sounds.py`, by spelling,
+  within one written word, no cross-word sandhi): no LLM, nothing stored in the
+  entry JSON, so adding sentences only needs a re-render. The render prints
+  each rule's entry and the rules that never showed. A rule spelling can't
+  show takes `entry = N` (Korean: tensing after the -ㄹ modifier, 할 수, on #38
+  수). The box prints a fixed example with its pronunciation and the word on
+  its own page that shows the rule, romanized when that word is a course
+  headword. Only entries with a box get a `sounds` key, so other book models
+  are unchanged. The owner said this may be rolled back: it is one hub PR plus
+  one Korean re-render.
 - Data, not template: a meaning that can never have a sentence of its own goes
   in the form that carries it. Entry 14 는's present-modifier meaning (always
   written on a verb: 있는, 하는) was dropped; it is taught on 있는 (#72).

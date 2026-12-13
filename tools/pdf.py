@@ -47,10 +47,20 @@ target words quoted inside English lines. An entry's ``translit`` is printed
 under its headword. Both keys are left out of the model when unset, so LTR
 book models are unchanged.
 
-How to read the script: a language with ``<lang>/script.toml`` (Hebrew) gets
+How to read the script: a language with ``<lang>/script.toml`` (Hebrew, Korean) gets
 it in the model as ``script``, printed before the word pages as tables of
 signs, names, sounds and example words (a course word in the book's range
 gets its number). Other books get no key.
+
+Sound-change boxes: a language with ``<lang>/sounds.toml`` (Korean) and a
+``sound_rules(text)`` hook in ``wordlist.py`` gets each rule as a box on the
+first entry, up to the file's ``detect_until``, whose headword or sentences
+show it; the hook finds the rules by spelling and names the word that shows
+each, which the box prints (with that form's headword romanization when it is
+a course word). A rule with ``entry`` in the file is placed there by hand.
+Placement is computed at every render, so adding sentences moves the boxes;
+the render prints where each rule landed and which never showed. The boxes go
+in the model as an entry's ``sounds``, only on entries that have one.
 
 Speech registers: a language with ``registers`` in ``language.toml`` (Korean:
 casual, polite) gets them in the model as ``language.registers`` and as
@@ -83,7 +93,8 @@ from tools.checker import Vocabulary
 from tools.frequency import load_language_module
 from tools.repo import add_repo_args, check_push, commit, push, require_repo
 from tools.schema import (Book, Entry, Grammar, GrammarConcept, LanguageConfig, LanguagePaths,
-                          SchemaError, Verbs, WordList, load_config, load_json, load_script)
+                          SchemaError, Sounds, Verbs, WordList, load_config, load_json, load_script,
+                          load_sounds)
 
 REPO = Path(__file__).resolve().parent.parent
 TEMPLATE = Path(__file__).resolve().parent / "book.typ"
@@ -202,6 +213,74 @@ def verb_row(person: str, form: str, tense, persons: dict[str, str]) -> dict:
     ex = tense.examples.get(person)
     return {"person": person, "person_en": persons.get(person), "form": form,
             "example": {"text": ex.text, "en": ex.en} if ex else None}  # verb reviews are acted on, never printed
+
+
+def place_sounds(sounds: Sounds, paths: LanguagePaths, words: WordList, lang,
+                 entries: list[Entry], first: int, last: int) -> dict[int, list[dict]]:
+    """Sound boxes by entry number, in sounds.toml order: each rule on the first
+    entry up to ``detect_until`` (counted from entry 1, whatever the book's
+    range) where the ``sound_rules`` hook finds it, or on its hand-set ``entry``.
+    Prints where each rule landed and which never showed."""
+    hook = getattr(lang, "sound_rules", None)
+    if hook is None:
+        raise BookError(f"{paths.sounds} needs a sound_rules(text) hook in {paths.wordlist}")
+    known = getattr(lang, "SOUND_RULES", None)
+    if known is not None:
+        unknown = [r.id for r in sounds.rules if r.entry is None and r.id not in known]
+        if unknown:
+            raise BookError(f"{paths.sounds}: rules the sound_rules hook can't find and no "
+                            f"`entry` places: {', '.join(unknown)}")
+    rules = {r.id: r for r in sounds.rules}
+    by_order = {w.order: w for w in words.words}
+    loaded = {e.order: e for e in entries}       # the book's own, already read
+
+    def load(n: int) -> Entry | None:
+        if n in loaded:
+            return loaded[n]
+        w = by_order.get(n)
+        return load_json(Entry, paths.entry(n, w.form)) if w and paths.entry(n, w.form).exists() else None
+
+    searched = {n: load(n) for n in range(1, sounds.detect_until + 1)}
+    if gaps := [n for n, e in searched.items() if e is None]:
+        print(f"sound: entries not written yet, not searched: {gaps[0]}-{gaps[-1]}"
+              if gaps == list(range(gaps[0], gaps[-1] + 1)) else
+              f"sound: entries not written yet, not searched: {gaps}", file=sys.stderr)
+    # a course word showing a rule is romanized from its own headword, wherever it is
+    translit: dict[str, str] = {}
+    for e in [e for e in searched.values() if e] + entries:
+        if e.translit:
+            translit.setdefault(e.form, e.translit)
+    found: dict[str, tuple[int, str]] = {}
+    for n, e in searched.items():
+        if e is None:
+            continue
+        hits: dict[str, list[str]] = {}
+        for text in [e.form] + [s.text for mn in e.meanings for s in mn.sentences]:
+            for rid, word in hook(text):
+                hits.setdefault(rid, []).append(word)
+        for rid, ws in hits.items():
+            if rid in rules and rules[rid].entry is None and rid not in found:
+                found[rid] = (n, next((x for x in ws if x in translit), ws[0]))
+    out: dict[int, list[dict]] = {}
+    for r in sounds.rules:
+        if r.entry is not None:
+            at, word = r.entry, None
+            print(f"sound: {r.id} -> {at} (placed by hand)", file=sys.stderr)
+        elif r.id in found:
+            at, word = found[r.id]
+            print(f"sound: {r.id} -> {at} ({word})", file=sys.stderr)
+        else:
+            continue
+        if first <= at <= last:
+            out.setdefault(at, []).append({
+                "id": r.id, "label": sounds.label, "title": r.title,
+                "explanation": r.explanation, "example": r.example, "translit": r.translit,
+                "word": word, "word_translit": translit.get(word) if word else None})
+    never = [r.id for r in sounds.rules if r.entry is None and r.id not in found]
+    if never:
+        print(f"sound: not shown in entries 1-{sounds.detect_until}, no box: "
+              f"{', '.join(never)}", file=sys.stderr)
+    return out
 
 
 def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None = None) -> dict:
@@ -357,6 +436,14 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
                                                                  for k, f in t.forms.items()]}
                                   for t in v.tenses]} for v in top],
         }
+
+    # --- sound-change boxes (optional <lang>/sounds.toml, Korean): only on entries with one ---
+    sounds = load_sounds(root)
+    if sounds is not None:
+        boxes = place_sounds(sounds, paths, words, lang, entries, first, last)
+        for oe in out_entries:
+            if oe["order"] in boxes:
+                oe["sounds"] = boxes[oe["order"]]
 
     index = sorted(({"form": e.form, "order": e.order, "translation": e.translation}
                     for e in entries), key=lambda x: sort_key(x["form"]))

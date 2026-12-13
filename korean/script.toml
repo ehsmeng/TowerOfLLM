@@ -1,0 +1,95 @@
+# How to read the script: printed by tools/pdf.py as an overview before the
+# word pages (owner, 2026-12-13). Optional; schema in tools/schema.py (Script).
+# Hand-written reference, not generated; the owner checks the wording. Sounds
+# are standard Seoul Korean, spelled as in the headword romanizations (Revised
+# Romanization, korean/wordlist.py TRANSLIT). Each row: `sign` (Hangul),
+# `name`, `sound` (English), and optionally an `example` word with its
+# `translit`. Examples are course words where possible.
+#
+# Only the sounds of the letters themselves are here. What letters do to each
+# other (linking, tensing, nasalisation ...) is in sounds.toml, printed as a
+# "Sound" box on the first word page that shows each change.
+
+title = "Reading Korean"
+intro = """\
+Korean is written in Hangul, an alphabet of 14 basic consonants and 10 basic \
+vowels. The letters are grouped into square syllable blocks, read left to \
+right and top to bottom: a consonant, a vowel, and sometimes one or two final \
+consonants. Words are separated by spaces, as in English. The romanization \
+under each headword is the official Revised Romanization, written as the word \
+is pronounced. Neighbouring letters often change each other's sound; each \
+change is explained in a Sound box on the first word page that shows it."""
+
+[[sections]]
+title = "Syllable blocks"
+intro = """\
+Every block starts with a consonant letter. When the syllable starts with a \
+vowel sound, the silent ㅇ fills that place. Tall vowels stand to the right \
+of the consonant, flat ones under it; final consonants go at the bottom."""
+rows = [
+  { sign = "나", name = "n + a", sound = "consonant with a tall vowel beside it", example = "나", translit = "na" },
+  { sign = "도", name = "d + o", sound = "consonant with a flat vowel under it", example = "도", translit = "do" },
+  { sign = "집", name = "j + i + p", sound = "a final consonant at the bottom", example = "집", translit = "jip" },
+  { sign = "어", name = "(ㅇ) + eo", sound = "a vowel sound first: silent ㅇ in front", example = "어디", translit = "eodi" },
+  { sign = "없", name = "(ㅇ) + eo + p(s)", sound = "two final letters (see the Sound boxes)", example = "없어", translit = "eopseo" },
+]
+
+[[sections]]
+title = "Consonants"
+intro = """\
+Korean has three kinds of k, t, p and ch: plain (ㄱ ㄷ ㅂ ㅈ), aspirated, \
+with a strong puff of air (ㅋ ㅌ ㅍ ㅊ), and tense, said tightly with no air \
+(ㄲ ㄸ ㅃ ㅉ, and ㅆ for s). The plain ones are soft: between k and g, t and \
+d. At the end of a syllable many letters sound alike; that sound is given \
+after the semicolon."""
+rows = [
+  { sign = "ㄱ", name = "giyeok", sound = "g, soft; k at the end of a syllable", example = "거", translit = "geo" },
+  { sign = "ㄴ", name = "nieun", sound = "n", example = "나", translit = "na" },
+  { sign = "ㄷ", name = "digeut", sound = "d, soft; t at the end of a syllable", example = "다", translit = "da" },
+  { sign = "ㄹ", name = "rieul", sound = "r, a light tap, before a vowel; l at the end of a syllable; ㄹㄹ is ll", example = "우리", translit = "uri" },
+  { sign = "ㅁ", name = "mieum", sound = "m", example = "엄마", translit = "eomma" },
+  { sign = "ㅂ", name = "bieup", sound = "b, soft; p at the end of a syllable", example = "집", translit = "jip" },
+  { sign = "ㅅ", name = "siot", sound = "s; sh before ㅣ (시 = shi); t at the end of a syllable", example = "사람", translit = "saram" },
+  { sign = "ㅇ", name = "ieung", sound = "silent at the start of a syllable; ng at the end", example = "안녕", translit = "annyeong" },
+  { sign = "ㅈ", name = "jieut", sound = "j, soft; t at the end of a syllable", example = "저", translit = "jeo" },
+  { sign = "ㅊ", name = "chieut", sound = "ch with a puff of air; t at the end of a syllable", example = "친구", translit = "chingu" },
+  { sign = "ㅋ", name = "kieuk", sound = "k with a puff of air", example = "커피", translit = "keopi" },
+  { sign = "ㅌ", name = "tieut", sound = "t with a puff of air; t at the end of a syllable", example = "타", translit = "ta" },
+  { sign = "ㅍ", name = "pieup", sound = "p with a puff of air; p at the end of a syllable", example = "팔", translit = "pal" },
+  { sign = "ㅎ", name = "hieut", sound = "h; often silent between vowels", example = "해", translit = "hae" },
+  { sign = "ㄲ", name = "ssang-giyeok", sound = "kk: tense k, no air; k at the end of a syllable", example = "까지", translit = "kkaji" },
+  { sign = "ㄸ", name = "ssang-digeut", sound = "tt: tense t, no air", example = "때", translit = "ttae" },
+  { sign = "ㅃ", name = "ssang-bieup", sound = "pp: tense p, no air", example = "오빠", translit = "oppa" },
+  { sign = "ㅆ", name = "ssang-siot", sound = "ss: tense s; t at the end of a syllable", example = "있어", translit = "isseo" },
+  { sign = "ㅉ", name = "ssang-jieut", sound = "jj: tense ch, no air", example = "진짜", translit = "jinjja" },
+]
+
+[[sections]]
+title = "Vowels"
+intro = """\
+A short stroke added to a vowel puts a y in front of it (ㅏ a, ㅑ ya). The w \
+vowels join ㅗ or ㅜ to another vowel (ㅗ + ㅏ = ㅘ wa). The name of each \
+vowel is its sound."""
+rows = [
+  { sign = "ㅏ", name = "a", sound = "a, as in father", example = "나", translit = "na" },
+  { sign = "ㅓ", name = "eo", sound = "an open o with lips unrounded, between hot and cup", example = "너", translit = "neo" },
+  { sign = "ㅗ", name = "o", sound = "o with rounded lips, as in go but without the glide", example = "도", translit = "do" },
+  { sign = "ㅜ", name = "u", sound = "oo, as in food", example = "우리", translit = "uri" },
+  { sign = "ㅡ", name = "eu", sound = "oo said with the lips spread flat, as in a smile", example = "그", translit = "geu" },
+  { sign = "ㅣ", name = "i", sound = "ee, as in see", example = "여기", translit = "yeogi" },
+  { sign = "ㅐ", name = "ae", sound = "e, as in bed; today said the same as ㅔ", example = "내", translit = "nae" },
+  { sign = "ㅔ", name = "e", sound = "e, as in bed; today said the same as ㅐ", example = "네", translit = "ne" },
+  { sign = "ㅑ", name = "ya", sound = "ya, as in yard", example = "야", translit = "ya" },
+  { sign = "ㅕ", name = "yeo", sound = "y + eo", example = "여기", translit = "yeogi" },
+  { sign = "ㅛ", name = "yo", sound = "yo, as in yoga", example = "요", translit = "yo" },
+  { sign = "ㅠ", name = "yu", sound = "you", example = "우유", translit = "uyu" },
+  { sign = "ㅒ", name = "yae", sound = "ye, as in yes (rare)", example = "얘", translit = "yae" },
+  { sign = "ㅖ", name = "ye", sound = "ye, as in yes; after a consonant often just e", example = "예요", translit = "yeyo" },
+  { sign = "ㅘ", name = "wa", sound = "wa, as in wander", example = "와", translit = "wa" },
+  { sign = "ㅙ", name = "wae", sound = "we, as in wet", example = "왜", translit = "wae" },
+  { sign = "ㅚ", name = "oe", sound = "we, as in wet: the same as ㅙ today", example = "최고", translit = "choego" },
+  { sign = "ㅝ", name = "wo", sound = "wo, as in wonder", example = "뭐", translit = "mwo" },
+  { sign = "ㅞ", name = "we", sound = "we, as in wet (rare)" },
+  { sign = "ㅟ", name = "wi", sound = "wee, as in week", example = "위", translit = "wi" },
+  { sign = "ㅢ", name = "ui", sound = "eu + i said quickly at the start of a word; i after a consonant or inside a word (희 = hi); e as the particle “of”", example = "의", translit = "ui / e" },
+]

@@ -61,6 +61,10 @@ hebrew/ …                      same shape, plus:
 korean/ …                      same shape, plus:
   corpus.py                    reads the OpenSubtitles release (wordlist.py read_corpus hook)
   kiwi.py                      splits lines into forms and registers with the Kiwi analyzer
+  script.toml                  optional: "Reading Korean", printed before the word pages (tools/pdf.py)
+  sounds.toml                  optional: sound-change rules, a "Sound" box each on the first entry
+                               up to `detect_until` that shows the rule (tools/pdf.py, schema `Sounds`)
+  sounds.py                    the rules' detectors, by spelling (wordlist.py sound_rules hook)
 ```
 
 Course repo (TowerOfLLM-German), outputs at the root:

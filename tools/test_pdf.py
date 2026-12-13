@@ -405,5 +405,142 @@ class ScriptOverview(unittest.TestCase):
             self.assertTrue(out.read_bytes().startswith(b"%PDF"))
 
 
+class SoundBoxes(unittest.TestCase):
+    """Optional <lang>/sounds.toml (Korean): each rule as a box on the first entry
+    up to detect_until whose headword or sentences show it (sound_rules hook)."""
+
+    HOOK = (
+        "import re\n"
+        "EXPORT_URL = ''\n"                         # the required hooks, as no-ops
+        "def modernize(t): return t\ndef split_clitics(t): return [t]\n"
+        "def is_excluded(f): return False\n"
+        "SOUND_RULES = frozenset({'ch', 'b', 'war', 'z'})\n"
+        "def sound_rules(text):\n"
+        "    out = []\n"
+        "    for w in re.findall(r'\\w+', text):\n"
+        "        for rid in sorted(SOUND_RULES):\n"
+        "            if (w.lower().startswith(rid) if rid in ('b', 'war') else rid in w.lower()):\n"
+        "                out.append((rid, w))\n"
+        "    return out\n")
+    RULES = (
+        '[[rules]]\nid = "ch"\ntitle = "ch is soft"\nexplanation = "As in Scottish loch."\n'
+        'example = "ich"\ntranslit = "ikh"\n'
+        '[[rules]]\nid = "b"\ntitle = "b"\nexplanation = "Voiced."\n'
+        '[[rules]]\nid = "z"\ntitle = "z is ts"\nexplanation = "Never in the fixture."\n'
+        '[[rules]]\nid = "war"\ntitle = "war"\nexplanation = "Only on entry 15."\n'
+        '[[rules]]\nid = "by-hand"\ntitle = "Placed by hand"\nexplanation = "x"\nentry = 2\n')
+
+    def setUp(self):
+        self.book = pick_book(load_config(EXAMPLE), None)
+
+    def variant(self, d: str, until: int = 2, rules: str | None = None, hook: bool = True) -> Path:
+        import shutil
+        from tools.schema import Entry, dump_json, load_json
+        root = Path(d) / "german"
+        shutil.copytree(EXAMPLE, root)
+        if hook:
+            (root / "wordlist.py").write_text(self.HOOK, encoding="utf-8")
+        (root / "sounds.toml").write_text(f"detect_until = {until}\n" + (rules or self.RULES),
+                                          encoding="utf-8")
+        p = root / "json" / "entries" / "00002 bin.json"
+        e = load_json(Entry, p)
+        e.translit = "bin-t"
+        dump_json(e, p)
+        # entry 1 gets entry 2's sentence "Ich bin.", so rule b shows in a sentence there
+        p1 = root / "json" / "entries" / "00001 ich.json"
+        e1 = load_json(Entry, p1)
+        e1.meanings[0].sentences = list(e.meanings[0].sentences)
+        dump_json(e1, p1)
+        return root
+
+    def build(self, root: Path, book=None, to: int | None = 2) -> tuple[dict, str]:
+        import contextlib
+        import io
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            m = build_model(root, book or self.book, to=to)
+        return m, err.getvalue()
+
+    def sounds(self, m: dict) -> dict[int, list[dict]]:
+        return {e["order"]: e["sounds"] for e in m["entries"] if "sounds" in e}
+
+    def test_no_sounds_no_key(self):
+        m = build_model(EXAMPLE, self.book, to=2)
+        self.assertTrue(all("sounds" not in e for e in m["entries"]))
+
+    def test_first_entry_showing_each_rule(self):
+        with tempfile.TemporaryDirectory() as d:
+            m, err = self.build(self.variant(d))
+        boxes = self.sounds(m)
+        self.assertEqual(sorted(boxes), [1, 2])
+        # in sounds.toml order: ch from the headword ich, b from the sentence "Ich bin."
+        ch, b = boxes[1]
+        self.assertEqual((ch["id"], ch["word"], ch["word_translit"]), ("ch", "ich", None))
+        self.assertEqual((ch["label"], ch["example"], ch["translit"]), ("Sound", "ich", "ikh"))
+        # a sentence word that is a course form is romanized from its own (later) headword
+        self.assertEqual((b["id"], b["word"], b["word_translit"]), ("b", "bin", "bin-t"))
+        self.assertEqual([(r["id"], r["word"]) for r in boxes[2]], [("by-hand", None)])
+        self.assertIn("sound: ch -> 1 (ich)", err)
+        self.assertIn("sound: by-hand -> 2 (placed by hand)", err)
+        self.assertIn("no box: z, war", err)
+
+    def test_detect_until_is_the_cut_off(self):
+        # the search counts from entry 1 up to detect_until, whatever the book's range
+        with tempfile.TemporaryDirectory() as d:
+            _, err = self.build(self.variant(d, until=15))
+        self.assertIn("sound: war -> 15 (war)", err)
+        self.assertIn("not searched: 3-14", err)
+        self.assertIn("no box: z\n", err)
+
+    def test_rule_from_before_the_book_gets_no_box(self):
+        from tools.schema import Book
+        later = Book(id="2-2", title="t", file="t", first=2, last=2)
+        with tempfile.TemporaryDirectory() as d:
+            m, _ = self.build(self.variant(d), book=later, to=None)
+        self.assertEqual({n: [r["id"] for r in rs] for n, rs in self.sounds(m).items()},
+                         {2: ["by-hand"]})
+
+    def test_rule_the_hook_cannot_find_fails_loud(self):
+        rules = '[[rules]]\nid = "q"\ntitle = "q"\nexplanation = "x"\n'
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(BookError, "can't find.*q"):
+                self.build(self.variant(d, rules=rules))
+
+    def test_no_hook_fails_loud(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(BookError, "sound_rules"):
+                self.build(self.variant(d, hook=False))
+
+    def test_bad_file_fails_loud(self):
+        from tools.schema import SchemaError
+        twice = self.RULES + '[[rules]]\nid = "ch"\ntitle = "t"\nexplanation = "x"\n'
+        lone = '[[rules]]\nid = "ch"\ntitle = "t"\nexplanation = "x"\nexample = "ich"\n'
+        for until, rules, msg in ((0, None, "detect_until"), (2, twice, "used twice"),
+                                  (2, lone, "go together")):
+            with self.subTest(msg), tempfile.TemporaryDirectory() as d:
+                with self.assertRaisesRegex(SchemaError, msg):
+                    self.build(self.variant(d, until=until, rules=rules))
+
+    def test_korean_sounds_load(self):
+        from korean import sounds
+        from tools.schema import load_sounds
+        s = load_sounds(REPO / "korean")
+        self.assertIsNotNone(s)
+        detected = {r.id for r in s.rules if r.entry is None}
+        self.assertEqual(detected, set(sounds.RULES))   # every detector has its text, and back
+        self.assertTrue(all(r.example and r.translit for r in s.rules))
+
+    def test_compile_sounds(self):
+        try:
+            import typst  # noqa: F401
+        except ImportError:
+            self.skipTest("typst not installed")
+        with tempfile.TemporaryDirectory() as d:
+            m, _ = self.build(self.variant(d), to=2)
+            out = Path(d) / "t.pdf"
+            compile_pdf(m, out)
+            self.assertTrue(out.read_bytes().startswith(b"%PDF"))
+
+
 if __name__ == "__main__":
     unittest.main()
