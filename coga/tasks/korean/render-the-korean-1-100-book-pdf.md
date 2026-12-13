@@ -2,6 +2,11 @@
 title: Render the Korean 1-100 book PDF
 status: draft
 owner: ehsmeng
+contexts:
+- course/book-pdf
+- course/repos
+- korean/content-generation
+agent: claude
 workflow:
   name: code/with-review
   steps:
@@ -28,6 +33,31 @@ step: 1 (implement)
 ## Description
 
 Render 'first 100 korean words.pdf' (book 1-100, already in korean/language.toml [[books]]) with tools.pdf and tools/book.typ into TowerOfLLM-Korean, commit and push it there, and land any hub tools/ changes on a branch and PR.
+
+
+### Requirements
+- Hangul in a font under an open licence (candidate: Noto Serif KR / Noto Sans KR,
+  SIL OFL; Noto CJK KR is installed locally). Add it the way Hebrew's script font
+  was added (`script-fonts` in `tools/book.typ`, credited in the colophon), not as
+  a Korean branch. Check by eye on a pilot page that Hangul sits well next to EB
+  Garamond (size, baseline, line height) and that the romanization line reads
+  cleanly, including hyphenated particle forms such as `-eun`, `-ieyo`.
+- Register: every Korean sentence carries `register` (casual / polite), but
+  `book.typ` prints none today. Show it compactly in the sentence rows and
+  explain it once in the how-to-use section. Language-neutral: driven by
+  `registers` in `language.toml`, so German/French/Hebrew (no registers) are
+  unaffected. Propose the look to the owner on a pilot page before the full run.
+- Line breaking: Korean breaks between words (spaces), not between any two
+  syllables; make sure Typst doesn't break inside a word (`lang: "ko"`).
+- No verb appendix (Korean has no `json/verbs.json`; the book must render without one).
+- Prove the German, French and Hebrew book models (`cache/pdf/*.json`) and PDFs unchanged.
+- Tests pass: `.venv-tools/bin/python -m unittest discover tools`.
+
+### Inputs
+- TowerOfLLM-Korean: 100 entries, 931 sentences (658 casual / 273 polite), 85
+  grammar concepts, translit on all entries; pushed at 2136ebd (hub PR #46).
+- Owner doesn't read Korean: rendering issues must be checked by tooling or
+  described plainly, not left to the owner's eye.
 
 ## Context
 
