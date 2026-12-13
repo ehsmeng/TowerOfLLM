@@ -24,7 +24,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 3 (open-pr)
+step: 4 (review)
 agent: claude
 ---
 
@@ -265,35 +265,6 @@ checks:
     detail: "100 entries, 120 pages, pushed as TowerOfLLM-Korean 5f3d20d. Still current at 4e85c35: the model is unchanged by the fix. Owner approved the PDF."
 ```
 
-## Recipe Failure
-
-Recipe: `open-pr`
-Exit: 2
-Task: `korean/korean-book-reading-korean-overview-and-sound-rule`
-Recorded: 2026-12-13T23:15:52+00:00
-
-    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
-    PR presentation: invalid YAML under ## PR: mapping values are not allowed here
-      in "<unicode string>", line 46, column 98:
-         ... f3d20d. Still current at 4e85c35: the model is unchanged by the  ... 
-                                             ^
-
-## Recipe Failure
-
-Recipe: `open-pr`
-Exit: 2
-Task: `korean/korean-book-reading-korean-overview-and-sound-rule`
-Recorded: 2026-12-13T23:16:11+00:00
-
-    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
-    PR presentation: review kind must be independent, self, or none.
-
-## Recipe Failure
-
-Recipe: `open-pr`
-Exit: 2
-Task: `korean/korean-book-reading-korean-overview-and-sound-rule`
-Recorded: 2026-12-13T23:16:19+00:00
-
-    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
-    PR presentation: reviewer must be a compact identity.
+## Open PR (2026-12-14)
+- PR #51 opened by `coga open-pr` after fixing the `## PR` block so it passes coga's validator: one `detail` quoted (unquoted `: `), review `kind: self`, `reviewer: claude-opus-5-5`, review `status: failed` (the review at da6a350 returned 2 must-fix findings, fixed in 4e85c35). The 3 open-pr failures from those attempts were removed from this blackboard.
+- Nothing is left that the merge doesn't cover: the Korean PDF is already pushed and the owner approved it. The owner raised nothing on the optional follow-ups.
