@@ -204,7 +204,7 @@ branch: korean-word-list
 ## PR
 
 ```yaml
-title: "[deep · A:claude R:claude] Build the Korean word list"
+title: Build the Korean word list
 author: claude
 author_evidence: Implement session ran on Claude Opus 5.5 (claude-opus-5-5), attended by the owner.
 head: 4a0c923c893116ab5ea45a0acc2d3c3e700bdc76
@@ -306,3 +306,13 @@ Recorded: 2026-12-13T08:28:42+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: invalid status 'returned'.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/build-the-korean-word-list`
+Recorded: 2026-12-13T08:29:21+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: gh pr edit failed: GraphQL: Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. (repository.pullRequest.projectCards)
