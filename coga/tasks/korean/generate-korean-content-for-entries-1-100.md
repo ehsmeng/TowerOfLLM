@@ -160,3 +160,20 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: korean-content-1-100
+
+## Owner decisions (2026-12-13, attended)
+
+- Cast: six vowel-final Korean names, 민수 준호 현우 (male), 유나 지수 미나
+  (female): no name+이 suffix (지민이가 splits as one NNP+XSN word). Added
+  to names.txt as person (none is a word-list form, so words.json is
+  unchanged) and as Kiwi user words; check_text flags any other name.
+- Places: 서울 부산 제주 대구 인천 강릉 (names.txt place; 경주 left out,
+  it is form #4204).
+- Verb appendix: left out of this ticket (Korean inflects for tense ×
+  register, not person; needs its own design). Open item for the owner.
+- Run: paid pilot 1-10, owner review, then 11-100 + repair. Course repo
+  commits stay local until the owner has reviewed 1-100.
