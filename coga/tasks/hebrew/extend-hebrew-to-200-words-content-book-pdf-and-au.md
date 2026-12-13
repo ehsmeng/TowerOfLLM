@@ -2,6 +2,13 @@
 title: 'Extend Hebrew to 200 words: content, book PDF and audio for 101-200'
 status: draft
 owner: ehsmeng
+contexts:
+- hebrew/word-list
+- hebrew/content-generation
+- german/content-generation
+- course/book-pdf
+- course/audio
+- course/repos
 workflow:
   name: build/agent-then-review
   steps:
@@ -15,13 +22,73 @@ workflow:
     skills: []
     assignee: agent
 step: 1 (build)
+agent: claude
+secrets:
+- TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
 
-Extend the Hebrew course in TowerOfLLM-Hebrew from 100 to 200 words: generate and repair example sentences and grammar for entries 101-200, replace the 1-100 book with one 'The First 200 Hebrew Words' PDF, and record mp3s for 101-200 with the existing Hebrew voice. Owner request 2026-12-14.
+Extend the Hebrew course in `TowerOfLLM-Hebrew` from 100 to 200 words
+(owner request, 2026-12-14; the owner was very happy with 1-100):
+
+1. Example sentences and grammar for entries 101-200.
+2. One book, "The First 200 Hebrew Words", that replaces the 1-100 PDF.
+3. mp3s for entries 101-200, recorded with the existing Hebrew voice and recipe.
+
+The word list and learning order are final. Do not change `words.json` or
+`hebrew/order.txt` (memory: word lists are final). Entries 1-100 stay as they
+are, apart from what the known-words rule or a real error forces; ask the
+owner first.
+
+### Steps under `build/agent-then-review`
+
+- **build**
+  1. Generate 101-200 with Opus 5.5, as in `hebrew/content-generation`
+     (`tools.generate hebrew --from 101 --to 200`). Then repair in the
+     documented order: grain, flags (repeat until no flags are left), audit,
+     notes. Reject the known nakdan false positives. Record the cost per pass
+     on the blackboard (the 1-100 total was about $10.9).
+  2. Run `tools.checker` and `tools.schema validate` until both are clean.
+     Then run the niqqud rerun over 101-200 and list every remaining flag for
+     the owner, as in the 1-100 owner review.
+  3. Regenerate the verb appendix (`verbs.json`) if new verbs enter in
+     101-200, following the 1-100 verb-appendix ticket.
+  4. In the hub `hebrew/language.toml`, change the `[[books]]` entry to
+     `id = "1-200"`, title "The First 200 Hebrew Words", file
+     `first 200 hebrew words`, `last = 200`. Update the comments that say
+     100. Render the PDF locally. Commit in the course repo locally, but do
+     not push.
+  5. Write a short owner-review brief on the blackboard: counts (entries,
+     sentences, ahead sentences, concepts), the remaining niqqud flags, a
+     sample of entries worth reading, and the PDF path.
+- **review**: the owner reads the new content and the PDF, and approves or
+  writes feedback.
+- **finalize**
+  1. Apply the feedback (repair where possible) and re-render the PDF.
+  2. Push the course repo: entries 101-200, the new PDF, `git rm` of
+     `first 100 hebrew words.pdf`, and a README update (200 words).
+  3. Record audio for 101-200 detached, with checkpoint pushes, using the
+     voice and settings from `course/audio` / the 1-100 audio ticket. Record
+     the PID, log path and status command on the blackboard. List fallback
+     lines in `REVIEW.md`.
+  4. Land the hub changes (`hebrew/language.toml`, plus any `tools/` or
+     context edits) on a branch and PR. Tests must pass
+     (`.venv-tools/bin/python -m unittest discover tools`).
+  5. Update `hebrew/content-generation` (cost and counts for 101-200; the
+     open list) and the repo brief (Hebrew = 200 words).
+  6. Run `coga bump` only when all of these hold: 200 entries, 200 mp3s
+     pushed, `check-push` clean, PDF pushed, and the hub PR merged.
 
 ## Context
+
+- Prior tickets to mirror: `hebrew/generate-hebrew-content-for-entries-1-100`,
+  `hebrew/owner-review-and-push-hebrew-1-100-course-content`,
+  `hebrew/render-the-hebrew-1-100-book-pdf-right-to-left`,
+  `hebrew/record-hebrew-audio-for-entries-1-100`,
+  `hebrew/generate-the-hebrew-verb-appendix`.
+- Course repo state at ticket creation: HEAD 3bad5f3 "Book: The First 100
+  Hebrew Words (100 entries)", with 100 entries and 100 mp3s.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
