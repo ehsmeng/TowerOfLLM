@@ -4,9 +4,8 @@ status: draft
 owner: ehsmeng
 contexts:
 - korean/word-list
+- german/content-generation
 - hebrew/content-generation
-- french/content-generation
-- course/repos
 workflow:
   name: code/with-review
   steps:
@@ -28,6 +27,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+agent: claude
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
@@ -145,6 +145,17 @@ Recurring parents (coga/recurring/<name>/ticket.md) take schedule and related
 template settings owned by coga/recurring/templates; do not add them to an
 ordinary ticket.
 -->
+
+### Cited, not attached
+
+- `french/content-generation` (`coga/contexts/french/content-generation/SKILL.md`):
+  read its sections on spelling, numbers, register and cast, and typography as a
+  checklist of the editorial decisions Korean needs from the owner (romanization
+  style, numbers as Hangul words or digits, register mix, cast, spacing and
+  punctuation). Its French rules themselves do not apply.
+- `course/new-language` (`coga/contexts/course/new-language/SKILL.md`): this
+  ticket edits its hook table, so read the file directly; stage 3 (content) and
+  stage 4 (verbs) give the order and the gates.
 
 <!-- coga:blackboard -->
 
