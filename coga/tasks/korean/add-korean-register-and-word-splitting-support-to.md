@@ -265,12 +265,12 @@ files:
   tools/verbs.py: VerbLang.text_register; example registers set in to_verb.
   tools/test_korean.py: Tests for the Korean hooks, each tool's register path and the review fixes.
 review:
-  reviewer: Claude Opus 5.5 via /code-review (default effort)
+  reviewer: claude-opus-5-5
   kind: self
   status: returned
   head: 1941c57778ec7b67e591b551cb2f0cd45bcc1489
   base: 7cb4808db6d0fd1933ebd9e89d94d5bba7fa08c3
-  detail: 4 findings; 3 fixed in efa082f, 1 deferred to the content ticket (cast as Kiwi user words). efa082f not re-reviewed. A first run that targeted main by mistake returned 3 findings on main's existing batch-api code, outside this diff.
+  detail: Run via /code-review (default effort), same model family as the implementer, not independent. 4 findings; 3 fixed in efa082f, 1 deferred to the content ticket (cast as Kiwi user words). efa082f not re-reviewed. A first run that targeted main by mistake returned 3 findings on main's existing batch-api code, outside this diff.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
@@ -308,3 +308,13 @@ Recorded: 2026-12-13T10:41:22+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: reviewer must be a compact identity.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/add-korean-register-and-word-splitting-support-to`
+Recorded: 2026-12-13T10:41:31+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid status 'returned'.
