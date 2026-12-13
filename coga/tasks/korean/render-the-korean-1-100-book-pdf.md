@@ -1,6 +1,6 @@
 ---
 title: Render the Korean 1-100 book PDF
-status: in_progress
+status: done
 owner: ehsmeng
 agent: claude
 workflow:
@@ -23,7 +23,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 ---
 
 ## Description
@@ -360,22 +359,6 @@ checks:
     detail: 5 KR fonts embedded (subset); 0 mid-word breaks (17 without the box rule). Run in implement; template output unchanged since.
 ```
 
-## Recipe Failure
+## Review (2026-12-13)
 
-Recipe: `open-pr`
-Exit: 2
-Task: `korean/render-the-korean-1-100-book-pdf`
-Recorded: 2026-12-13T14:15:59+00:00
-
-    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
-    PR presentation: author must be a string.
-
-## Recipe Failure
-
-Recipe: `open-pr`
-Exit: 2
-Task: `korean/render-the-korean-1-100-book-pdf`
-Recorded: 2026-12-13T14:16:07+00:00
-
-    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
-    PR presentation: invalid status 'returned'.
+Owner approved the PDF and merged PR #47 (merge dc6d0dc). Two transient open-pr recipe failures (author/status presentation fields) were removed; the retry opened the PR.
