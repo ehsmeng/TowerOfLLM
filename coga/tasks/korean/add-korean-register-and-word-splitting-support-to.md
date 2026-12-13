@@ -141,3 +141,18 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: korean-content-tools
+
+## Plan (owner decisions, 2026-12-13, attended session)
+
+- Register: derived by code from the text (Kiwi endings, same rules as the
+  word-list marks); a sentence mixing casual and polite is a violation.
+- Splitter: Kiwi per whole sentence via a new optional neutral hook in
+  tools.checker.tokenize; unanalyzed Hangul, Latin letters, Hanja are violations.
+- Hunspell ko_KR: review_texts flag (like Hebrew's nakdan), overrulable by repair flags.
+- translit: Revised Romanization as pronounced (in-word sound changes), lowercase;
+  particles, copula and plural 들 get a leading hyphen (-eun, -ieyo, -deul).
+  Model-written via TRANSLIT, letters checked by check_translit.
