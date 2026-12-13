@@ -38,24 +38,35 @@ pilot page.
 
 ### Requirements
 - Hangul in a font under an open licence (candidate: Noto Serif KR / Noto Sans KR,
-  SIL OFL; Noto CJK KR is installed locally). Add it the way Hebrew's script font
+  SIL OFL; must be downloaded and vendored, see Context). Add it the way Hebrew's script font
   was added (`script-fonts` in `tools/book.typ`, credited in the colophon), not as
   a Korean branch. Check by eye on a pilot page that Hangul sits well next to EB
   Garamond (size, baseline, line height) and that the romanization line reads
   cleanly, including hyphenated particle forms such as `-eun`, `-ieyo`.
 - Register: every Korean sentence carries `register` (casual / polite), but
   `book.typ` prints none today. Show it compactly in the sentence rows and
-  explain it once in the how-to-use section. Language-neutral: driven by
+  explain it once in the how-to-use section. Grammar examples (and
+  `WordListItem`s) carry `register` too; propose whether they get the mark. Language-neutral: driven by
   `registers` in `language.toml`, so German/French/Hebrew (no registers) are
   unaffected. Propose the look to the owner on a pilot page before the full run.
 - Line breaking: Korean breaks between words (spaces), not between any two
-  syllables; make sure Typst doesn't break inside a word (`lang: "ko"`).
+  syllables; make sure Typst doesn't break inside a word. `lang: "ko"` alone
+  probably does not do it (Unicode line breaking allows a break between any
+  two Hangul syllables, and Typst has no `keep-all`). Test it; the fallback is
+  to box each word with a show rule, as the RTL rule boxes phrases.
+- Check by tool, not only by eye (the owner does not read Korean): text
+  extracted from the PDF shows no line ending mid-word, and `pdffonts` lists
+  the Korean fonts as embedded.
 - No verb appendix (Korean has no `json/verbs.json`; the book must render without one).
 - Prove the German, French and Hebrew book models (`cache/pdf/*.json`) and PDFs unchanged.
 - Tests pass: `.venv-tools/bin/python -m unittest discover tools`.
-- Push (owner, 2026-12-13): push the rendered PDF to TowerOfLLM-Korean origin/main
-  as soon as it is rendered, ahead of the hub PR, as Hebrew did; re-render and
-  push again if review changes the template.
+- Pilot gate: during implement, show the owner a pilot page (`--to`) with the
+  register options and the Hangul setting, and wait for approval before the
+  full run. In an attended session ask directly; unattended, `coga block`.
+- Push (owner, 2026-12-13): after the pilot is approved, render the full book
+  and push it to TowerOfLLM-Korean origin/main at the end of implement, ahead
+  of peer review and the hub PR, as Hebrew did; re-render and push again if
+  review changes the template.
 - Record the Korean decisions (fonts, register look, line breaking) in a new
   "Korean" section of `course/book-pdf`, in the same PR.
 
@@ -82,10 +93,13 @@ pilot page.
   `D.language.native_name` with the fonts the colophon credits. Korean needs a
   Hangul entry (U+AC00–D7AF, plus U+1100–11FF and U+3130–318F) and its fonts
   added to `serif`/`sans`. `target()` sets `lang: L` on target-language text.
-- Locally, only Noto Serif/Sans CJK `.ttc` (covering Chinese, Japanese and
-  Korean together) are installed. Vendor the Korean-only Noto Serif KR / Noto
-  Sans KR (`.ttf`/`.otf`, OFL) in `fonts/` with their OFL texts, as was done
-  for Hebrew. Keep the size in check: use only the weights the template uses.
+- `pdf.compile_pdf` sets `ignore_system_fonts=True` with
+  `font_paths=[fonts/]`, so installed system fonts (only Noto CJK `.ttc` here)
+  are never used. Download the Korean-only Noto Serif KR / Noto Sans KR (OFL)
+  into `fonts/` with their OFL texts, as was done for Hebrew. Static KR files
+  are several MB per weight: vendor only the weights the template uses, and
+  report the total added size to the owner at the pilot (a variable font or a
+  subset is the alternative if it is too large).
 - Neither `tools/pdf.py` nor `book.typ` reads `register` today. Put it in the
   model only for languages with `registers` in `language.toml`, so the
   German/French/Hebrew models stay byte-identical (like `language.dir` and
@@ -93,7 +107,12 @@ pilot page.
 - `korean/language.toml` has `registers = ["casual", "polite"]` and the
   `[[books]]` entry id `1-100`, file `first 100 korean words`.
 - TowerOfLLM-Korean `json/` has `entries/`, `grammar.json` and `words.json`
-  but no `verbs.json`.
+  but no `verbs.json`. The book does NOT render without one today:
+  `tools/pdf.py` (verbs loading, near line 320) falls back to
+  `docs/example/<lang>/json/verbs.json`, which exists only for German, so
+  Korean raises `BookError`; and `book.typ` prints the verb appendix (near
+  line 370) unconditionally. Both need a guard for "no verbs" that keeps the
+  German (illustrative example), French and Hebrew models unchanged.
 
 ### Korean facts (from `korean/content-generation`)
 - Each sentence uses one register, casual (반말) or polite (해요체, -ㅂ니다).
@@ -103,8 +122,8 @@ pilot page.
 - Romanization: one per headword, Revised Romanization as pronounced,
   lowercase. A leading hyphen on particles, copula forms and plural 들
   (`-eun`, `-ieyo`, `-deul`).
-- Owner proposed the register look on the pilot page (no preference given);
-  offer options there. The owner does not read Korean.
+- Register look: the owner has no preference and asked the agent to propose
+  options on the pilot page. The owner does not read Korean.
 
 ### Verification recipe (Hebrew ticket, PR #40)
 - Rebuild the German, French and Hebrew models before and after the change and
@@ -113,8 +132,8 @@ pilot page.
   only there.
 - The unit tests overwrite `cache/pdf/<code>-<book>.json` with the fixture, so
   rebuild the models after running the tests and before diffing.
-- Course repo practice: the first push from an existing clone is a plain
-  `git push`. `--push` on `tools.pdf` commits and pushes.
+- `python -m tools.pdf korean --repo ../TowerOfLLM-Korean --push` commits and
+  pushes the PDF; `--to` / `--out` pilots are not committed.
 
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
