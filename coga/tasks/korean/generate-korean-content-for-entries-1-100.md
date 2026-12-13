@@ -269,3 +269,13 @@ checks:
     base: 7f5cbc26dba1e0086ff44e424ac6f79dde7014bf
     detail: 0 problems in entries 1..100; 0 errors (course repo HEAD 2136ebd).
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/generate-korean-content-for-entries-1-100`
+Recorded: 2026-12-13T12:55:15+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
