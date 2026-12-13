@@ -52,9 +52,14 @@ so they read it from the cache.
 all tokens, slower; calls still run one after another, since each batch needs
 what the previous one wrote). Batches can't carry the server-side fallback, so
 a refused call is resent directly at full price. The system prompt is cached
-for 1 h there. A batch still running when the run stops is recorded in
-``cache/generate/pending-batches.json`` and collected on resume instead of
-being paid for again.
+for 1 h there. Each batch is recorded in ``cache/generate/batches/<hash>.json``
+(the hash of the whole request): its id while it runs, then its answer. A
+run that stops, at any attempt, finds the same requests again on resume
+(prompts are deterministic given the files on disk): a batch still running
+is collected, and a finished one's answer is reused, so retries rebuild the
+same requests and nothing is paid for twice. Records are deleted after 29
+days. ``--reroll`` (implied by ``--force``) ignores stored answers and asks
+again.
 
 ``--fill-ahead`` runs only step 5 (plus a review of the new sentences) on
 entries that already exist, e.g. to backfill a range generated before the
@@ -127,8 +132,8 @@ PRICES = {
 # --batch-api: every token of a Message Batches request is billed at half price.
 BATCH_DISCOUNT = 0.5
 SYSTEM_TTL_BATCH = "1h"     # one-request batches can start > 5 min apart; 1 h writes cost 2x
-PENDING_FILE = "pending-batches.json"   # request hash -> batch id, until the result is read
-PENDING_DAYS = 29           # batch results stay available this long
+BATCH_DIR = "batches"       # under cache/generate/: <request hash>.json -> batch id, then its answer
+BATCH_KEEP_DAYS = 29        # batch results stay available this long; records are pruned after it
 BATCH_SUBMITS = 3           # submissions per call before giving up (errored/expired batches)
 BATCH_POLL = (5.0, 60.0)    # first and longest poll interval, seconds
 
@@ -1078,7 +1083,8 @@ class Generator:
     as a one-request Message Batch (half price) and waits for it; see
     `call_batch`. Other callers (tools.repair, contrib, verbs) use the default."""
 
-    def __init__(self, model: str, effort: str, log_path: Path, batch_api: bool = False):
+    def __init__(self, model: str, effort: str, log_path: Path, batch_api: bool = False,
+                 reuse: bool = True):
         key = os.environ.get(KEY_ENV)
         if not key:
             sys.exit(f"error: ${KEY_ENV} is not set (the ticket secret); refusing to "
@@ -1087,11 +1093,14 @@ class Generator:
         self.model = model
         self.effort = effort
         self.batch_api = batch_api
+        self.reuse = reuse      # batch mode: reuse answers stored by earlier runs
         self.usage = Usage()
         self.served: set[str] = set()   # models that actually answered (fallbacks may differ)
         self.log_path = log_path
-        self.pending_path = log_path.parent / PENDING_FILE
+        self.batch_dir = log_path.parent / BATCH_DIR
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        if batch_api:
+            self._prune()
 
     def log(self, **rec) -> None:
         rec["ts"] = dt.datetime.now().isoformat(timespec="seconds")
@@ -1104,29 +1113,30 @@ class Generator:
         one is the cached prefix (see `user_content`)."""
         t0 = time.time()
         batch = self.batch_api
-        msg = self.call_batch(system, user, schema, label) if batch else None
+        msg, reused = self.call_batch(system, user, schema, label) if batch else (None, False)
         if msg is not None and msg.stop_reason == "refusal":
             # Batches can't carry the server-side fallback: resend this one directly.
             self.log(label=label, model=msg.model, stop_reason=msg.stop_reason, batch=True,
-                     usage=str(self._count(msg.usage, True)),
+                     usage="reused" if reused else str(self._count(msg.usage, True)),
                      stop_details=str(getattr(msg, "stop_details", None)))
             print(f"  {label}: refused in the batch, resending directly", file=sys.stderr)
-            msg, batch = None, False
+            msg, batch, reused = None, False, False
         if msg is None:
             msg = self.call_direct(system, user, schema)
-        u = self._count(msg.usage, batch)
+        u = Usage() if reused else self._count(msg.usage, batch)   # a reused answer was paid before
         if schema is GenBatch or schema is GenAhead:
             self.served.add(msg.model)
         text = "".join(b.text for b in msg.content if b.type == "text")
         prompt = user if isinstance(user, str) else "\n\n".join(user)
         self.log(label=label, model=msg.model, stop_reason=msg.stop_reason,
                  usage=str(u), seconds=round(time.time() - t0, 1), prompt=prompt, response=text,
-                 **({"batch": True} if batch else {}))
+                 **({"batch": True} if batch else {}), **({"reused": True} if reused else {}))
         if msg.stop_reason == "refusal":
             raise RuntimeError(f"{label}: model refused ({getattr(msg, 'stop_details', None)})")
         if msg.stop_reason == "max_tokens":
             raise RuntimeError(f"{label}: hit max_tokens")
-        print(f"  {label}: {u}, {time.time() - t0:.0f}s"
+        print(f"  {label}: {'answer reused from an earlier run' if reused else u}, "
+              f"{time.time() - t0:.0f}s"
               + (f" [served by {msg.model}]" if msg.model != self.model else ""), file=sys.stderr)
         return schema.model_validate_json(text)
 
@@ -1165,56 +1175,78 @@ class Generator:
             "messages": [{"role": "user", "content": user_content(user)}],
         }
 
-    def _pending(self) -> dict:
+    def _record_path(self, key: str) -> Path:
+        return self.batch_dir / f"{key}.json"
+
+    def _read_record(self, key: str) -> dict | None:
         try:
-            return json.loads(self.pending_path.read_text(encoding="utf-8"))
+            return json.loads(self._record_path(key).read_text(encoding="utf-8"))
         except FileNotFoundError:
-            return {}
+            return None
 
-    def _set_pending(self, key: str, batch_id: str | None) -> None:
-        cutoff = (dt.datetime.now() - dt.timedelta(days=PENDING_DAYS)).isoformat()
-        pending = {k: v for k, v in self._pending().items() if v["created"] >= cutoff}
-        if batch_id is None:
-            pending.pop(key, None)
-        else:
-            pending[key] = {"id": batch_id, "created": dt.datetime.now().isoformat(timespec="seconds")}
-        tmp = self.pending_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(pending, indent=1), encoding="utf-8")
-        tmp.replace(self.pending_path)
+    def _write_record(self, key: str, rec: dict) -> None:
+        """One file per request, written atomically under a per-process temp
+        name, so runs in parallel never touch each other's records."""
+        path = self._record_path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(path)
 
-    def call_batch(self, system: str, user: str | list[str], schema: type[BaseModel], label: str):
-        """Send the call as a one-request batch, wait, and return its message.
+    def _drop_record(self, key: str) -> None:
+        self._record_path(key).unlink(missing_ok=True)
 
-        Resume: the batch id is stored in `cache/generate/pending-batches.json`
-        under a hash of the request until its result has been read. A run
-        that crashed or was interrupted while waiting finds the same request
-        again on resume (prompts are deterministic given the files on disk)
-        and collects that batch instead of paying for a new one. A batch that
-        errored on the server, expired (24 h) or was canceled is resubmitted."""
+    def _prune(self) -> None:
+        cutoff = (dt.datetime.now() - dt.timedelta(days=BATCH_KEEP_DAYS)).isoformat()
+        for p in self.batch_dir.glob("*.json"):
+            try:
+                if json.loads(p.read_text(encoding="utf-8"))["created"] < cutoff:
+                    p.unlink()
+            except (OSError, ValueError, KeyError):
+                pass
+
+    def call_batch(self, system: str, user: str | list[str], schema: type[BaseModel],
+                   label: str) -> tuple[anthropic.types.Message, bool]:
+        """Send the call as a one-request batch, wait, and return its message
+        and whether it was reused from an earlier run.
+
+        Resume: `cache/generate/batches/<hash of the request>.json` holds the
+        batch id from submission on, and the answer once it succeeded. The
+        same request on a later run (prompts are deterministic given the
+        files on disk) collects the batch if it is still running, or reuses
+        the stored answer (unless `reuse` is off), so a run stopped at any
+        attempt rebuilds the same retries and pays for nothing twice. A batch
+        that errored on the server, expired (24 h), was canceled or whose
+        results are gone is resubmitted."""
         params = self.batch_params(system, user, schema)
         key = hashlib.sha256(json.dumps(params, sort_keys=True, ensure_ascii=False)
                              .encode()).hexdigest()
         for _ in range(BATCH_SUBMITS):
-            old = self._pending().get(key)
-            if old:
-                batch_id = old["id"]
-                print(f"  {label}: collecting batch {batch_id} from an earlier run", file=sys.stderr)
+            rec = self._read_record(key)
+            if rec and "message" in rec:
+                if self.reuse:
+                    return anthropic.types.Message.model_validate(rec["message"]), True
+                rec = None      # --reroll: ask again; the new answer replaces it
+            if rec:
+                print(f"  {label}: collecting batch {rec['id']} from an earlier run", file=sys.stderr)
             else:
                 b = self.client.messages.batches.create(
                     requests=[{"custom_id": "call", "params": params}])
-                batch_id = b.id
-                self._set_pending(key, batch_id)
-                self.log(label=label, batch_id=batch_id, event="batch submitted")
-            res = self._wait(batch_id, label)
+                rec = {"id": b.id, "created": dt.datetime.now().isoformat(timespec="seconds"),
+                       "label": label}
+                self._write_record(key, rec)
+                self.log(label=label, batch_id=b.id, event="batch submitted")
+            res = self._wait(rec["id"], label)
             if res is None:     # gone (e.g. results past their 29 days): submit anew
-                self._set_pending(key, None)
+                self._drop_record(key)
                 continue
             kind = res.result.type
             if kind == "succeeded":
-                self._set_pending(key, None)
-                return res.result.message
-            self._set_pending(key, None)
-            self.log(label=label, batch_id=batch_id, event=f"batch {kind}",
+                msg = res.result.message
+                self._write_record(key, {**rec, "message": msg.model_dump(mode="json")})
+                return msg, False
+            self._drop_record(key)
+            self.log(label=label, batch_id=rec["id"], event=f"batch {kind}",
                      error=str(getattr(res.result, "error", "")))
             if kind == "errored" and res.result.error.error.type == "invalid_request_error":
                 raise RuntimeError(f"{label}: batch request invalid: {res.result.error.error.message}")
@@ -1242,7 +1274,12 @@ class Generator:
             print(f"\n  {label}: interrupted; batch {batch_id} keeps running and is "
                   f"collected when the run is resumed", file=sys.stderr)
             raise
-        return next(iter(self.client.messages.batches.results(batch_id)), None)
+        if not getattr(b, "results_url", None):
+            return None         # ended, but its results are no longer available
+        try:
+            return next(iter(self.client.messages.batches.results(batch_id)), None)
+        except anthropic.NotFoundError:
+            return None
 
 
 # ---------------------------------------------------------------------------
@@ -1346,7 +1383,7 @@ def checkpoint(paths: LanguagePaths, message: str, push: bool) -> None:
 def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
         retries: int, review: bool, force: bool, ahead: bool = True,
         repo: Path | None = None, push: bool = False, git: bool = False,
-        batch_api: bool = False) -> int:
+        batch_api: bool = False, reuse: bool = True) -> int:
     cfg = load_config(root)
     paths = LanguagePaths(root, repo)
     words = load_json(WordList, paths.words)
@@ -1357,7 +1394,7 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
     system, review_system, a_system, people = pr.system, pr.review, pr.ahead, pr.people
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     gen = Generator(model, effort, REPO / "cache" / "generate" / f"{root.name}-{stamp}-{model}.jsonl",
-                    batch_api)
+                    batch_api, reuse)
     print(f"{root}: entries {lo}..{hi}, model {model}, effort {effort}, "
           f"{'Batches API, ' if batch_api else ''}log {gen.log_path}", file=sys.stderr)
 
@@ -1472,7 +1509,7 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
 
 def run_fill_ahead(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
                    retries: int, review: bool, repo: Path | None = None, push: bool = False,
-                   git: bool = False, batch_api: bool = False) -> int:
+                   git: bool = False, batch_api: bool = False, reuse: bool = True) -> int:
     """--fill-ahead: add ahead sentences to existing entries in [lo, hi]."""
     cfg = load_config(root)
     paths = LanguagePaths(root, repo)
@@ -1484,7 +1521,7 @@ def run_fill_ahead(root: Path, lo: int, hi: int, batch_size: int, model: str, ef
     system, review_system, a_system, people = pr.system, pr.review, pr.ahead, pr.people
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     gen = Generator(model, effort, REPO / "cache" / "generate" / f"{root.name}-{stamp}-{model}-ahead.jsonl",
-                    batch_api)
+                    batch_api, reuse)
     have = existing_entries(paths)
     missing = [n for n in range(lo, hi + 1) if n not in have]
     if missing:
@@ -1555,6 +1592,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="only run the ahead pass on existing entries in the range")
     ap.add_argument("--batch-api", action="store_true",
                     help="send each call as a one-request Message Batch: half price, slower")
+    ap.add_argument("--reroll", dest="reuse", action="store_false",
+                    help="with --batch-api: don't reuse answers stored by earlier runs; ask again")
     a = ap.parse_args(argv)
     if a.push and not a.commit:
         ap.error("--push needs commits; drop --no-commit")
@@ -1563,11 +1602,11 @@ def main(argv: list[str] | None = None) -> int:
         check_push(repo)
     if a.fill_ahead:
         return run_fill_ahead(a.lang, a.lo, a.hi, a.batch, a.model, a.effort, a.retries, a.review,
-                              repo, a.push, git=a.commit, batch_api=a.batch_api)
+                              repo, a.push, git=a.commit, batch_api=a.batch_api, reuse=a.reuse)
     if a.lo != 1 and not existing_entries(LanguagePaths(a.lang, repo)).get(a.lo - 1):
         sys.exit(f"entry {a.lo - 1} missing: generate in order so grammar first-use is known")
     return run(a.lang, a.lo, a.hi, a.batch, a.model, a.effort, a.retries, a.review, a.force, a.ahead,
-               repo, a.push, git=a.commit, batch_api=a.batch_api)
+               repo, a.push, git=a.commit, batch_api=a.batch_api, reuse=a.reuse and not a.force)
 
 
 if __name__ == "__main__":

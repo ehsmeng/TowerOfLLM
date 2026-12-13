@@ -579,20 +579,31 @@ class BatchApi(unittest.TestCase):
         self.assertEqual(p["system"][0]["cache_control"], {"type": "ephemeral", "ttl": "1h"})
         self.assertEqual(p["messages"][0]["content"][0]["cache_control"], {"type": "ephemeral"})
 
+    def message(self, stop_reason="end_turn"):
+        import anthropic.types as at
+        text = batch(entry(2, "bin", s("ich bin"))).model_dump_json()
+        return at.Message(id="msg_1", type="message", role="assistant", model="claude-opus-5-5",
+                          stop_reason=stop_reason, stop_sequence=None,
+                          content=[at.TextBlock(type="text", text=text)],
+                          usage=at.Usage(input_tokens=10, output_tokens=5))
+
     def fake_client(self, kind="succeeded"):
         from types import SimpleNamespace as NS
         from unittest import mock
-        text = batch(entry(2, "bin", s("ich bin"))).model_dump_json()
-        msg = NS(model="claude-opus-5-5", stop_reason="end_turn", usage=self.u(10, 5),
-                 content=[NS(type="text", text=text)])
+        msg = self.message()
         c = mock.MagicMock()
         c.messages.batches.create.return_value = NS(id="msgbatch_new")
-        c.messages.batches.retrieve.return_value = NS(processing_status="ended")
-        c.messages.batches.results.return_value = iter([NS(custom_id="call",
-                                                           result=NS(type=kind, message=msg))])
+        c.messages.batches.retrieve.return_value = NS(processing_status="ended", results_url="u")
+        c.messages.batches.results.side_effect = lambda _id: iter(
+            [NS(custom_id="call", result=NS(type=kind, message=msg))])
         return c
 
-    def test_batch_call_and_pending_cleared(self):
+    def key(self, gen, user):
+        import hashlib, json
+        params = gen.batch_params("sys", user, GenBatch)
+        return hashlib.sha256(json.dumps(params, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+    def test_batch_call_stores_answer(self):
         import json, tempfile
         with tempfile.TemporaryDirectory() as d:
             c = self.fake_client()
@@ -600,30 +611,75 @@ class BatchApi(unittest.TestCase):
             out = gen.call("sys", ["a", "b"], GenBatch, "t")
             self.assertEqual(out.entries[0].order, 2)
             c.messages.batches.create.assert_called_once()
-            self.assertEqual(json.loads(gen.pending_path.read_text()), {})
             self.assertEqual(gen.usage.batched.input, 10)
+            rec = json.loads(gen._record_path(self.key(gen, ["a", "b"])).read_text())
+            self.assertEqual(rec["id"], "msgbatch_new")
+            self.assertEqual(rec["message"]["content"][0]["text"], out.model_dump_json())
 
-    def test_resume_collects_pending_batch(self):
-        import datetime as dt, hashlib, json, tempfile
+    def test_resume_reuses_stored_answer(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.gen(d, self.fake_client()).call("sys", ["a", "b"], GenBatch, "t")
+            c = self.fake_client()
+            gen = self.gen(d, c)                                # a later run
+            out = gen.call("sys", ["a", "b"], GenBatch, "t")
+            self.assertEqual(out.entries[0].order, 2)
+            c.messages.batches.create.assert_not_called()
+            c.messages.batches.retrieve.assert_not_called()
+            self.assertEqual(gen.usage.cost("claude-opus-5-5"), 0.0)   # paid by the earlier run
+
+    def test_reroll_asks_again(self):
+        import tempfile
+        from unittest import mock
+        import tools.generate as g
+        with tempfile.TemporaryDirectory() as d:
+            self.gen(d, self.fake_client()).call("sys", ["a", "b"], GenBatch, "t")
+            c = self.fake_client()
+            with mock.patch.dict("os.environ", {g.KEY_ENV: "k"}):
+                gen = g.Generator("claude-opus-5-5", "high", Path(d) / "log.jsonl",
+                                  batch_api=True, reuse=False)
+            gen.client = c
+            gen.call("sys", ["a", "b"], GenBatch, "t")
+            c.messages.batches.create.assert_called_once()
+
+    def test_resume_collects_running_batch(self):
+        import datetime as dt, tempfile
         with tempfile.TemporaryDirectory() as d:
             c = self.fake_client()
             gen = self.gen(d, c)
-            params = gen.batch_params("sys", ["a", "b"], GenBatch)
-            key = hashlib.sha256(json.dumps(params, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-            gen.pending_path.write_text(json.dumps(
-                {key: {"id": "msgbatch_old", "created": dt.datetime.now().isoformat()}}))
+            gen._write_record(self.key(gen, ["a", "b"]),
+                              {"id": "msgbatch_old", "created": dt.datetime.now().isoformat()})
             gen.call("sys", ["a", "b"], GenBatch, "t")
             c.messages.batches.create.assert_not_called()
             c.messages.batches.retrieve.assert_called_with("msgbatch_old")
+
+    def test_old_records_pruned(self):
+        import datetime as dt, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            gen = self.gen(d, None)
+            gen._write_record("old", {"id": "x", "created": (dt.datetime.now() - dt.timedelta(days=30)).isoformat()})
+            gen._write_record("new", {"id": "y", "created": dt.datetime.now().isoformat()})
+            gen = self.gen(d, None)
+            self.assertEqual(sorted(p.stem for p in gen.batch_dir.glob("*.json")), ["new"])
 
     def test_expired_batch_is_resubmitted(self):
         import tempfile
         from types import SimpleNamespace as NS
         with tempfile.TemporaryDirectory() as d:
             c = self.fake_client()
-            ok = list(c.messages.batches.results.return_value)
+            ok = c.messages.batches.results.side_effect
             c.messages.batches.results.side_effect = [iter([NS(custom_id="call", result=NS(type="expired"))]),
-                                                      iter(ok)]
+                                                      ok("x")]
+            self.gen(d, c).call("sys", "plain", GenBatch, "t")
+            self.assertEqual(c.messages.batches.create.call_count, 2)
+
+    def test_batch_without_results_is_resubmitted(self):
+        import tempfile
+        from types import SimpleNamespace as NS
+        with tempfile.TemporaryDirectory() as d:
+            c = self.fake_client()
+            c.messages.batches.retrieve.side_effect = [NS(processing_status="ended", results_url=None),
+                                                       NS(processing_status="ended", results_url="u")]
             self.gen(d, c).call("sys", "plain", GenBatch, "t")
             self.assertEqual(c.messages.batches.create.call_count, 2)
 
@@ -634,3 +690,7 @@ class BatchApi(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(g, "run", return_value=0) as run:
             g.main(["german", "--repo", d, "--to", "10", "--no-commit", "--batch-api"])
         self.assertTrue(run.call_args.kwargs["batch_api"])
+        self.assertTrue(run.call_args.kwargs["reuse"])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(g, "run", return_value=0) as run:
+            g.main(["german", "--repo", d, "--to", "10", "--no-commit", "--batch-api", "--force"])
+        self.assertFalse(run.call_args.kwargs["reuse"])
