@@ -561,11 +561,11 @@ class BatchApi(unittest.TestCase):
         b.add(self.u(1_000_000))                            # a direct call (refusal resend)
         self.assertAlmostEqual(b.cost("claude-opus-5-5"), 16.0)
 
-    def gen(self, d, client):
+    def gen(self, d, client, log="log.jsonl", reuse=True):
         from unittest import mock
         import tools.generate as g
         with mock.patch.dict("os.environ", {g.KEY_ENV: "k"}):
-            gen = g.Generator("claude-opus-5-5", "high", Path(d) / "log.jsonl", batch_api=True)
+            gen = g.Generator("claude-opus-5-5", "high", Path(d) / log, batch_api=True, reuse=reuse)
         gen.client = client
         return gen
 
@@ -621,7 +621,7 @@ class BatchApi(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.gen(d, self.fake_client()).call("sys", ["a", "b"], GenBatch, "t")
             c = self.fake_client()
-            gen = self.gen(d, c)                                # a later run
+            gen = self.gen(d, c, log="later.jsonl")             # a later run
             out = gen.call("sys", ["a", "b"], GenBatch, "t")
             self.assertEqual(out.entries[0].order, 2)
             c.messages.batches.create.assert_not_called()
@@ -635,11 +635,81 @@ class BatchApi(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.gen(d, self.fake_client()).call("sys", ["a", "b"], GenBatch, "t")
             c = self.fake_client()
-            with mock.patch.dict("os.environ", {g.KEY_ENV: "k"}):
-                gen = g.Generator("claude-opus-5-5", "high", Path(d) / "log.jsonl",
-                                  batch_api=True, reuse=False)
-            gen.client = c
+            self.gen(d, c, log="later.jsonl", reuse=False).call("sys", ["a", "b"], GenBatch, "t")
+            c.messages.batches.create.assert_called_once()
+
+    def test_same_run_repeat_asks_again(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            c = self.fake_client()
+            gen = self.gen(d, c)
             gen.call("sys", ["a", "b"], GenBatch, "t")
+            gen.call("sys", ["a", "b"], GenBatch, "t")     # e.g. a retry prompt that repeats
+            self.assertEqual(c.messages.batches.create.call_count, 2)
+
+    def test_unusable_answer_not_kept(self):
+        import tempfile
+        from types import SimpleNamespace as NS
+        with tempfile.TemporaryDirectory() as d:
+            c = self.fake_client()
+            msg = self.message("max_tokens")
+            c.messages.batches.results.side_effect = lambda _id: iter(
+                [NS(custom_id="call", result=NS(type="succeeded", message=msg))])
+            gen = self.gen(d, c)
+            with self.assertRaises(RuntimeError):
+                gen.call("sys", ["a", "b"], GenBatch, "t")
+            self.assertFalse(gen._record_path(self.key(gen, ["a", "b"])).exists())
+
+    def test_refusal_resend_is_kept(self):
+        import tempfile
+        from types import SimpleNamespace as NS
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            c = self.fake_client()
+            refused = self.message("refusal")
+            c.messages.batches.results.side_effect = lambda _id: iter(
+                [NS(custom_id="call", result=NS(type="succeeded", message=refused))])
+            gen = self.gen(d, c)
+            with mock.patch.object(gen, "call_direct", return_value=self.message()) as direct:
+                gen.call("sys", ["a", "b"], GenBatch, "t")
+            direct.assert_called_once()
+            later = self.gen(d, self.fake_client(), log="later.jsonl")
+            with mock.patch.object(later, "call_direct") as direct2:
+                self.assertEqual(later.call("sys", ["a", "b"], GenBatch, "t").entries[0].order, 2)
+            direct2.assert_not_called()
+            later.client.messages.batches.create.assert_not_called()
+
+    def test_failed_batch_forgets_its_answers(self):
+        import tempfile
+        import tools.generate as g
+        with tempfile.TemporaryDirectory() as d:
+            kept = self.gen(d, self.fake_client())
+            kept.call("sys", ["x", "y"], GenBatch, "earlier batch")
+            this = self
+
+            @g.forget_failed_batch
+            def run():
+                gen = this.gen(d, this.fake_client(), log="run.jsonl")
+                gen.begin_batch()
+                gen.call("sys", ["a", "b"], GenBatch, "t")
+                raise SystemExit("still failing after drops")
+            with self.assertRaises(SystemExit):
+                run()
+            self.assertFalse(kept._record_path(self.key(kept, ["a", "b"])).exists())
+            self.assertTrue(kept._record_path(self.key(kept, ["x", "y"])).exists())
+
+    def test_poll_survives_transient_error(self):
+        import tempfile
+        from types import SimpleNamespace as NS
+        from unittest import mock
+        import anthropic
+        import tools.generate as g
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(g.time, "sleep"):
+            c = self.fake_client()
+            c.messages.batches.retrieve.side_effect = [
+                anthropic.APIConnectionError(request=mock.Mock()),
+                NS(processing_status="ended", results_url="u")]
+            self.gen(d, c).call("sys", "plain", GenBatch, "t")
             c.messages.batches.create.assert_called_once()
 
     def test_resume_collects_running_batch(self):

@@ -57,8 +57,9 @@ for 1 h there. Each batch is recorded in ``cache/generate/batches/<hash>.json``
 run that stops, at any attempt, finds the same requests again on resume
 (prompts are deterministic given the files on disk): a batch still running
 is collected, and a finished one's answer is reused, so retries rebuild the
-same requests and nothing is paid for twice. Records are deleted after 29
-days. ``--reroll`` (implied by ``--force``) ignores stored answers and asks
+same requests and nothing is paid for twice. Only validated answers are kept,
+a batch that fails for good (not Ctrl-C) drops the ones it used, and records
+are deleted after 29 days. ``--reroll`` (implied by ``--force``) ignores stored answers and asks
 again.
 
 ``--fill-ahead`` runs only step 5 (plus a review of the new sentences) on
@@ -92,6 +93,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import functools
 import hashlib
 import json
 import os
@@ -1083,6 +1085,8 @@ class Generator:
     as a one-request Message Batch (half price) and waits for it; see
     `call_batch`. Other callers (tools.repair, contrib, verbs) use the default."""
 
+    instances: list["Generator"] = []     # for `forget_failed_batch`
+
     def __init__(self, model: str, effort: str, log_path: Path, batch_api: bool = False,
                  reuse: bool = True):
         key = os.environ.get(KEY_ENV)
@@ -1099,8 +1103,21 @@ class Generator:
         self.log_path = log_path
         self.batch_dir = log_path.parent / BATCH_DIR
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        self.run_id = log_path.name     # answers stored by this run are not reused in it
+        self.touched: set[str] = set()  # records used since `begin_batch`
+        Generator.instances.append(self)
         if batch_api:
             self._prune()
+
+    def begin_batch(self) -> None:
+        self.touched.clear()
+
+    def forget_batch(self) -> None:
+        """The current batch failed for good: drop the answers it used, so
+        the next run asks again instead of failing the same way."""
+        for key in self.touched:
+            self._drop_record(key)
+        self.touched.clear()
 
     def log(self, **rec) -> None:
         rec["ts"] = dt.datetime.now().isoformat(timespec="seconds")
@@ -1113,7 +1130,7 @@ class Generator:
         one is the cached prefix (see `user_content`)."""
         t0 = time.time()
         batch = self.batch_api
-        msg, reused = self.call_batch(system, user, schema, label) if batch else (None, False)
+        msg, reused, key = self.call_batch(system, user, schema, label) if batch else (None, False, None)
         if msg is not None and msg.stop_reason == "refusal":
             # Batches can't carry the server-side fallback: resend this one directly.
             self.log(label=label, model=msg.model, stop_reason=msg.stop_reason, batch=True,
@@ -1131,14 +1148,24 @@ class Generator:
         self.log(label=label, model=msg.model, stop_reason=msg.stop_reason,
                  usage=str(u), seconds=round(time.time() - t0, 1), prompt=prompt, response=text,
                  **({"batch": True} if batch else {}), **({"reused": True} if reused else {}))
-        if msg.stop_reason == "refusal":
-            raise RuntimeError(f"{label}: model refused ({getattr(msg, 'stop_details', None)})")
-        if msg.stop_reason == "max_tokens":
-            raise RuntimeError(f"{label}: hit max_tokens")
+        try:
+            if msg.stop_reason == "refusal":
+                raise RuntimeError(f"{label}: model refused ({getattr(msg, 'stop_details', None)})")
+            if msg.stop_reason == "max_tokens":
+                raise RuntimeError(f"{label}: hit max_tokens")
+            out = schema.model_validate_json(text)
+        except Exception:
+            if key:     # don't keep an unusable answer for the next run
+                self._drop_record(key)
+            raise
+        if key and not reused:      # keep it (a refusal's direct resend too) for a resume
+            rec = self._read_record(key) or {"created": dt.datetime.now().isoformat(timespec="seconds")}
+            self._write_record(key, {**rec, "run": self.run_id, "direct": not batch,
+                                     "message": msg.model_dump(mode="json")})
         print(f"  {label}: {'answer reused from an earlier run' if reused else u}, "
               f"{time.time() - t0:.0f}s"
               + (f" [served by {msg.model}]" if msg.model != self.model else ""), file=sys.stderr)
-        return schema.model_validate_json(text)
+        return out
 
     def _count(self, usage, batch: bool) -> Usage:
         u = Usage()
@@ -1206,27 +1233,32 @@ class Generator:
                 pass
 
     def call_batch(self, system: str, user: str | list[str], schema: type[BaseModel],
-                   label: str) -> tuple[anthropic.types.Message, bool]:
-        """Send the call as a one-request batch, wait, and return its message
-        and whether it was reused from an earlier run.
+                   label: str) -> tuple[anthropic.types.Message, bool, str]:
+        """Send the call as a one-request batch, wait, and return its message,
+        whether it was reused from an earlier run, and the request's key.
 
         Resume: `cache/generate/batches/<hash of the request>.json` holds the
-        batch id from submission on, and the answer once it succeeded. The
-        same request on a later run (prompts are deterministic given the
-        files on disk) collects the batch if it is still running, or reuses
-        the stored answer (unless `reuse` is off), so a run stopped at any
-        attempt rebuilds the same retries and pays for nothing twice. A batch
-        that errored on the server, expired (24 h), was canceled or whose
-        results are gone is resubmitted."""
+        batch id from submission on, and the answer once `call` has
+        validated it (a refusal's direct resend included). The same request
+        on a later run (prompts are deterministic given the files on disk)
+        collects the batch if it is still running, or reuses the stored
+        answer (unless `reuse` is off), so a run stopped at any attempt
+        rebuilds the same retries and pays for nothing twice. Answers are not
+        reused within the run that stored them (a repeated retry prompt gets
+        a new answer), and a batch that fails for good drops the answers it
+        used (`forget_failed_batch`). A batch that errored on the server,
+        expired (24 h), was canceled or whose results are gone is
+        resubmitted."""
         params = self.batch_params(system, user, schema)
         key = hashlib.sha256(json.dumps(params, sort_keys=True, ensure_ascii=False)
                              .encode()).hexdigest()
+        self.touched.add(key)
         for _ in range(BATCH_SUBMITS):
             rec = self._read_record(key)
             if rec and "message" in rec:
-                if self.reuse:
-                    return anthropic.types.Message.model_validate(rec["message"]), True
-                rec = None      # --reroll: ask again; the new answer replaces it
+                if self.reuse and rec.get("run") != self.run_id:
+                    return anthropic.types.Message.model_validate(rec["message"]), True, key
+                rec = None      # --reroll, or a repeat in this run: ask again
             if rec:
                 print(f"  {label}: collecting batch {rec['id']} from an earlier run", file=sys.stderr)
             else:
@@ -1241,10 +1273,8 @@ class Generator:
                 self._drop_record(key)
                 continue
             kind = res.result.type
-            if kind == "succeeded":
-                msg = res.result.message
-                self._write_record(key, {**rec, "message": msg.model_dump(mode="json")})
-                return msg, False
+            if kind == "succeeded":     # `call` stores the answer once it validates
+                return res.result.message, False, key
             self._drop_record(key)
             self.log(label=label, batch_id=rec["id"], event=f"batch {kind}",
                      error=str(getattr(res.result, "error", "")))
@@ -1262,7 +1292,12 @@ class Generator:
                     b = self.client.messages.batches.retrieve(batch_id)
                 except anthropic.NotFoundError:
                     return None
-                if b.processing_status == "ended":
+                except anthropic.APIError as e:
+                    if not transient(e):
+                        raise
+                    print(f"  {label}: {type(e).__name__} while polling, retrying", file=sys.stderr)
+                    b = None
+                if b is not None and b.processing_status == "ended":
                     break
                 if time.time() - said > 300:
                     said = time.time()
@@ -1276,10 +1311,39 @@ class Generator:
             raise
         if not getattr(b, "results_url", None):
             return None         # ended, but its results are no longer available
+        for i in range(BATCH_SUBMITS + 1):
+            try:
+                return next(iter(self.client.messages.batches.results(batch_id)), None)
+            except anthropic.NotFoundError:
+                return None
+            except anthropic.APIError as e:
+                if not transient(e) or i == BATCH_SUBMITS:
+                    raise
+                time.sleep(BATCH_POLL[1])
+
+
+def transient(e: Exception) -> bool:
+    """A network error, rate limit or server error: worth polling again."""
+    return (isinstance(e, anthropic.APIConnectionError)
+            or (isinstance(e, anthropic.APIStatusError)
+                and (e.status_code == 429 or e.status_code >= 500)))
+
+
+def forget_failed_batch(fn):
+    """Around `run` / `run_fill_ahead`: when a batch fails for good (an
+    exception or sys.exit, not Ctrl-C), drop the stored answers it used."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        n = len(Generator.instances)
         try:
-            return next(iter(self.client.messages.batches.results(batch_id)), None)
-        except anthropic.NotFoundError:
-            return None
+            return fn(*args, **kwargs)
+        except (Exception, SystemExit):
+            for gen in Generator.instances[n:]:
+                gen.forget_batch()
+            raise
+        finally:
+            del Generator.instances[n:]
+    return wrapper
 
 
 # ---------------------------------------------------------------------------
@@ -1380,6 +1444,7 @@ def checkpoint(paths: LanguagePaths, message: str, push: bool) -> None:
         print("    push failed; the next batch retries it", file=sys.stderr)
 
 
+@forget_failed_batch
 def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
         retries: int, review: bool, force: bool, ahead: bool = True,
         repo: Path | None = None, push: bool = False, git: bool = False,
@@ -1405,6 +1470,7 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
 
     all_dropped: list[str] = []
     for b_lo in range(lo, hi + 1, batch_size):
+        gen.begin_batch()
         b_hi = min(b_lo + batch_size - 1, hi)
         have = existing_entries(paths)
         # Resume per entry: redo only entries that are missing or fail the check.
@@ -1507,6 +1573,7 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
     return 0
 
 
+@forget_failed_batch
 def run_fill_ahead(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
                    retries: int, review: bool, repo: Path | None = None, push: bool = False,
                    git: bool = False, batch_api: bool = False, reuse: bool = True) -> int:
@@ -1529,6 +1596,7 @@ def run_fill_ahead(root: Path, lo: int, hi: int, batch_size: int, model: str, ef
     print(f"{root}: ahead pass {lo}..{hi}, model {model}, log {gen.log_path}", file=sys.stderr)
     all_dropped: list[str] = []
     for b_lo in range(lo, hi + 1, batch_size):
+        gen.begin_batch()
         b_hi = min(b_lo + batch_size - 1, hi)
         entries = [have[n][1] for n in range(b_lo, b_hi + 1)]
         if not empty_meanings(entries):
