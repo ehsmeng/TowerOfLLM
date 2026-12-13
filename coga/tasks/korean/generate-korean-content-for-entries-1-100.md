@@ -1,6 +1,6 @@
 ---
 title: Generate Korean content for entries 1-100
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - korean/word-list
@@ -26,7 +26,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 agent: claude
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
