@@ -248,10 +248,10 @@ files:
   coga/context.md: Test count 394, Korean status, new context listed.
 review:
   status: returned
-  reviewer: Claude Opus 5.5 /code-review (default effort); self-review, not independent
+  reviewer: claude-opus-5-5
   head: 3098def3456592538564025448e9ee402f44a589
   base: 7f5cbc26dba1e0086ff44e424ac6f79dde7014bf
-  detail: 0 findings. Rebased afterwards to 4fed830 on 459a2d0; range-diff shows identical patches, so the review covers the same change.
+  detail: /code-review at default effort; self-review by the implementer's model family, not independent. 0 findings. Rebased afterwards to 4fed830 on 459a2d0; range-diff shows identical patches, so the review covers the same change.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
@@ -279,3 +279,13 @@ Recorded: 2026-12-13T12:55:15+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: reviewer must be a compact identity.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/generate-korean-content-for-entries-1-100`
+Recorded: 2026-12-13T12:55:26+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid status 'returned'.
