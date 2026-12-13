@@ -1,6 +1,6 @@
 ---
 title: Add Korean register and word-splitting support to the content tools
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - korean/word-list
