@@ -28,7 +28,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -170,16 +170,94 @@ branch: korean-word-list
 
 - OPUS `v2024/raw/ko.zip` (1.7 GB) has the year in its paths (`raw/ko/<year>/<title>/<file>.xml`): 60,040 files, 48,016 from 2010 on (40,168 titles; some have 2-6 subtitle versions, so keep one per title). The mono file has no year. No original-language metadata, so translated and Korean-made titles can't be told apart.
 - Licence: the Hugging Face card says ODC-BY (dataset gated), takedown policy, asks for citation (Tiedemann & Luo 2026); the OPUS v2018 page asks for a link to opensubtitles.org and citation of Lison & Tiedemann 2016. opensubtitles.org's own terms pages answer 403 to automated reads: NOT read; owner to look.
-- Kiwi (kiwipiepy 0.25.1, model 0.25.0, `cache/kiwi-venv`) splits particles correctly on a sample and gives character offsets, so surface forms can be rebuilt. Quirk: sentence-final 먹을게 without punctuation is read as 먹을 + 것 + 이.
+- Kiwi (kiwipiepy 0.25.1, model 0.25.0; now pinned in requirements.txt, the prototype venv is deleted) splits particles correctly on a sample and gives character offsets, so surface forms can be rebuilt. Quirk: sentence-final 먹을게 without punctuation is read as 먹을 + 것 + 이.
 
 ## Owner decisions (2026-12-13)
 
 - Source stays OpenSubtitles (asked again after discussing that the film dialogue itself is copyrighted and ODC-BY covers only the collection): publish counts only, never commit subtitle text, delete the local copy (`cache/ko.zip`, `cache/korean/`) once the list is final (signed off). Credit OPUS and opensubtitles.org with links. The site's own terms were not read.
 - What counts as one form (owner agreed to all nine, 2026-12-13): (1) sound-dependent particle pairs are two entries (은, 는); (2) copula split off the noun, one entry per form (이에요, 예요, 야); (3) contractions stay whole (난, 그건, 뭘, 게); (4) 내가, 제가, 네가, 누가 stay whole; (5) compound endings split at the standard spaces, also when typed without (할수있어요 = 할 + 수 + 있어요); (6) plural 들 split off; (7) dependent nouns, counters, number words are ordinary entries, digits not counted; (8) swear words kept; (9) optional `register` (casual/polite) on words.json items, from the verb ending, omitted when neutral or ambiguous.
 - No deduplication of repeated lines: it drops everyday formulas (감사합니다, 여보세요).
+- Learning order 1-100 signed off as proposed (2026-12-13): `korean/order.txt`, at most 50 places, no exemptions; greetings, thanks and 아뇨 stay outside book 1.
+- After sign-off the owner approved the first push of TowerOfLLM-Korean and the deletion of the local subtitle data; both done 2026-12-13 (`cache/ko.zip`, `cache/korean/`, scratch copies).
 
 ## Measurements (2026-12-13, prototype)
 
 - 31,990,170 lines / 154 M word tokens, one subtitle per title, 2010 on; full Kiwi run ~13 min on 32 threads, so no sampling.
 - Random halves (3 seeds): top 100 overlap 99-100, top 500 498-499, top 1,000 991-992, top 5,000 4,891-4,896.
 - Overlap with Tatoeba ko: 72/100, 332/500, 643/1,000. 977 of the top 1,000 are particles/copula forms or in the NIKL learner list; the rest are mostly names and swear words. Film words rank high (경찰 #193, 총 #313), home words low (김치, 가을, 교실 below 5,000).
+
+## Handoff (implement, 2026-12-13)
+
+- Done: TowerOfLLM-Korean `json/words.json` (5,000 forms, `tools.schema validate`: 0 errors) committed by `tools.frequency` (75aef85) plus README/LICENSE (19f111a), pushed to origin/main (first push, owner approved). First 100 equal the signed-off order; counts, ranks and registers equal the trial build form by form; max move 50.
+- Hub branch `korean-word-list` pushed at 0aed5c8, rebased on origin/main 1c9706b. No PR opened (a later step does that).
+- Note for the PR: `coga create` for tools/halve-generate-costs-with-the-batches-api-and-cach (owner asked for it) triggered a "Sync coga state" commit (1c9706b) that published coga/context.md, coga/contexts/course/new-language and coga/contexts/korean/word-list to main before this branch. The owner chose to leave main as is (2026-12-13). Those edits are therefore not in the PR diff except the last context line; name them in the PR description.
+- Known gaps for content generation are in the korean/word-list context (register not written by generate/repair, checker can't split Korean, translit).
+
+## PR
+
+```yaml
+title: "[deep · A:claude R:none] Build the Korean word list"
+author: claude
+author_evidence: Implement session ran on Claude Opus 5.5 (claude-opus-5-5), attended by the owner.
+head: 0aed5c8dcf17d7fb1bc9b9f9dd81219a6338f3f8
+base: 1c9706b0bafad9432ccb05885b3ce967a19f3e2c
+depth: deep
+rationale: New language input plus shared tool and schema changes (frequency hooks, register field); no review has run yet.
+implementation: >-
+  Adds korean/ (OpenSubtitles v2024 via OPUS, one subtitle per title from 2010 on; Kiwi 0.25.1 splitting
+  with the owner's form rules; casual/polite register per form; names; learning order 1-100 signed off).
+  tools.frequency gains neutral hooks read_corpus, DEDUPE and registers. The schema gains an optional
+  kw-only `register` on Sentence, Example and WordListItem, required on every sentence and example when
+  language.toml lists `registers` and rejected when it does not. The Korean words.json is already
+  committed and pushed in TowerOfLLM-Korean.
+deviations: >-
+  coga/context.md, coga/contexts/course/new-language/SKILL.md and most of
+  coga/contexts/korean/word-list/SKILL.md reached main early through a coga state sync (1c9706b) when a
+  follow-up ticket was created; the owner chose to leave main as is, so they are not in this diff.
+limitations: >-
+  Content tools (generate, repair, contrib) do not yet write or pass `register`, the checker cannot split
+  Korean, and translit is not built; all listed as known gaps in the korean/word-list context. The
+  subtitle corpus is deleted, so the list cannot be rebuilt without downloading it again (a final list is
+  never rebuilt).
+files:
+  README.md: List korean/ as an input and link the Korean course repo.
+  coga/contexts/korean/word-list/SKILL.md: Record that the local subtitle copy was deleted after sign-off.
+  docs/format.md: Document `register`, `registers` in language.toml and the korean/ layout.
+  korean/corpus.py: Read and clean the OPUS Korean subtitle zip, one subtitle per title from 2010 on.
+  korean/kiwi.py: Split lines into forms with Kiwi under the owner's rules, spelling fixes and register per form.
+  korean/language.toml: Korean course config (5,000 forms, max_reorder 50, registers casual/polite, book 1-100).
+  korean/names.txt: Names and name fragments excluded from the list.
+  korean/order.txt: Signed-off learning-order pins for 1-100.
+  korean/wordlist.py: Korean frequency hooks (corpus, no dedupe, Kiwi cache, registers, names).
+  requirements.txt: Pin kiwipiepy 0.25.1 (Apache-2.0).
+  tools/frequency.py: Add read_corpus, DEDUPE and registers hooks; write `register` on word items.
+  tools/schema.py: Add optional `register` fields and `registers` config with validation.
+  tools/test_frequency.py: Test the new hooks and the Korean splitting, spelling, register and corpus rules.
+  tools/test_schema.py: Test register validation with and without opt-in.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: No review yet; the workflow's later steps cover review.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 0aed5c8dcf17d7fb1bc9b9f9dd81219a6338f3f8
+    base: 1c9706b0bafad9432ccb05885b3ce967a19f3e2c
+    detail: Ran 352 tests, OK.
+  - command: git diff origin/main -- german/order.txt french/order.txt hebrew/order.txt; for l in German French Hebrew; do git -C ../TowerOfLLM-$l diff --stat origin/main -- json/words.json; done
+    status: passed
+    head: 0aed5c8dcf17d7fb1bc9b9f9dd81219a6338f3f8
+    base: 1c9706b0bafad9432ccb05885b3ce967a19f3e2c
+    detail: Both printed nothing; published German, French and Hebrew lists and orders unchanged.
+  - command: "course/new-language dump.py, origin/main vs branch: diff -r -x kaikki $S/before $S/after"
+    status: passed
+    head: 0aed5c8dcf17d7fb1bc9b9f9dd81219a6338f3f8
+    base: 1c9706b0bafad9432ccb05885b3ce967a19f3e2c
+    detail: "unchanged: German, French and Hebrew checker results, prompts, verb index, ranking, book model and request schemas identical (the request schemas do not include `register`)."
+  - command: PYTHONPATH=. .venv-tools/bin/python -m tools.schema validate korean --repo ../TowerOfLLM-Korean
+    status: passed
+    head: 0aed5c8dcf17d7fb1bc9b9f9dd81219a6338f3f8
+    base: 1c9706b0bafad9432ccb05885b3ce967a19f3e2c
+    detail: 0 error(s) on words.json (5,000 forms; 516 casual, 429 polite).
+```
