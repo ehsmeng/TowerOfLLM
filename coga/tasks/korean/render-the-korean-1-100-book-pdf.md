@@ -223,3 +223,9 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: korean-book
+
+Plan: vendor Noto Serif/Sans KR (OFL) as script fonts; register in the model only for languages with `registers`; Korean word-boxing show rule for line breaking; guard for missing verbs.json; pilot (--to) for owner approval before the full run.
