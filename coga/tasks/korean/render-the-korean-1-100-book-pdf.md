@@ -23,7 +23,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 ---
 
 ## Description
@@ -266,9 +266,27 @@ Verification:
   after stripping dates/IDs (baseline rendered before any change).
 - Korean data: `tools.schema validate` 0 errors, `tools.checker` 0 problems.
 
-Next steps: review; if review changes the template, re-render and push the Korean
-PDF again (`python -m tools.pdf korean --repo ../TowerOfLLM-Korean --push`) and
-redo the German/French/Hebrew diff. Then the hub PR.
+Next steps: peer review is done (see below). Next: open the hub PR (`open-pr` step).
+
+## Peer review (2026-12-13)
+
+- Form: Claude `/code-review` (default effort) on `main...korean-book`, run as a
+  forked skill in an attended peer-review session. It **returned**. It covered head
+  a275bfd (694bd8b rebased onto main f1a0477; the rebase only moved coga state).
+  This was a self-review: the same agent family (Claude Opus 5.5) implemented the
+  change, so the review is not independent.
+- Findings, both confirmed and fixed in 94f86db:
+  1. Index: `str.to-unicode(upper(c))` crashed the build when `upper()` returned
+     more than one character (ß -> SS; reproduced). The Hangul initial is now taken
+     from the raw first codepoint, before `upper()`.
+  2. A missing verbs.json with no illustrative copy dropped the appendix silently.
+     It now gives an `m.warn` ("the book has no verb appendix"). The test asserts the warning.
+     Warnings are not printed in the book, so PDFs are unchanged.
+- The fixes were checked by this session, not by a second review run (small diff).
+- After the fixes: 398 tests OK. de/fr/he models are identical to main's except
+  `built`. Their PDFs differ from main's only in Info dates, XMP dates/ids and
+  the trailer /ID; every differing byte was checked. The Korean re-render matches
+  the pushed 5a46c40 the same way, so no re-push was needed.
 
 ## PR
 
@@ -277,9 +295,9 @@ title: "Render Korean books: Hangul fonts, registers, word-level line breaks"
 author:
   agent: claude
   model: claude-opus-5-5
-  session: attended implement session (coga launch)
-head: 694bd8b22aa2406a267fa507477a214774c0a644
-base: 7c6d51b03c8a2627c265689d8da38da99d66bc6b
+  session: attended implement session (coga launch); review fixes in the attended peer-review session
+head: 94f86db060916f9afafd586828c2eb0ecd8ac73f
+base: f1a04770c0f3edb654d77aea4cd865a9a2ba4271
 review_depth: standard
 review_depth_rationale: >
   Template and model change shared by every language; risk is regressions in
@@ -287,28 +305,37 @@ review_depth_rationale: >
 implementation: >
   Language-neutral additions keyed on the data: Hangul in native_name (fonts,
   word boxing, index initials, headword leading), language.toml registers
-  (register marks), missing verbs.json (no appendix).
+  (register marks), missing verbs.json (no appendix, with a warning).
 deviations:
   - Index initials grouped by Hangul initial consonant (not in the ticket; needed for a usable Korean index).
   - Korean data change (entry 14 meaning dropped), owner-approved, in the course repo.
 limitations:
   - Fonts add 15 MB to the hub (owner accepted).
   - The register explanation sentence is worded for casual/polite only (shown only when registers are exactly those).
+  - Every Korean build prints one warning (no verb appendix); intended.
 files:
-  tools/book.typ: Hangul fonts, word boxing, register marks and legend, appendix guard, index initials
-  tools/pdf.py: register in model only with registers; no-verbs appendix null; docstring
-  tools/test_pdf.py: Registers tests (model keys, no-verbs, compile)
+  tools/book.typ: Hangul fonts, word boxing, register marks and legend, appendix guard, index initials (ß-safe)
+  tools/pdf.py: register in model only with registers; no-verbs appendix null with warning; docstring
+  tools/test_pdf.py: Registers tests (model keys, no-verbs warning, compile)
   fonts/NotoSerifKR-*.otf, fonts/NotoSansKR-*.otf: Hangul script fonts (OFL, subset)
   fonts/OFL-NotoSerifKR.txt, fonts/OFL-NotoSansKR.txt: licences with subset note
   docs/format.md: verbs.json optional
   coga/context.md: test count 398
   coga/contexts/course/book-pdf/SKILL.md: Korean decisions, measured size
-review: not run (no code review yet; owner approved the pilot look, which is not code review)
+review:
+  form: Claude /code-review (default effort), forked skill
+  status: returned
+  independence: self-review (same agent family as the implementer), not independent
+  covered: head a275bfd, base f1a0477
+  findings: 2 important (index ß crash; silent missing appendix), both fixed in 94f86db
+  final_head_reviewed: no (the 94f86db fix commit was checked by the session, not by a second review run)
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
-    result: Ran 398 tests, OK (on the committed tree before rebase; rebase only added coga state)
-  - command: rebuild de/fr/he models and PDFs, diff vs baseline
-    result: identical except built / PDF dates and IDs
-  - command: pdffonts + line-break check on the pushed Korean PDF
+    result: Ran 398 tests, OK (at 94f86db)
+  - command: render de/fr/he from a main worktree and from 94f86db, diff models and PDFs
+    result: models identical except built; PDFs differ only in Info/XMP dates, XMP ids, trailer /ID
+  - command: render Korean at 94f86db vs pushed TowerOfLLM-Korean 5a46c40 PDF
+    result: identical except dates/IDs; no re-push needed
+  - command: pdffonts + line-break check on the pushed Korean PDF (implement)
     result: 5 KR fonts embedded; 0 mid-word breaks
 ```
