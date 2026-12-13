@@ -24,13 +24,21 @@
 #let review-c = rgb("#9a6a1f")    // reviewer notes: ochre "pencil"
 #let ahead-c = rgb("#7a7266")     // notes on words borrowed from later pages
 
-// Noto Serif/Sans Hebrew only supply what EB Garamond and Source Sans 3 lack
-// (Hebrew letters and niqqud), so Latin-script books are set as before.
-#let serif = ("EB Garamond", "Noto Serif Hebrew")
-#let sans = ("Source Sans 3", "Noto Sans Hebrew")
+// The Noto fonts only supply what EB Garamond and Source Sans 3 lack (Hebrew
+// letters and niqqud, Hangul), so Latin-script books are set as before.
+#let serif = ("EB Garamond", "Noto Serif Hebrew", "Noto Serif KR")
+#let sans = ("Source Sans 3", "Noto Sans Hebrew", "Noto Sans KR")
 #let script-fonts = (   // credited in the colophon when the language's own name uses the script
   (script: regex("[\u{0590}-\u{05FF}]"), fonts: "Noto Serif Hebrew and Noto Sans Hebrew"),
+  (script: regex("[\u{1100}-\u{11FF}\u{3130}-\u{318F}\u{AC00}-\u{D7AF}]"), fonts: "Noto Serif KR and Noto Sans KR"),
 ).filter(f => D.language.native_name.contains(f.script)).map(f => f.fonts)
+// Korean breaks lines between words (at spaces), never between two syllables,
+// but Unicode line breaking allows a break between any two Hangul syllables.
+#let HANGUL = D.language.native_name.contains(regex("\p{Hangul}"))
+// Speech registers (Korean: casual, polite): every sentence carries one. The
+// first is the default and unmarked; the others are named, in grey, after the
+// English (owner, 2026-12-13).
+#let registers = D.language.at("registers", default: ())
 
 #let pos-names = (
   ADJ: "adjective", ADP: "preposition", ADV: "adverb", AUX: "auxiliary verb",
@@ -68,6 +76,12 @@
   }
   doc
 } else { doc }
+// Hangul: box every space-delimited run that contains Hangul (with its
+// punctuation and particle hyphens), so a line can only break at a space.
+#show: doc => if HANGUL {
+  show regex("[^\\s]*\\p{Hangul}[^\\s]*"): box
+  doc
+} else { doc }
 
 #let target(body) = if RTL { text(lang: L, dir: rtl, body) } else { text(lang: L, body) }
 // A target word inside an English line.
@@ -100,6 +114,23 @@
   found
 }
 
+#let first-marked = {   // the first sentence in a non-default register: the legend's sample
+  let found = none
+  if registers.len() > 1 {
+    for e in D.entries {
+      for m in e.meanings {
+        for s in m.sentences {
+          if found == none and s.at("register", default: none) not in (none, registers.first()) {
+            found = (text: s.text, en: s.en, register: s.register, review: ())
+          }
+        }
+      }
+      if found != none { break }
+    }
+  }
+  found
+}
+
 // ---------------------------------------------------------------- pieces
 #let note-label = "NOTE"
 #let review-note(t, fill: review-c) = block(
@@ -118,6 +149,12 @@
   [.]
 })
 
+// After the English of a sentence in a non-default register: " · polite".
+#let rmark(s) = {
+  let r = s.at("register", default: none)
+  if r != none and r != registers.first() { text(style: "normal", fill: faint)[ · #r] }
+}
+
 #let gmark(nums) = if nums.len() > 0 {
   h(0.2em)
   let mark = super(typographic: false, size: 6.4pt, baseline: -0.45em,
@@ -132,7 +169,7 @@
   let cells = ()
   for s in items {
     let t = text(size: size, target(s.text)) + gmark(s.at("grammar", default: ()))
-    let en = text(size: size - 0.5pt, style: "italic", fill: muted, s.en)
+    let en = text(size: size - 0.5pt, style: "italic", fill: muted, { s.en; rmark(s) })
     if RTL { cells.push(en); cells.push({ set text(dir: rtl); t }) } else { cells.push(t); cells.push(en) }
     let ahead = s.at("ahead", default: ())
     if ahead.len() > 0 {
@@ -192,8 +229,8 @@
   context {
     let num = text(size: 34pt, fill: accent, number-type: "lining", str(e.order))
     let indent = measure(num).width + 4mm
-    // niqqud hangs below the line: an RTL headword needs more room above the next line
-    set par(justify: false, leading: if RTL { 0.9em } else { 0.5em }, hanging-indent: indent)
+    // niqqud hangs below the line, and a Hangul headword sits low: both need more room
+    set par(justify: false, leading: if RTL { 0.9em } else if HANGUL { 0.7em } else { 0.5em }, hanging-indent: indent)
     num; h(4mm); text(size: 30pt, weight: "semibold", target(e.form))
     linebreak()
     let translit = e.at("translit", default: none)
@@ -306,6 +343,16 @@
 
   #if first-ahead != none { block(above: 0.7em, below: 1.2em, ahead-note(first-ahead)) }
 
+  #if registers.len() > 1 [
+    Every #D.language.name sentence is #registers.map(r => [_#{r}_]).join(", ", last: " or ").
+    #if registers == ("casual", "polite") [Casual speech is for friends, family and children; polite speech is for
+    strangers, older people and most adults you don't know well.]
+    #registers.slice(1).map(r => upper(r.first()) + r.slice(1)).join(" and ") sentences
+    say so after the English:
+
+    #if first-marked != none { block(above: 0.7em, below: 1.2em, pairs((first-marked,))) }
+  ]
+
   #if has-reviews [
     Ochre notes come from an automatic reviewer. They point out a sentence or
     translation that may be unusual or imprecise; read the sentence with that in
@@ -370,6 +417,7 @@
 })
 
 #let A = D.appendix
+#if A != none [
 #section-title(
   "The " + str(A.wanted) + " most common verbs",
   sub: "with full conjugation tables",
@@ -397,6 +445,7 @@
   line(length: 100%, stroke: 0.5pt + rule-c)
   for t in vb.tenses { tense-table(t) }
 }
+]
 
 // ---------------------------------------------------------------- indexes
 #let leader-row(left, right) = box(width: 100%, {
@@ -427,6 +476,10 @@
     for x in D.index {
       let first = upper(x.form.codepoints().first())   // a letter without its niqqud
       let first = initial-fold.at(first, default: first)
+      let cp = str.to-unicode(first)
+      if cp >= 0xAC00 and cp <= 0xD7A3 {   // a Hangul syllable files under its initial consonant
+        first = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ".clusters().at(calc.quo(cp - 0xAC00, 588))
+      }
       if first != initial {
         initial = first
         block(above: 0.9em, below: 0.4em, sticky: true, label-caps(first, size: 7.5pt))

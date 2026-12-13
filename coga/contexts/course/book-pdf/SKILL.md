@@ -107,6 +107,42 @@ written to and committed at that repo's root (`--push` to publish); pilots
   "infinitive <form>". Present cells written "a / b" (אֲנִי, אֲנַחְנוּ) fit
   the 31 mm form column on one line (longest: מְדַבְּרִים / מְדַבְּרוֹת).
 
+## Korean (owner, 2026-12-13)
+
+- Fonts: Noto Serif KR and Noto Sans KR (OFL), listed after EB Garamond /
+  Source Sans 3 and the Hebrew fonts, so they supply only Hangul; credited in
+  the colophon through `script-fonts`. The vendored copies are the noto-cjk
+  `SubsetOTF/KR` files cut down further to Hangul only (jamo and syllables;
+  no Hanja, Latin or kana) with fontTools `pyftsubset`, as noted in
+  `fonts/OFL-Noto*KR.txt`: Serif Regular, Medium, SemiBold, Sans Regular,
+  Medium, 15 MB in all. The owner chose to keep every weight over dropping
+  Serif Medium (11 MB) or cutting to the 2,350 common syllables (3 MB; a rare
+  syllable would print as a blank box with no warning). Typst picks Sans
+  Medium for the semibold sans labels (title page, index initials).
+- Line breaking: Typst with `lang: "ko"` breaks between any two Hangul
+  syllables (Unicode line breaking). A show rule boxes every space-delimited
+  run that contains Hangul, with its punctuation and particle hyphens, so lines
+  break only at spaces. Checked by tool: with the rule, the full book's
+  extracted text has no line ending mid-word (17 without it). A box cannot wrap;
+  Korean words are short, so this is accepted.
+- Register: `registers` in `language.toml` puts `language.registers` and each
+  sentence's and grammar example's `register` in the model (other models
+  unchanged). The first register (casual) is the default and unmarked; a polite
+  sentence gets ` · polite` in grey after its English (owner picked this over a
+  small-caps tag after the Korean on non-default or on all sentences). The
+  how-to-use page explains it once, with the book's first polite sentence as its
+  sample. The headword carries no mark: its translation already says
+  "(polite)".
+- No verb appendix: Korean has no `verbs.json`, and the book has no appendix
+  (`appendix: null` in the model).
+- The word index files a Hangul syllable under its initial consonant (ㄱ, ㄲ,
+  ㄴ …), in the jamo order the sort key already gives.
+- A headword in Hangul gets 0.7 em leading (0.5 for Latin) so the
+  romanization line under it doesn't crowd it.
+- Data, not template: a meaning that can never have a sentence of its own goes
+  in the form that carries it. Entry 14 는's present-modifier meaning (always
+  written on a verb: 있는, 하는) was dropped; it is taught on 있는 (#72).
+
 ## Verifying a template change (2026-12-06)
 
 - "German unchanged" means: rebuild the German book model
@@ -126,5 +162,7 @@ Full 1–1,000 book (2026-11-29): 1,142 pages, 11.8 MB, ~6 s, 0.8 GB peak RAM.
 French 1–1,000 (2026-12-06): 1,176 pages, 12.5 MB, ~8 s; four pages per verb
 (ten tenses), as for German.
 Hebrew 1–100 (2026-12-11): 172 pages, ~1 s.
+Korean 1–100 (2026-12-13): 114 pages, 1.5 MB, ~4 s.
 Build time and size are not a constraint at this scale. The full PDF is
-tracked in git in the course repo (TowerOfLLM-German, TowerOfLLM-French), not in the hub.
+tracked in git in the course repo (TowerOfLLM-German, TowerOfLLM-French,
+TowerOfLLM-Hebrew, TowerOfLLM-Korean), not in the hub.

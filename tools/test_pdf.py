@@ -273,5 +273,73 @@ class Direction(unittest.TestCase):
             self.assertTrue(out.read_bytes().startswith(b"%PDF"))
 
 
+class Registers(unittest.TestCase):
+    """language.toml `registers` (Korean) and a language without verbs.json."""
+
+    def setUp(self):
+        self.book = pick_book(load_config(EXAMPLE), None)
+
+    def variant(self, d: str, name: str = "german", registers: bool = True,
+                verbs: bool = True) -> Path:
+        import shutil
+        from tools.schema import Entry, Grammar, dump_json, load_json
+        root = Path(d) / name
+        shutil.copytree(EXAMPLE, root)
+        if registers:
+            toml = root / "language.toml"
+            toml.write_text(toml.read_text(encoding="utf-8").replace(
+                "[[books]]", 'registers = ["casual", "polite"]\n\n[[books]]', 1), encoding="utf-8")
+            for p in (root / "json" / "entries").glob("*.json"):
+                e = load_json(Entry, p)
+                for mn in e.meanings:
+                    for i, sn in enumerate(mn.sentences):
+                        sn.register = "polite" if i == 0 else "casual"
+                dump_json(e, p)
+            g = load_json(Grammar, root / "json" / "grammar.json")
+            for c in g.concepts:
+                for x in c.examples:
+                    x.register = "casual"
+            dump_json(g, root / "json" / "grammar.json")
+        if not verbs:
+            (root / "json" / "verbs.json").unlink()
+        return root
+
+    def test_no_registers_no_new_keys(self):
+        # book models of languages without registers stay as they were
+        m = build_model(EXAMPLE, self.book, to=2)
+        self.assertNotIn("registers", m["language"])
+        sents = [s for e in m["entries"] for mn in e["meanings"] for s in mn["sentences"]]
+        self.assertTrue(sents and all("register" not in s for s in sents))
+        examples = [x for e in m["entries"] for c in e["grammar"] for x in c["examples"]]
+        self.assertTrue(examples and all("register" not in x for x in examples))
+
+    def test_registers_in_model(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = build_model(self.variant(d), self.book, to=2)
+        self.assertEqual(m["language"]["registers"], ["casual", "polite"])
+        sents = [s for e in m["entries"] for mn in e["meanings"] for s in mn["sentences"]]
+        self.assertEqual(sents[0]["register"], "polite")      # the fixture's first sentence
+        examples = [x for e in m["entries"] for c in e["grammar"] for x in c["examples"]]
+        self.assertTrue(examples and all(x["register"] == "casual" for x in examples))
+
+    def test_no_verbs_no_appendix(self):
+        # no verbs.json and no illustrative copy (docs/example/<name>): no appendix
+        with tempfile.TemporaryDirectory() as d:
+            m = build_model(self.variant(d, "xx", verbs=False), self.book, to=2)
+        self.assertIsNone(m["appendix"])
+        self.assertFalse([w for w in m["warnings"] if "verbs" in w])
+
+    def test_compile_registers_without_verbs(self):
+        try:
+            import typst  # noqa: F401
+        except ImportError:
+            self.skipTest("typst not installed")
+        with tempfile.TemporaryDirectory() as d:
+            m = build_model(self.variant(d, "xx", verbs=False), self.book, to=2)
+            out = Path(d) / "t.pdf"
+            compile_pdf(m, out)
+            self.assertTrue(out.read_bytes().startswith(b"%PDF"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -68,7 +68,7 @@ Course repo (TowerOfLLM-German), outputs at the root:
 json/
   words.json                   word forms in learning order
   grammar.json                 grammar concepts, each with the entry that introduces it
-  verbs.json                   the 20 most common verbs, fully conjugated (PDF appendix)
+  verbs.json                   the 20 most common verbs, fully conjugated (PDF appendix; optional, Korean has none)
   entries/00001 ich.json       one file per word form
 audio/00001 ich.mp3            one file per entry, same stem as its JSON
 first 1000 german words.pdf    one per [[books]] entry: filename = `file` + .pdf
