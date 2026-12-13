@@ -339,3 +339,13 @@ checks:
   - command: pdffonts + line-break check on the pushed Korean PDF (implement)
     result: 5 KR fonts embedded; 0 mid-word breaks
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/render-the-korean-1-100-book-pdf`
+Recorded: 2026-12-13T14:15:59+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: author must be a string.
