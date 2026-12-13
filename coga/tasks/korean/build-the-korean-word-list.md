@@ -316,3 +316,13 @@ Recorded: 2026-12-13T08:29:21+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: gh pr edit failed: GraphQL: Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. (repository.pullRequest.projectCards)
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/build-the-korean-word-list`
+Recorded: 2026-12-13T08:29:33+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation conflict: human edits or malformed generated title/body; preserve edits outside the markers and reconcile preparation before rerunning.
