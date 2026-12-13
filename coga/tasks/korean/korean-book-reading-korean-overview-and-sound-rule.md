@@ -1,6 +1,6 @@
 ---
 title: 'Korean book: Reading Korean overview and sound-rule boxes'
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - course/book-pdf
