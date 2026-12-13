@@ -25,7 +25,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
@@ -157,3 +157,52 @@ branch: batch-api-cached-retries
 - Cached retries (both modes): attempt-1 user message = 2 blocks; block 1 (KNOWN FORMS to batch start, names, prior concepts, original context) with cache_control 5m; block 2 = WRITE THESE. Retry reuses block 1 verbatim, retry-only parts after it. French log: 74/101 batches retry, attempt 1 median 104 s (max 173 s), so 5m TTL suffices in direct mode.
 - `--batch-api`: one-request batch per call, schema via SDK `to_json_output_format` (same schema as stream). Batches reject `fallbacks`: a refusal is resent directly (stream + fallbacks, full price). In-flight batch id + request hash persisted under cache/generate/; resume collects instead of resubmitting. System prompt 1h TTL in batch mode.
 - Usage: batch x0.5, 1h writes 2x.
+
+## Implement handoff (2026-12-13)
+
+Done on `batch-api-cached-retries` (one commit, pushed). Everything in the plan is in; no deviations.
+
+- `tools/generate.py`: `batch_prompt` split into `batch_prefix` + `targets_block` (`batch_blocks` returns both; joined = old text). `generate_entries` sends `[prefix, ...]`; partial retries use `partial_retry_block` (kept concepts, kept entries, redo lines with forms from the batch start, so the same forms are allowed) + `retry_prompt`; wrong-entries retry = `[prefix, targets + retry_prompt]` (joined = old text). `Generator.call` accepts str (request unchanged) or a block list (`user_content`: cache_control on the second-to-last block). `Generator(batch_api=True)`: `call_batch` / `batch_params` / `_wait`; pending ids in `cache/generate/pending-batches.json` (pruned after 29 days), removed once the result is read; errored (non-invalid) / expired / canceled batches resubmitted up to 3 times; refusal resent via `call_direct`. `Usage` gains `cache_write_1h` (2x) and `batched` (x0.5). `--batch-api` on both `run` and `--fill-ahead`.
+- Review-call caching not done (optional): its prompt (`known_block(b_hi)` + content) shares no prefix with attempt 1. The pilot shows its 1h system-prompt cache hits from the second batch on.
+- Pilot (French 1001-1020, `--batch-api --no-commit`, log `cache/generate/french-20261213-100553-claude-opus-5-5.jsonl`): $0.47, 0 dropped, 2 batches. Both retries read the whole prefix from cache (32,215 and 31,897 tokens; ~6k uncached instead of ~26-32k). The system prompt (4,004) and review system (1,370) hit the 1h cache in batch 2. Every batch took 107-164 s (no slower than direct). Final line: `in 31657 (+69486 cached, +61478 cache-write, 5374 of it 1h), out 24293, batch price; est. cost $0.47`. The French checkout was cleaned afterwards (entries deleted, grammar.json restored; `git status` empty).
+- Before/after retry prompt for the PR (French 101-110, 103 and 107 redone): `cache/pr-batch-api/retry-before.txt`, `retry-after.txt` (script `retry_demo.py` next to them). The only differences are block order and wording: KNOWN FORMS stops at the batch start (100) instead of 102, so redo lines list forms from 101; kept concepts and entries get their own sections after block 1.
+- Next steps (review / open-pr): put the retry before/after in the PR body; mention that the 5m user-prefix TTL held in batch mode because batches finished in about 2 min. If batch latency grows past 5 min, retries miss the cache and only pay the 0.25x write.
+
+## PR
+
+```yaml
+title: "generate: --batch-api and cached retry prefix"
+author: claude
+author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch.
+head: 70ac90978377d140fd67a6788aed8e860e050e13
+base: 0873889fec71158fbf98c939aa574ab9ce68103a
+depth: careful
+rationale: Changes the prompts and request shape of paid content generation; retry wording changed (owner-allowed) and a new batch/resume path was added.
+implementation: Attempt-1 user message split into a cached prefix block and the target list (joined text unchanged). Retries reuse the prefix and append kept concepts/entries, redo targets and problems. Opt-in --batch-api sends each call as a one-request Message Batch with pending-id resume, a direct resend on refusal, and batch/1h prices in Usage.
+deviations: None from the agreed plan. Review-call caching skipped (optional; no shared prefix).
+limitations: The 5m user-prefix TTL relies on batches finishing in under ~5 min (pilot ~107 s). The prompt dump does not cover per-batch user messages; the attempt-1 pin test and the before/after retry sample cover those.
+files:
+  tools/generate.py: Prompt blocks, cached retries, Generator batch mode and resume, Usage pricing, --batch-api flag and docstring.
+  tools/test_generate.py: Pin attempt-1 text, retry prefix reuse, user_content, Usage prices, batch params, pending resume, resubmit on expiry, CLI flag.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: No code review yet; it belongs to a later workflow step.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 70ac90978377d140fd67a6788aed8e860e050e13
+    base: 0873889fec71158fbf98c939aa574ab9ce68103a
+    detail: Ran 361 tests, OK.
+  - command: course/new-language prompt and schema dump (german french hebrew), main vs branch
+    status: passed
+    head: 7ff2e9406cdefc56776a997cc0673f66a08b9bad
+    base: aa01a11d8a66b3e34d0fcd96a757dd49d462b8af
+    detail: diff -r printed nothing ("unchanged"). Ran before the rebase; the rebase brought in only this ticket's own ticket edit, so tools/ is the same tree at head.
+  - command: .venv-tools/bin/python -m tools.generate french --repo ../TowerOfLLM-French --from 1001 --to 1020 --no-commit --batch-api
+    status: passed
+    head: 7ff2e9406cdefc56776a997cc0673f66a08b9bad
+    base: aa01a11d8a66b3e34d0fcd96a757dd49d462b8af
+    detail: Paid pilot, $0.47, 0 dropped; retries read 32,215 / 31,897 cached tokens; usage line shows "batch price" and 1h writes. Same tools/ tree as head.
+```

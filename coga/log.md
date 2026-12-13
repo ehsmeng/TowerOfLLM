@@ -684,3 +684,4 @@
 2026-12-13 09:55 v1 [tools/halve-generate-costs-with-the-batches-api-and-cach] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-13 09:55 v1 [tools/halve-generate-costs-with-the-batches-api-and-cach] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-13 09:55 v1 [tools/halve-generate-costs-with-the-batches-api-and-cach] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-13 10:20 v1 [tools/halve-generate-costs-with-the-batches-api-and-cach] [agent:claude] advanced to step 2 (peer-review) → codex — Batches API + cached retries in; French pilot 1001-1020: $0.47, retries hit the cache
