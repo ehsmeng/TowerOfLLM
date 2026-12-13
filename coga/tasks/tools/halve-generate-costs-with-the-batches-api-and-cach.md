@@ -150,6 +150,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/44
 branch: batch-api-cached-retries
 
 ## Plan (agreed with owner 2026-12-13)
@@ -187,7 +188,7 @@ author: claude
 author_evidence: Implement session and peer-review fixes both ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch.
 head: f78111f8e6af83b3a035bddbebc9b097dbd7c922
 base: 766165a7fd259581d4a3cdac7a2fa28defce65b3
-depth: careful
+depth: deep
 rationale: Changes the prompts and request shape of paid content generation; retry wording changed (owner-allowed); adds a batch path with an on-disk answer cache that decides when paid answers are reused.
 implementation: Attempt-1 user message split into a cached prefix block and the target list (joined text unchanged). Retries reuse the prefix and append kept concepts/entries, redo targets and problems. Opt-in --batch-api sends each call as a one-request Message Batch, with batch and 1h prices in Usage and a direct resend on refusal. Each request is recorded in cache/generate/batches/<hash>.json, first with its batch id and then with its validated answer. Resume collects running batches and reuses answers, so no attempt is paid for twice. --reroll (implied by --force) asks again. A batch that fails on content forgets its answers.
 deviations: The plan's pending-id file became a saved-answer cache (owner decision in peer review, 2026-12-13). Review-call caching skipped (optional; no shared prefix).
