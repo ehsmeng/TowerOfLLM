@@ -1,7 +1,9 @@
 """Tests for the optional tools/frequency.py hooks (SHORT_WORDS, SHARED, SCRIPT,
-TOKEN_RE, preprocess), the French hooks in french/wordlist.py (elision,
+TOKEN_RE, preprocess, read_corpus, DEDUPE, registers), the French hooks in french/wordlist.py (elision,
 inversion, numbers, 1990 spelling) and the Hebrew hooks in hebrew/wordlist.py
-(niqqud from nakdan output, prefixes, names); the nakdan itself is not run."""
+(niqqud from nakdan output, prefixes, names) and the Korean hooks in korean/
+(subtitle reading, forms and registers from Kiwi's morphemes); neither the
+nakdan nor Kiwi is run."""
 
 from __future__ import annotations
 
@@ -10,7 +12,11 @@ import types
 import unicodedata
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import mock
 
+from korean import corpus as ko_corpus, kiwi as ko_kiwi
+from tools import frequency
 from tools.frequency import count_forms, load_language_module, tokens
 
 REPO = Path(__file__).resolve().parent.parent
@@ -228,6 +234,102 @@ class FrenchHooks(unittest.TestCase):
         self.assertEqual(self.fr.modernize("Dieu"), "Dieu")
         self.assertTrue(self.fr.is_excluded("Tom"))
         self.assertFalse(self.fr.is_excluded("France"))
+
+
+class BuildHooks(unittest.TestCase):
+    """read_corpus, DEDUPE and registers, through frequency.build."""
+
+    def build(self, **hooks):
+        lang = plain_lang(EXPORT_URL="x", read_corpus=lambda p: iter(enumerate(["Ja gut", "Ja gut", "gut so"], 1)),
+                          **hooks)
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "language.toml").write_text('code="xx"\nname="X"\nnative_name="X"\nword_count=3\n'
+                                                'max_reorder=50\nsource="s"\nregisters=["casual"]\n')
+            with mock.patch.object(frequency, "load_language_module", lambda r: lang), \
+                 mock.patch.object(frequency, "fetch", lambda u, r: frequency.Download(root, "u", "h", "d")):
+                return frequency.build(root)
+
+    def test_dedupe_is_the_default(self):
+        wl = self.build()
+        self.assertEqual({w.form: w.count for w in wl.words}, {"gut": 2, "ja": 1, "so": 1})
+        self.assertIn("1 near-duplicates dropped", wl.notes)
+        self.assertTrue(all(w.register is None for w in wl.words))
+
+    def test_repeats_kept_and_registers_set(self):
+        wl = self.build(DEDUPE=False, registers=lambda counts: {"ja": "casual"} if counts["ja"] == 2 else {})
+        self.assertEqual({w.form: (w.count, w.register) for w in wl.words},
+                         {"gut": (3, None), "ja": (2, "casual"), "so": (1, None)})
+        self.assertIn("3 lines counted, repeats included", wl.notes)
+
+
+def morphs(spec: str) -> list[ko_kiwi.Morph]:
+    """"form/TAG/start/len ..." as korean/kiwi.py caches it."""
+    return ko_kiwi.read_line(f"1\tx\t{spec}")[2]
+
+
+class KoreanHooks(unittest.TestCase):
+    """The morphemes below are Kiwi 0.25.1's output for each line."""
+
+    def forms(self, line: str, spec: str) -> str:
+        return " ".join(u.form for u in ko_kiwi.units(line, morphs(spec)))
+
+    def registers(self, line: str, spec: str) -> dict:
+        return {u.form: r for u in ko_kiwi.units(line, morphs(spec)) if (r := ko_kiwi.register(u))}
+
+    def test_contraction_whole_particle_split(self):
+        self.assertEqual(self.forms("난 학교에 갔어요.", "나/NP/0/1 ᆫ/JX/0/1 학교/NNG/2/2 에/JKB/4/1 "
+                                    "가/VV/6/1 었/EP/6/1 어요/EF/7/2 ./SF/9/1"), "난 학교 에 갔어요")
+
+    def test_whole_pronouns_and_missing_spaces(self):
+        self.assertEqual(self.forms("내가 할수있어요", "나/NP/0/1 가/JKS/1/1 하/VV/3/1 ᆯ/ETM/3/1 수/NNB/4/1 "
+                                    "있/VA/5/1 어요/EF/6/2"), "내가 할 수 있어요")
+        self.assertEqual(self.forms("누가 그랬어?", "누구/NP/0/1 가/JKS/1/1 그러/VV/3/2 었/EP/4/1 어/EF/5/1 ?/SF/6/1"),
+                         "누가 그랬어")
+
+    def test_copula_and_plural_split(self):
+        self.assertEqual(self.forms("친구들이에요", "친구/NNG/0/2 들/XSN/2/1 이/VCP/3/1 에요/EF/4/2"), "친구 들 이에요")
+
+    def test_noun_verb_stays_whole(self):
+        self.assertEqual(self.forms("사랑해요", "사랑/NNG/0/2 하/XSV/2/1 어요/EF/2/2"), "사랑해요")
+
+    def test_polite_particle_after_particle_is_split(self):
+        self.assertEqual(self.forms("잠깐만요!", "잠깐/NNG/0/2 만/JX/2/1 요/EF/3/1 !/SF/4/1"), "잠깐 만 요")
+
+    def test_spelling_fixed_by_tag(self):
+        self.assertEqual(self.forms("내 꺼야", "나/NP/0/1 의/JKG/0/1 꺼/NNB/2/1 이/VCP/3/0 야/EF/3/1"), "내 거 야")
+        self.assertEqual(self.forms("친구에요", "친구/NNG/0/2 이/VCP/2/0 에요/EF/2/2"), "친구 예요")
+        self.assertEqual(self.forms("할께요", "하/VV/0/1 ᆯ께요/EF/0/3"), "할게요")
+
+    def test_digits_and_punctuation_are_no_forms(self):
+        self.assertEqual(self.forms("3시!", "3/SN/0/1 시/NNB/1/1 !/SF/2/1"), "시")
+
+    def test_register_from_final_ending(self):
+        self.assertEqual(self.registers("있어.", "있/VA/0/1 어/EF/1/1 ./SF/2/1"), {"있어": "casual"})
+        self.assertEqual(self.registers("있어요", "있/VA/0/1 어요/EF/1/2"), {"있어요": "polite"})
+        self.assertEqual(self.registers("감사합니다", "감사/NNG/0/2 하/XSA/2/1 ᆸ니다/EF/2/3"), {"감사합니다": "polite"})
+
+    def test_connective_endings_have_no_register(self):
+        self.assertEqual(self.registers("기다려 줘", "기다리/VV/0/3 어/EC/2/1 주/VX/4/1 어/EF/4/1"), {"줘": "casual"})
+        self.assertEqual(self.registers("오니까", "오/VV/0/1 니까/EC/1/2"), {})
+
+    def test_form_register_needs_a_clear_share(self):
+        lang = load_language_module(REPO / "korean")
+        lang._registers["casual"].update({"있어": 60, "저": 3, "해": 50})
+        lang._registers["polite"].update({"저": 57, "있어요": 99, "해": 10})
+        self.assertEqual(lang.registers({"있어": 100, "있어요": 100, "저": 200, "해": 100}),
+                         {"있어": "casual", "있어요": "polite"})
+
+    def test_subtitle_lines_cleaned(self):
+        self.assertEqual(ko_corpus.clean('<time id="T1S" value="0" />\n- \u202a(웃음) 안녕 &amp; 잘 가\n'), "안녕 & 잘 가")
+        self.assertEqual(ko_corpus.clean("자막 제작: 홍길동"), "")
+        self.assertEqual(ko_corpus.clean("OK!"), "")
+
+    def test_one_subtitle_per_recent_title(self):
+        p = "OpenSubtitles/raw/ko/"
+        self.assertEqual(ko_corpus.members([(p + "2009/1/a.xml", 9), (p + "2015/2/b.xml", 5), (p + "2015/2/c.xml", 7),
+                                            (p + "2015/3/d.xml", 1), ("INFO", 3)]),
+                         [p + "2015/2/c.xml", p + "2015/3/d.xml"])
 
 
 if __name__ == "__main__":

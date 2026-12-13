@@ -2,3 +2,4 @@ anthropic
 pydantic>=2
 typst>=0.15
 simplemma>=2.0  # tools/verbs.py: base of forms without an entry
+kiwipiepy==0.25.1  # korean/kiwi.py: word list (Apache-2.0); keep in step with kiwi.VERSION
