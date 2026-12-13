@@ -163,6 +163,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/46
 branch: korean-content-1-100
 
 ## Owner decisions (2026-12-13, attended)
@@ -233,7 +234,7 @@ author: claude
 author_evidence: Implemented by Claude Opus 5.5 (claude-opus-5-5) in this attended coga launch.
 head: 4fed830147753d0e6059783d08b0fed2ee08a075
 base: 459a2d0d8960c3bb925938cd079d5aa13bcafefc
-depth: standard
+depth: skim
 rationale: Small Korean-only code change (cast constants, Kiwi user words, one check_text rule) plus context docs; no shared tools/ code touched.
 implementation: Six vowel-final given names and six cities as names.txt person/place lines and korean/wordlist.py PEOPLE/CITIES/PLACES/NOT_CAST; analyze registers them as Kiwi NNP user words; check_text reports any other names.txt person/place. Contexts document the Korean content run and hooks.
 deviations: Verb appendix not made (owner decision); entry 92 meaning dropped by hand in the course repo.
