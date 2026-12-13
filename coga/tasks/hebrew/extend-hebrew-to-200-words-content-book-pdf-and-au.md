@@ -1,6 +1,6 @@
 ---
 title: 'Extend Hebrew to 200 words: content, book PDF and audio for 101-200'
-status: draft
+status: active
 owner: ehsmeng
 contexts:
 - hebrew/word-list
