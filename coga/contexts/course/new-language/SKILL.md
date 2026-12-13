@@ -197,9 +197,12 @@ Known gaps:
 - It doesn't cover per-batch user messages, `tools/book.typ` (compare rendered
   pages, see `course/book-pdf` § "Verifying a template change") or the
   list-building code in `tools.frequency` (finished lists are never rebuilt).
+- The `words.json` diff in step 1 compares with `origin/main`, so it misses a
+  list that was already pushed; `git log -- json/words.json` there shows that.
 - Hebrew verb prompts, and every language's content prompts, have no pinned
   hash in the tests; only the script compares them.
 - Audio has no unchanged check beyond `tools/test_audio.py`. Keep other
   languages' table rows as they are. Seeds are fixed per line and attempt, so
-  re-recording a word on the GPU should reproduce its unchanged lines
-  (`course/audio`), but nobody has made that a check.
+  re-recording a word on the GPU should reproduce its unchanged lines, except
+  two-sentence lines recorded before `SENTENCE_PAUSE` (2026-12-12: German and
+  French); see `course/audio`. Nobody has made that a check.
