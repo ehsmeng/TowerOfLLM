@@ -100,4 +100,7 @@ clean. Audit additions are not reviewed (shared known gap).
 
 ## Course repo practice
 
-Commit locally; push only after the owner has reviewed the range.
+Commit locally; push only after the owner has signed off the range. 1-100:
+signed off and pushed 2026-12-13 (HEAD 2136ebd). The owner does not read
+Korean, so the sign-off found no obvious problems but is not a language
+review; a native-speaker check of 1-100 is still worth having.

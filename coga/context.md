@@ -11,7 +11,7 @@ TowerOfLLM uses an LLM to build vocabulary courses for English speakers: a
 frequency-ordered "n+1" book with example sentences and grammar notes, plus one
 audio file per word entry. There are two courses so far, German (the first)
 and French, and a Hebrew proof of concept in progress (book 1 = 100 words,
-right to left, every form with niqqud), and Korean started (entries 1-100 generated, in owner review;
+right to left, every form with niqqud), and Korean started (entries 1-100 generated and pushed;
 book 1 = 100 words, casual and polite). Every language mirrors the same layout and reuses the
 language-neutral code in `tools/`.
 
