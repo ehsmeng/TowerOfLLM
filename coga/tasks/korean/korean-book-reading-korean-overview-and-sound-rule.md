@@ -1,6 +1,6 @@
 ---
 title: 'Korean book: Reading Korean overview and sound-rule boxes'
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - course/book-pdf
@@ -24,7 +24,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 agent: claude
 ---
 
