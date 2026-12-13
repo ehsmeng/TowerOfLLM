@@ -23,7 +23,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 ---
 
 ## Description
@@ -228,4 +228,87 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 branch: korean-book
 
-Plan: vendor Noto Serif/Sans KR (OFL) as script fonts; register in the model only for languages with `registers`; Korean word-boxing show rule for line breaking; guard for missing verbs.json; pilot (--to) for owner approval before the full run.
+## Implement handoff (2026-12-13)
+
+Done in implement (attended; owner present):
+- Hub branch `korean-book` pushed, head 694bd8b (one commit on origin/main 7c6d51b).
+  Changes: `tools/book.typ` (Noto Serif/Sans KR in serif/sans + script-fonts;
+  Hangul word-boxing show rule; register mark; how-to-use register paragraph with
+  the first polite sentence as sample; appendix guard; Hangul index initials by
+  initial consonant; 0.7em headword leading for Hangul), `tools/pdf.py`
+  (`language.registers` + `register` on sentences/examples only when language.toml
+  has registers; no verbs.json and no illustrative copy -> `appendix: null`;
+  docstring), `tools/test_pdf.py` (new `Registers` class, 4 tests), fonts (5 KR
+  OTFs subset to Hangul, 15 MB, + 2 OFL texts), `docs/format.md` (verbs.json
+  optional), `coga/context.md` (398 tests), `course/book-pdf` new "Korean" section.
+- Korean PDF pushed to TowerOfLLM-Korean origin/main 5a46c40 (114 pages, 1.5 MB).
+  Also there: 9aa25d2 drops entry 14 는's sentence-less present-modifier meaning.
+
+Owner decisions (this session):
+- Register look: option C, grey ` · polite` after the English; casual (first
+  register) unmarked; grammar examples marked the same way; no headword mark.
+  Rejected: A (small-caps POLITE after the Korean, non-default only), B (tag on every sentence).
+- Fonts: keep all weights (Serif R/M/SB, Sans R/M; 15 MB). Rejected: drop Serif
+  Medium (11 MB), 2,350-syllable cut (3 MB).
+- Entry 14: owner first asked for ahead sentences; `tools.generate --fill-ahead`
+  failed 4 attempts ("does not use the form 는": the modifier is always written
+  on a verb, 있는/하는 are separate forms). Owner then said "do what you think is
+  best": meaning dropped, taught on 있는 (#72, grammar modifier.present_neun).
+
+Verification:
+- Line breaking: Typst `lang: "ko"` alone breaks mid-word (tested). With the
+  box rule, a tool check over `pdftotext` output (line-end tokens vs Hangul
+  words in the model) finds 0 mid-word breaks (1 false positive: title "건 = 거 + 는"
+  followed by its paragraph); the same check finds 17 without the rule.
+  (`pdftotext -raw` drops inter-word spaces in all books; use default mode.)
+- `pdffonts`: all 5 KR fonts embedded (subset).
+- German/French/Hebrew: models identical except `built`; full PDFs byte-identical
+  after stripping dates/IDs (baseline rendered before any change).
+- Korean data: `tools.schema validate` 0 errors, `tools.checker` 0 problems.
+
+Next steps: review; if review changes the template, re-render and push the Korean
+PDF again (`python -m tools.pdf korean --repo ../TowerOfLLM-Korean --push`) and
+redo the German/French/Hebrew diff. Then the hub PR.
+
+## PR
+
+```yaml
+title: "Render Korean books: Hangul fonts, registers, word-level line breaks"
+author:
+  agent: claude
+  model: claude-opus-5-5
+  session: attended implement session (coga launch)
+head: 694bd8b22aa2406a267fa507477a214774c0a644
+base: 7c6d51b03c8a2627c265689d8da38da99d66bc6b
+review_depth: standard
+review_depth_rationale: >
+  Template and model change shared by every language; risk is regressions in
+  the German/French/Hebrew books, covered by the byte-level model/PDF diff.
+implementation: >
+  Language-neutral additions keyed on the data: Hangul in native_name (fonts,
+  word boxing, index initials, headword leading), language.toml registers
+  (register marks), missing verbs.json (no appendix).
+deviations:
+  - Index initials grouped by Hangul initial consonant (not in the ticket; needed for a usable Korean index).
+  - Korean data change (entry 14 meaning dropped), owner-approved, in the course repo.
+limitations:
+  - Fonts add 15 MB to the hub (owner accepted).
+  - The register explanation sentence is worded for casual/polite only (shown only when registers are exactly those).
+files:
+  tools/book.typ: Hangul fonts, word boxing, register marks and legend, appendix guard, index initials
+  tools/pdf.py: register in model only with registers; no-verbs appendix null; docstring
+  tools/test_pdf.py: Registers tests (model keys, no-verbs, compile)
+  fonts/NotoSerifKR-*.otf, fonts/NotoSansKR-*.otf: Hangul script fonts (OFL, subset)
+  fonts/OFL-NotoSerifKR.txt, fonts/OFL-NotoSansKR.txt: licences with subset note
+  docs/format.md: verbs.json optional
+  coga/context.md: test count 398
+  coga/contexts/course/book-pdf/SKILL.md: Korean decisions, measured size
+review: not run (no code review yet; owner approved the pilot look, which is not code review)
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    result: Ran 398 tests, OK (on the committed tree before rebase; rebase only added coga state)
+  - command: rebuild de/fr/he models and PDFs, diff vs baseline
+    result: identical except built / PDF dates and IDs
+  - command: pdffonts + line-break check on the pushed Korean PDF
+    result: 5 KR fonts embedded; 0 mid-word breaks
+```

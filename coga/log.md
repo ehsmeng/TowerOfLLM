@@ -737,3 +737,4 @@
 2026-12-13 14:14 v1 [korean/render-the-korean-1-100-book-pdf] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-13 14:14 v1 [korean/render-the-korean-1-100-book-pdf] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-13 14:14 v1 [korean/render-the-korean-1-100-book-pdf] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-13 15:03 v1 [korean/render-the-korean-1-100-book-pdf] [agent:claude] advanced to step 2 (peer-review) → codex
