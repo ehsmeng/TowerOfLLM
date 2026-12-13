@@ -195,7 +195,8 @@ Full 1–1,000 book (2026-11-29): 1,142 pages, 11.8 MB, ~6 s, 0.8 GB peak RAM.
 French 1–1,000 (2026-12-06): 1,176 pages, 12.5 MB, ~8 s; four pages per verb
 (ten tenses), as for German.
 Hebrew 1–100 (2026-12-11): 172 pages, ~1 s.
-Korean 1–100 (2026-12-13): 114 pages, 1.5 MB, ~4 s.
+Korean 1–100 (2026-12-13): 114 pages, 1.5 MB, ~4 s; with the overview and
+sound boxes (2026-12-14): 120 pages, 1.6 MB, ~8 s.
 Build time and size are not a constraint at this scale. The full PDF is
 tracked in git in the course repo (TowerOfLLM-German, TowerOfLLM-French,
 TowerOfLLM-Hebrew, TowerOfLLM-Korean), not in the hub.
