@@ -2,6 +2,11 @@
 title: Halve generate costs with the Batches API and cached retries
 status: draft
 owner: ehsmeng
+contexts:
+- course/new-language
+- german/content-generation
+- french/content-generation
+- hebrew/content-generation
 workflow:
   name: code/with-review
   steps:
@@ -23,6 +28,9 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+agent: claude
+secrets:
+- TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
@@ -35,9 +43,8 @@ Measured on the French 1-1000 Opus 5.5 run (cache/generate/french-20261206-08400
 
 2. Cached retries. A retry today resends the first attempt's prompt uncached (about 26k input tokens per retry). Restructure the user message so the part shared with attempt 1 is a first content block with cache_control and the violations and kept entries follow it, so retries read it from cache; also consider caching the shared block for the review call. Check the minimum cacheable length, and that the prompt text the model sees is unchanged apart from block boundaries.
 
-Done means: both in, the German/French/Hebrew prompt and schema dump from course/new-language "Proving the other courses did not change" shows no differences other than the named block split, the tests pass, and a short pilot (e.g. Korean or a --no-commit trial range) shows the cache reads and batch pricing in the usage line. Effort and batch size are not changed here (owner, 2026-12-13); a lower-effort pilot is a separate decision.
+Done means: both in, the German/French/Hebrew prompt and schema dump from course/new-language "Proving the other courses did not change" shows no differences other than the named block split, the tests pass, and a short pilot shows the cache reads and batch pricing in the usage line. The pilot is a French `--no-commit` trial range of 10-20 entries run with `--batch-api`, which needs at least one retry or review call to show cache reads; leave the French course checkout clean afterwards (owner, 2026-12-13). Korean can't be the pilot: it has no generate hooks yet (`korean/wordlist.py` has no `PROMPT`). Effort and batch size are not changed here (owner, 2026-12-13); a lower-effort pilot is a separate decision.
 
-Attach contexts: course/new-language, german/content-generation, french/content-generation, hebrew/content-generation.
 
 ## Context
 
