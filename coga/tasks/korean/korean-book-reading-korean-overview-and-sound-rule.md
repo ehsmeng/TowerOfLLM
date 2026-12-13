@@ -2,6 +2,8 @@
 title: 'Korean book: Reading Korean overview and sound-rule boxes'
 status: draft
 owner: ehsmeng
+contexts:
+  - course/book-pdf
 workflow:
   name: code/with-review
   steps:
@@ -29,7 +31,67 @@ step: 1 (implement)
 
 Add a 'Reading Korean' overview (korean/script.toml, like Hebrew) before the word pages of the Korean book, and a 'Sound' box for each Korean sound-change rule on the first entry (1-50) whose headword or sentences show it, placed by tools.pdf at render time.
 
+Done when: the Korean book (`first 100 korean words.pdf`) has the overview and
+the sound boxes, re-rendered and pushed to TowerOfLLM-Korean; the hub change is on a
+branch with a PR, tests passing, German/French/Hebrew proven unchanged (models
+identical except `built`); the owner has approved the look on a pilot.
+
+### Owner decisions (2026-12-13, bootstrap/orient chat)
+- Letter sounds go in a "Reading Korean" overview before the word pages, the
+  Hebrew way (`korean/script.toml`, existing `Script` schema and template
+  section). No per-letter boxes: letters cluster in entries 1-4 (entry 2 brings
+  8 new letters, entry 4 brings 13) and boxes would bury those pages.
+- Sound-change rules get a box, styled like the grammar concept box but
+  labelled as a sound rule (e.g. "Sound"), on the first entry where the rule
+  occurs in the headword or any sentence. Detection stops after entry 50
+  (owner: "here we could assume we have seen all combos"); make the cut-off a
+  setting, not a hard-coded 50.
+- Re-processing must be cheap when sentences are added: placement is computed
+  deterministically at render time by `tools.pdf` (no LLM, nothing stored in
+  the entry JSON), so a plain re-render moves boxes. The render prints which
+  rule landed on which entry and which rules never fired before the cut-off.
+- The owner said the idea may turn out bad and be rolled back: keep it one
+  hub branch/PR plus one Korean re-render, easy to revert.
+
+### Requirements
+- Hand-written reference file (proposal: `korean/sounds.toml`, or a section of
+  `korean/script.toml`): ~15-20 rules, each with an id, an English title and a
+  short explanation. Candidates: ㅇ silent at syllable start vs "ng" at the end;
+  final-consonant neutralisation (ㅅ/ㅆ/ㅈ/ㅊ/ㅌ/ㅎ final = t, ㄱ/ㄲ/ㅋ = k, ㅂ/ㅍ = p);
+  linking (연음: final consonant moves onto a following ㅇ, 집에 -> ji-be); ㅎ
+  silent between vowels/after ㄴㄹㅁㅇ (좋아, 괜찮아); aspiration (ㄱㄷㅂㅈ + ㅎ);
+  tensing (경음화, 있다 -> it-tta); nasalisation (합니다 -> ham-ni-da); ㄹ as r
+  between vowels vs l at the end, ㄹㄹ; ㄴ+ㄹ / ㄹ+ㄴ -> ll; plain ㄱㄷㅂㅈ voiced
+  between vowels (여기 yeo-gi); double finals (ㅄ in 없어); readings of 의; 에/애
+  sound the same in modern Seoul speech. The owner checks the wording.
+- Detection per rule in code on jamo-decomposed Hangul, within one written word
+  (no cross-word sandhi). Language-specific code belongs in `korean/` (e.g. a hook
+  in `korean/wordlist.py`), with `tools/pdf.py` and `tools/book.typ` staying
+  language-neutral: other books get no new model key.
+- The box shows the triggering word from that entry as its example (with
+  romanisation if available), so it stays correct wherever the box moves.
+  Optional manual "show at entry N" override for rules spelling cannot detect
+  (e.g. tensing after a future modifier, 할 거야); add only if needed.
+- `tools/schema.py` loader + validation, tests in `tools/test_pdf.py` (and
+  `tools/test_korean.py` for detectors), `docs/format.md` and `course/book-pdf`
+  updated.
+- Verify the way `course/book-pdf` "Verifying a template change" says.
+
 ## Context
+
+### Prototype findings (orient chat, 2026-12-13)
+
+A throwaway scan of entries 1-50 (headword + sentences, within-word,
+spelling-only detectors) found the first occurrence of rules at:
+- #4 에: linking (있어, 서울에, 부산에, 밤에, 집에)
+- #7 뭐: ㄶ + ㅇ, silent ㅎ (괜찮아)
+- #21 그: tensing ㅆ+ㄷ (있다)
+- #34 없어: double final ㅄ + linking
+- #39 것: final ㅅ linking (것이에요), tensing ㅅ+ㄷ (것도)
+- #46 좋아: ㅎ + ㅇ silent ㅎ
+No nasalisation, aspiration or ㄴ/ㄹ lateralisation before 50 in current data.
+Neutralisation (final ㅅ/ㅆ = t) and voicing between vowels need their own
+detectors (not in the prototype); voicing fires at #3 여기.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
