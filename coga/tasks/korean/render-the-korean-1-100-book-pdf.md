@@ -1,6 +1,6 @@
 ---
 title: Render the Korean 1-100 book PDF
-status: draft
+status: active
 owner: ehsmeng
 agent: claude
 workflow:
