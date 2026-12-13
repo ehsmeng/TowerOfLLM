@@ -49,7 +49,14 @@ files do not say.
   credit OPUS and opensubtitles.org with links, and **delete the local copy
   (`cache/ko.zip`, `cache/korean/`) once the list is signed off**. Done
   2026-12-13, after `json/words.json` was built and pushed.
-  opensubtitles.org's own terms block automated reading and were not read.
+- opensubtitles.org's terms block automated reading; the owner read its
+  disclaimer page (2026-12-13). It forbids commercial use and allows "use and
+  distribution for non-commercial, scientific and educational purposes"; it
+  claims no ownership of the subtitles (user-made, removed on request). The
+  owner confirmed TowerOfLLM is non-commercial, so the use fits. The word
+  counts are published as CC BY 4.0, which itself allows commercial reuse; we
+  hold the counts to be facts, not the subtitle documents. If the course is
+  ever sold or used commercially, revisit this first.
 - The list can't be rebuilt afterwards without downloading 1.7 GB again; a
   final list is never rebuilt anyway.
 - Repeated lines are counted (`DEDUPE = False`): dropping them pushes everyday
