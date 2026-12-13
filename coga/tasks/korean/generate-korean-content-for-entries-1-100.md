@@ -2,6 +2,11 @@
 title: Generate Korean content for entries 1-100
 status: draft
 owner: ehsmeng
+contexts:
+- korean/word-list
+- hebrew/content-generation
+- french/content-generation
+- course/repos
 workflow:
   name: code/with-review
   steps:
@@ -23,11 +28,26 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+secrets:
+- TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
 
 Depends on korean/add-korean-register-and-word-splitting-support-to (tooling merged). Generate entries 1-100, grammar notes and verbs for the Korean course with tools.generate / tools.repair / tools.verbs, then write the korean/content-generation context.
+
+### Requirements
+- Starts only after the tooling ticket is merged.
+- Generate entries 1-100 (sentences, grammar notes, verbs) into
+  `../TowerOfLLM-Korean/json`, with every sentence marked casual or polite and
+  both registers represented across the book.
+- `tools.checker` and `tools.schema validate` pass; known-words violations are
+  fixed or flagged `ahead: true` with a reason.
+- Run the repair pass; spot-check spelling with hunspell `ko_KR`.
+- Record cost and run notes on the blackboard, then write the
+  `korean/content-generation` context (Korean counterpart of
+  `hebrew/content-generation`).
+- Owner reviews the 1-100 output before the audio and book PDF tickets start.
 
 ## Context
 

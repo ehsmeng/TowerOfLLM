@@ -2,6 +2,11 @@
 title: Add Korean register and word-splitting support to the content tools
 status: draft
 owner: ehsmeng
+contexts:
+- korean/word-list
+- hebrew/content-generation
+- french/content-generation
+- course/new-language
 workflow:
   name: code/with-review
   steps:
@@ -28,6 +33,23 @@ step: 1 (implement)
 ## Description
 
 Tooling prerequisite for korean/generate-korean-content-for-entries-1-100. Close the gaps listed under Known gaps in korean/word-list so tools.generate can run on Korean: register support, a Korean splitter for the known-words rule, and the translit field. No course content is generated here.
+
+### Requirements
+- Registers: the content tools write `register` (`casual` / `polite`, from
+  `registers` in `korean/language.toml`) on every Korean sentence and example,
+  and every `validate_entry` call passes the language's registers. Cover
+  `tools.generate`, `tools.repair`, `tools.contrib` and `tools.verbs`.
+- Known-words rule: `tools.checker` splits Korean sentences into word-list
+  forms (a splitter against the word list, as Hebrew's `bind_words`, or Kiwi
+  itself), so entry N's sentences are checked against forms 1..N.
+- Headword romanization: `translit` is filled for Korean headwords; decide and
+  document the romanization scheme (Revised Romanization is the default).
+- Korean hooks go in `korean/wordlist.py` (PROMPT, normalize_text, check_text,
+  as Hebrew did); optionally a hunspell `ko_KR` spelling check in check_text.
+- German, French and Hebrew prompts and outputs are unchanged
+  (course/new-language); all tests pass, with new tests for the Korean paths.
+- No Korean course content is written; a tiny smoke run on 2-3 entries is
+  allowed but not committed to the course repo.
 
 ## Context
 
