@@ -1,6 +1,6 @@
 ---
 title: Halve generate costs with the Batches API and cached retries
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - course/new-language
@@ -25,7 +25,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 agent: claude
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
