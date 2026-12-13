@@ -275,3 +275,13 @@ checks:
     base: 12b3412ffa54ab6427b04d11abdd1870562455aa
     detail: 0 error(s) on words.json (5,000 forms; 516 casual, 429 polite).
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/build-the-korean-word-list`
+Recorded: 2026-12-13T08:28:28+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
