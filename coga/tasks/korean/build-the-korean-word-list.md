@@ -28,7 +28,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -189,20 +189,29 @@ branch: korean-word-list
 ## Handoff (implement, 2026-12-13)
 
 - Done: TowerOfLLM-Korean `json/words.json` (5,000 forms, `tools.schema validate`: 0 errors) committed by `tools.frequency` (75aef85) plus README/LICENSE (19f111a), pushed to origin/main (first push, owner approved). First 100 equal the signed-off order; counts, ranks and registers equal the trial build form by form; max move 50.
-- Hub branch `korean-word-list` pushed at 0aed5c8, rebased on origin/main 1c9706b. No PR opened (a later step does that).
+- Hub branch `korean-word-list` pushed at 0aed5c8, rebased on origin/main 1c9706b (peer review rebased it again: 4a0c923 on 12b3412). No PR opened (a later step does that).
 - Note for the PR: `coga create` for tools/halve-generate-costs-with-the-batches-api-and-cach (owner asked for it) triggered a "Sync coga state" commit (1c9706b) that published coga/context.md, coga/contexts/course/new-language and coga/contexts/korean/word-list to main before this branch. The owner chose to leave main as is (2026-12-13). Those edits are therefore not in the PR diff except the last context line; name them in the PR description.
 - Known gaps for content generation are in the korean/word-list context (register not written by generate/repair, checker can't split Korean, translit).
+
+## Peer review (2026-12-13)
+
+- Self-review, not independent: Claude Opus 5.5 (same model as the implementer) ran `/code-review` at default effort. It **returned**, covering head 4a0c923 on base 12b3412. The branch was rebased on origin/main first; that brought in only coga/ state, so the code is identical to 0aed5c8.
+- A first run was given `main` as its target by mistake and reviewed main's own code instead of the diff. It is discarded: its 5 findings (contrib release/add, checker renames, grammar first_entry) predate this branch. They are worth a separate look, but no ticket was created.
+- The second run against `korean-word-list` returned 2 findings. Both are already known gaps in the korean/word-list context, left to the content ticket: (1) `validate_entry` in generate.py (lines 530 and 1038) is called without registers, so it would reject a Korean sentence that has a register; (2) generate, repair, contrib and verbs don't write `register`. Neither touches German, French or Hebrew. No must-fix, no code changed.
+- Re-run on 4a0c923: unittest 352 OK; no diff in the order.txt files or the published words.json files; `tools.schema validate korean`: 0 errors. Branch pushed with --force-with-lease.
 
 ## PR
 
 ```yaml
-title: "[deep · A:claude R:none] Build the Korean word list"
+title: "[deep · A:claude R:claude] Build the Korean word list"
 author: claude
 author_evidence: Implement session ran on Claude Opus 5.5 (claude-opus-5-5), attended by the owner.
-head: 0aed5c8dcf17d7fb1bc9b9f9dd81219a6338f3f8
-base: 1c9706b0bafad9432ccb05885b3ce967a19f3e2c
+head: 4a0c923c893116ab5ea45a0acc2d3c3e700bdc76
+base: 12b3412ffa54ab6427b04d11abdd1870562455aa
 depth: deep
-rationale: New language input plus shared tool and schema changes (frequency hooks, register field); no review has run yet.
+rationale: >-
+  New language input plus shared tool and schema changes (frequency hooks, register field). The only
+  review was a self-review by the same model as the implementer, so a human should read it in depth.
 implementation: >-
   Adds korean/ (OpenSubtitles v2024 via OPUS, one subtitle per title from 2010 on; Kiwi 0.25.1 splitting
   with the owner's form rules; casual/polite register per form; names; learning order 1-100 signed off).
@@ -235,29 +244,34 @@ files:
   tools/test_frequency.py: Test the new hooks and the Korean splitting, spelling, register and corpus rules.
   tools/test_schema.py: Test register validation with and without opt-in.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: No review yet; the workflow's later steps cover review.
+  reviewer: claude (Claude Opus 5.5, /code-review at default effort, peer-review step)
+  kind: self-review (same model as the implementer; not independent)
+  status: returned
+  head: 4a0c923c893116ab5ea45a0acc2d3c3e700bdc76
+  base: 12b3412ffa54ab6427b04d11abdd1870562455aa
+  detail: >-
+    Two findings, both already listed as known gaps in the korean/word-list context and left to the
+    content ticket: generate.py's validate_entry calls don't pass registers, and generate, repair,
+    contrib and verbs don't write `register`. Neither affects German, French or Hebrew. No fixes applied.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 0aed5c8dcf17d7fb1bc9b9f9dd81219a6338f3f8
-    base: 1c9706b0bafad9432ccb05885b3ce967a19f3e2c
+    head: 4a0c923c893116ab5ea45a0acc2d3c3e700bdc76
+    base: 12b3412ffa54ab6427b04d11abdd1870562455aa
     detail: Ran 352 tests, OK.
   - command: git diff origin/main -- german/order.txt french/order.txt hebrew/order.txt; for l in German French Hebrew; do git -C ../TowerOfLLM-$l diff --stat origin/main -- json/words.json; done
     status: passed
-    head: 0aed5c8dcf17d7fb1bc9b9f9dd81219a6338f3f8
-    base: 1c9706b0bafad9432ccb05885b3ce967a19f3e2c
+    head: 4a0c923c893116ab5ea45a0acc2d3c3e700bdc76
+    base: 12b3412ffa54ab6427b04d11abdd1870562455aa
     detail: Both printed nothing; published German, French and Hebrew lists and orders unchanged.
   - command: "course/new-language dump.py, origin/main vs branch: diff -r -x kaikki $S/before $S/after"
     status: passed
     head: 0aed5c8dcf17d7fb1bc9b9f9dd81219a6338f3f8
     base: 1c9706b0bafad9432ccb05885b3ce967a19f3e2c
-    detail: "unchanged: German, French and Hebrew checker results, prompts, verb index, ranking, book model and request schemas identical (the request schemas do not include `register`)."
+    detail: "Run before the rebase. The rebase onto 12b3412 brought in only coga/ state, and the code tree outside coga/ is identical at 4a0c923 (git diff 0aed5c8 4a0c923 -- . ':!coga' is empty). unchanged: German, French and Hebrew checker results, prompts, verb index, ranking, book model and request schemas identical (the request schemas do not include `register`)."
   - command: PYTHONPATH=. .venv-tools/bin/python -m tools.schema validate korean --repo ../TowerOfLLM-Korean
     status: passed
-    head: 0aed5c8dcf17d7fb1bc9b9f9dd81219a6338f3f8
-    base: 1c9706b0bafad9432ccb05885b3ce967a19f3e2c
+    head: 4a0c923c893116ab5ea45a0acc2d3c3e700bdc76
+    base: 12b3412ffa54ab6427b04d11abdd1870562455aa
     detail: 0 error(s) on words.json (5,000 forms; 516 casual, 429 polite).
 ```
