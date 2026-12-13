@@ -355,7 +355,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
   00096 지. 29 of them are in 26-100 (19 Korean, 10 English). Full list:
   `/home/ehsmeng/TowerOfLLM-Korean-audio-logs/REVIEW.md`. Worth noting: 00055 게 (3 lines
   heard as 개/걔, the 게가 form isn't in homophones.txt), 00051/00052 English "ten thousand"
-  heard as "10,000" (the English number check doesn't read digits with commas), 00062 '지수 건'
+  heard as "10,000" (the English check rejects 10,000 and 10000 for "ten thousand", match 0.72; not fixed), 00062 '지수 건'
   heard '수건', 00027 '내 거'/'엄마 거' heard as 내가/엄마가.
 - Female voice: 0 female-voice lines in both runs, so no mp3 in 1-100 uses voice B.
 - Hub PR #49 https://github.com/ehsmeng/TowerOfLLM/pull/49 (korean/audio, rebased on main, plus
