@@ -2,10 +2,6 @@
 title: Render the Korean 1-100 book PDF
 status: draft
 owner: ehsmeng
-contexts:
-- course/book-pdf
-- course/repos
-- korean/content-generation
 agent: claude
 workflow:
   name: code/with-review
@@ -34,6 +30,11 @@ step: 1 (implement)
 
 Render 'first 100 korean words.pdf' (book 1-100, already in korean/language.toml [[books]]) with tools.pdf and tools/book.typ into TowerOfLLM-Korean, commit and push it there, and land any hub tools/ changes on a branch and PR.
 
+Done when the Korean PDF is pushed to TowerOfLLM-Korean, the hub PR (template,
+fonts, `course/book-pdf` update) is open with tests passing and German, French
+and Hebrew proven unchanged, and the owner has approved the register look on a
+pilot page.
+
 
 ### Requirements
 - Hangul in a font under an open licence (candidate: Noto Serif KR / Noto Sans KR,
@@ -52,6 +53,11 @@ Render 'first 100 korean words.pdf' (book 1-100, already in korean/language.toml
 - No verb appendix (Korean has no `json/verbs.json`; the book must render without one).
 - Prove the German, French and Hebrew book models (`cache/pdf/*.json`) and PDFs unchanged.
 - Tests pass: `.venv-tools/bin/python -m unittest discover tools`.
+- Push (owner, 2026-12-13): push the rendered PDF to TowerOfLLM-Korean origin/main
+  as soon as it is rendered, ahead of the hub PR, as Hebrew did; re-render and
+  push again if review changes the template.
+- Record the Korean decisions (fonts, register look, line breaking) in a new
+  "Korean" section of `course/book-pdf`, in the same PR.
 
 ### Inputs
 - TowerOfLLM-Korean: 100 entries, 931 sentences (658 casual / 273 polite), 85
@@ -60,6 +66,56 @@ Render 'first 100 korean words.pdf' (book 1-100, already in korean/language.toml
   described plainly, not left to the owner's eye.
 
 ## Context
+
+### Cited, not attached
+- `coga/contexts/course/book-pdf/SKILL.md` (ref `course/book-pdf`): read it
+  first. This ticket edits it, so it is not attached. The sections you need:
+  "Right-to-left books" (how Hebrew's script fonts were added: listed after EB
+  Garamond / Source Sans 3 so they supply only the missing script, OFL texts
+  vendored in `fonts/`) and "Verifying a template change".
+- `korean/content-generation` and `course/repos`: cited for provenance only.
+  The facts this task uses are copied below.
+
+### Code facts (2026-12-13)
+- `tools/book.typ`: `serif` / `sans` are font fallback lists
+  (`("EB Garamond", "Noto Serif Hebrew")`). `script-fonts` pairs a regex on
+  `D.language.native_name` with the fonts the colophon credits. Korean needs a
+  Hangul entry (U+AC00–D7AF, plus U+1100–11FF and U+3130–318F) and its fonts
+  added to `serif`/`sans`. `target()` sets `lang: L` on target-language text.
+- Locally, only Noto Serif/Sans CJK `.ttc` (covering Chinese, Japanese and
+  Korean together) are installed. Vendor the Korean-only Noto Serif KR / Noto
+  Sans KR (`.ttf`/`.otf`, OFL) in `fonts/` with their OFL texts, as was done
+  for Hebrew. Keep the size in check: use only the weights the template uses.
+- Neither `tools/pdf.py` nor `book.typ` reads `register` today. Put it in the
+  model only for languages with `registers` in `language.toml`, so the
+  German/French/Hebrew models stay byte-identical (like `language.dir` and
+  `translit`).
+- `korean/language.toml` has `registers = ["casual", "polite"]` and the
+  `[[books]]` entry id `1-100`, file `first 100 korean words`.
+- TowerOfLLM-Korean `json/` has `entries/`, `grammar.json` and `words.json`
+  but no `verbs.json`.
+
+### Korean facts (from `korean/content-generation`)
+- Each sentence uses one register, casual (반말) or polite (해요체, -ㅂ니다).
+  Forms 1-28 are almost all casual; the first polite verb is 있어요 (#29).
+- Hangul only: numbers as words, no Latin, no Hanja, no quotation marks,
+  standard spacing.
+- Romanization: one per headword, Revised Romanization as pronounced,
+  lowercase. A leading hyphen on particles, copula forms and plural 들
+  (`-eun`, `-ieyo`, `-deul`).
+- Owner proposed the register look on the pilot page (no preference given);
+  offer options there. The owner does not read Korean.
+
+### Verification recipe (Hebrew ticket, PR #40)
+- Rebuild the German, French and Hebrew models before and after the change and
+  diff them (identical except `built`). Compare the full PDFs after stripping
+  CreationDate/ModDate, `/ID` and XMP ids; two runs of unchanged code differ
+  only there.
+- The unit tests overwrite `cache/pdf/<code>-<book>.json` with the fixture, so
+  rebuild the models after running the tests and before diffing.
+- Course repo practice: the first push from an existing clone is a plain
+  `git push`. `--push` on `tools.pdf` commits and pushes.
+
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
