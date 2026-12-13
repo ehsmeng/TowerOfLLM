@@ -6,9 +6,9 @@ description: Owner decisions, model pins and known gaps behind the pointed (niqq
 # Hebrew word list
 
 `json/words.json` in TowerOfLLM-Hebrew is built like the German list (see
-`german/word-list`: never hand-edit, rebuild with
-`python -m tools.frequency hebrew --repo ../TowerOfLLM-Hebrew`, cached export,
-signed-off order). How raw corpus tokens become pointed forms (matres fix,
+`german/word-list` for how). It is final: neither it nor the learning order
+changes unless the owner explicitly says so (2026-12-13), so never rebuild it.
+How raw corpus tokens become pointed forms (matres fix,
 prefix split, standalone stem pointing) is documented in `hebrew/wordlist.py`;
 the model runner and its venv setup are in `hebrew/nakdan.py`;
 `spelling.txt`, `names.txt` and `order.txt` explain themselves in their
@@ -113,7 +113,8 @@ overlap 95–99, top 500 480–484, top 1,000 967–975, top 5,000 ~4,650.
 ## Known gaps
 
 - Spelling variants below rank 1,000 are not merged (e.g. לְהִכָּנֵס /
-  לְהִיכָּנֵס, תִּתֵּן / תִּיתֵּן). Review them before a 1,000-word book.
+  לְהִיכָּנֵס, תִּתֵּן / תִּיתֵּן). Merging them
+  would change the final list, so ask the owner before a 1,000-word book.
 - The article hidden in a pointed prefix (בַּבַּיִת) is not counted toward הַ.
 - Nakdan errors become forms (rare in the top 100; e.g. לָקַחַתָּ). Not
   reviewed below the top 100.

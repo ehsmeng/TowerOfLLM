@@ -6,9 +6,9 @@ description: Owner decisions and known limits behind the ranked French word-form
 # French word list
 
 `json/words.json` in TowerOfLLM-French is built like the German list (see
-`german/word-list` for the shared rules: never hand-edit, rebuild with
-`python -m tools.frequency french --repo ../TowerOfLLM-French`, cached export,
-signed-off order). The mechanism (elision folding, `l'` split, hyphen and
+`german/word-list` for how). It is final: neither it nor the learning order
+changes unless the owner explicitly says so (2026-12-13), so never rebuild it.
+The mechanism (elision folding, `l'` split, hyphen and
 inversion splitting, number words, the 1990 map, `FOLD_LOWER`) is documented
 in `french/wordlist.py`; `french/spelling.txt`, `names.txt` and `order.txt`
 explain themselves in their headers. This topic keeps what those files do
@@ -31,8 +31,8 @@ not say.
 - No reorder exemptions: `reorder_exempt = []`, so oui, non, merci and
   bonjour follow frequency. This overrides German's ja/nein rule for French.
 - The opening order in `french/order.txt` (every move within ±50) was signed
-  off on 2026-12-06. Content, grammar and audio for 1–1,000 depend on it, so
-  changing a position ≤ 1,000 needs an owner decision, as for German.
+  off on 2026-12-06 and is final, as for German: content, grammar and audio for
+  1–1,000 depend on it.
 
 ## Gotchas
 
