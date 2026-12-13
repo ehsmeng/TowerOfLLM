@@ -1,0 +1,8 @@
+# Korean words that sound the same (tools/audio.py, load_homophones): Whisper
+# picks a spelling by guessing. In standard Seoul speech ㅐ/ㅔ and ㅙ/ㅚ have
+# merged, so these pairs are said alike.
+내 네
+내가 네가
+게 개
+에 애
+돼 되

@@ -1,0 +1,6 @@
+# Korean lines spoken with the female voice (tools/ref_ko_female.wav); every
+# other Korean line uses tools/ref_ko.wav (owner, 2026-12-13: lines only a
+# woman would say, e.g. 오빠 / 언니 addressed by the speaker, 저는 민수 아내예요).
+# One exact sentence text per line, as in json/entries. tools/audio.py run
+# refuses to start if a listed line is in no entry (edited sentence).
+# Entries 1-100 have no such lines.

@@ -25,7 +25,8 @@ every run: to resume an interrupted redo, run again without --redo. `--repo` is 
 of the language's output repo (``TowerOfLLM-German``) whose json/entries are
 read and whose audio/ is written (a dedicated git worktree for long runs, so
 checkpoint commits never touch a working checkout). The target-language voice
-is tools/ref_<code>.wav; the carrier phrase, levels and pauses are per language
+is tools/ref_<code>.wav (the lines listed in the hub's <lang>/female.txt, if any, use
+tools/ref_<code>_female.wav); the carrier phrase, levels and pauses are per language
 (CARRIER, TARGET_DBFS, PAUSE). Two sentences in one target-language line get
 SENTENCE_PAUSE of silence between them. Logs go to DIR/../<name>-logs/ unless
 --log-dir is given: run.log, progress.jsonl (one line per word), review.jsonl
@@ -54,13 +55,17 @@ from tools.repo import check_push, git, require_repo  # noqa: E402  (stdlib only
 from tools.schema import LanguagePaths, load_config  # noqa: E402  (stdlib only)
 
 
-def voice_ref(code: str) -> Path:
+def voice_ref(code: str, voice: str = "") -> Path:
     """Prompt-only voice reference for the target language: ref_de.wav (6 s Piper
     de_DE-thorsten-high clip), ref_fr.wav (6 s Piper fr_FR-siwis-medium clip), ref_he.wav
     (8.9 s from Google FLEURS he_il train/8968800125961437474.wav, an anonymous female
     speaker, CC BY 4.0: credit "Google FLEURS"; silence trimmed, resampled to 24 kHz,
-    peak-normalised; provisional until a consenting voice actor's clip, owner 2026-12-11)."""
-    return HERE / f"ref_{code}.wav"
+    peak-normalised; provisional until a consenting voice actor's clip, owner 2026-12-11).
+    Korean (owner, 2026-12-13), both Google FLEURS ko_kr dev, CC BY 4.0, prepared the same
+    way: ref_ko.wav (9.4 s, 14672125264380305625.wav, an anonymous male speaker) for every
+    line, and ref_ko_female.wav (9.5 s, 13739283558221213629.wav, an anonymous female
+    speaker; `voice="female"`) for the lines in korean/female.txt (see load_voice_lines)."""
+    return HERE / f"ref_{code}{'_' + voice if voice else ''}.wav"
 
 # Exact word match (case/punctuation ignored, name spellings tolerated): at 0.85 one extra
 # junk word on a short line still passed, and the trim keeps every heard word.
@@ -80,6 +85,7 @@ TARGET_DBFS = {
     "de": {"head": -14.0, "target": -17.0, "en": -20.0},
     "fr": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
     "he": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
+    "ko": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
 }
 PAD, TAIL = 0.08, 0.25            # seconds kept before / after Whisper's word span
 END_RUN = 0.6                      # most the cut may run past TAIL while the line still sounds (incl. 0.2 s after)
@@ -87,6 +93,7 @@ PAUSE = {  # silence after each line, per course language
     "de": {"head": 1.5, "target": 0.5, "en": 0.9},
     "fr": {"head": 1.5, "target": 0.5, "en": 0.9},
     "he": {"head": 1.5, "target": 0.5, "en": 0.9},
+    "ko": {"head": 1.5, "target": 0.5, "en": 0.9},
 }
 # Silence between two sentences of one target-language line ("יֵשׁ? כֵּן, יֵשׁ."), in the finished mp3
 # (owner, 2026-12-12; every language, LEGACY too). Translations keep the model's own pauses.
@@ -101,7 +108,7 @@ FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k
 LEGACY = {"de"}
 # Target-language lines slowed for beginners (owner, 2026-12-07): (last entry order, tempo).
 # Entries after that order play at normal speed.
-TEMPO = {"fr": (1000, 0.9), "he": (100, 0.9)}
+TEMPO = {"fr": (1000, 0.9), "he": (100, 0.9), "ko": (100, 0.9)}
 CARRIER_MIN_PAUSE = 0.06          # s of quiet that counts as the pause between carrier and headword
 HEAD_MAX_DROP_DB = 20.0           # a cut headword quieter than the take's peak by more is noise, not the word
 # A headword cut before its repeat must have died away at the cut. If the two copies run together,
@@ -122,6 +129,14 @@ PATCH_FILE = "models/t3/inference/alignment_stream_analyzer.py"
 PATCH_OLD = "alignment_repetition = self.complete and (A[self.completed_at:, :-5].max(dim=1).values.sum() > 5)"
 PATCH_NEW = ("alignment_repetition = self.complete and A.shape[1] > 5 and "
              "(A[self.completed_at:, :-5].max(dim=1).values.sum() > 5)")
+# Chatterbox 0.1.7 multilingual generate() passes speech tokens >= 6561 (T3 has 8194, S3Gen's
+# embedding 6561) on to S3Gen, which then fails with a CUDA device-side assert and leaves the
+# process unusable (Korean trial, 2026-12-13, "준호야, 여기 있어."). The English tts.py drops them;
+# do the same. Earlier audio is unchanged: a take holding such a token always crashed.
+TOKEN_PATCH_FILE = "mtl_tts.py"
+TOKEN_PATCH_OLD = "            speech_tokens = drop_invalid_tokens(speech_tokens)\n"
+TOKEN_PATCH_NEW = TOKEN_PATCH_OLD + "            speech_tokens = speech_tokens[speech_tokens < 6561]\n"
+PATCHES = [(PATCH_FILE, PATCH_OLD, PATCH_NEW), (TOKEN_PATCH_FILE, TOKEN_PATCH_OLD, TOKEN_PATCH_NEW)]
 
 
 # ---------------------------------------------------------------- pure helpers
@@ -186,7 +201,11 @@ def lines(entry: dict, code: str = "de") -> list[tuple[str, str]]:
 
 
 # Headword said at the end of a short phrase, then cut to the last word; per language.
-CARRIER = {"de": "Das Wort: ", "fr": "Le mot : ", "he": "הַמִּילָּה: "}
+CARRIER = {"de": "Das Wort: ", "fr": "Le mot : ", "he": "הַמִּילָּה: ", "ko": "단어: "}
+# Languages whose carrier Whisper may write together with the headword as one word: Korean
+# particles attach to the noun before them, so "단어: 가." is often heard as "단어가"
+# ("the word" + subject particle). Such a take is cut at the pause inside that word.
+GLUED_CARRIER = {"ko"}
 
 
 def headword_spellings(form: str, code: str = "de") -> list[str]:
@@ -465,10 +484,50 @@ def _fr_number(n: int) -> str:
     return head + "mille" + (_fr_number(rest) if rest else "")
 
 
+_KO_SINO = ["영", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"]
+# Native Korean 1-9 and tens: every spelling, the counting form first (하나), then the forms
+# before a counter (한 시, 두 명, 세 개 / 석 달, 네 시 / 넉 달) and 스무 for 20 before a counter.
+_KO_NATIVE = [[], ["하나", "한"], ["둘", "두"], ["셋", "세", "석", "서"], ["넷", "네", "넉", "너"],
+              ["다섯"], ["여섯"], ["일곱"], ["여덟"], ["아홉"]]
+_KO_NATIVE_TENS = [[""], ["열"], ["스물", "스무"], ["서른"], ["마흔"], ["쉰"], ["예순"], ["일흔"],
+                   ["여든"], ["아흔"]]
+
+
+def _ko_sino(n: int) -> str:
+    """Sino-Korean spelling of 1..99,999,999, written together ("이십오", "백", "천이백", "만")."""
+    out = ""
+    if n >= 10000:
+        big, n = divmod(n, 10000)
+        out += ("" if big == 1 else _ko_sino(big)) + "만"
+    for unit, word in ((1000, "천"), (100, "백"), (10, "십")):
+        d, n = divmod(n, unit)
+        if d:
+            out += ("" if d == 1 else _KO_SINO[d]) + word
+    return out + (_KO_SINO[n] if n else "")
+
+
+def _ko_number(n: int) -> list[str]:
+    """Korean spellings of n: native forms for 1-99 first (the course writes 네 시, 한 사람),
+    then Sino-Korean (일, 이십오, 만); 0 is 영 or 공."""
+    if n == 0:
+        return ["영", "공"]
+    out = []
+    if n < 100:
+        tens, unit = divmod(n, 10)
+        if unit:
+            out += [t + u for t in _KO_NATIVE_TENS[tens][:1] for u in _KO_NATIVE[unit]]
+        else:
+            out += _KO_NATIVE_TENS[tens]
+    return out + [_ko_sino(n)] if n < 10**8 else out
+
+
 def number_words(n: int, lang: str) -> list[str]:
     """Spellings of n as norm() tokens produce them; [] if not covered. German and English:
     0-99, 100, 1000. French: 0-999,999, written together ("vingtetun": match_ratio ignores
-    spacing), with the feminine "une" as a second spelling of a final "un"."""
+    spacing), with the feminine "une" as a second spelling of a final "un". Korean: native
+    1-99 in every form (하나/한, 넷/네/넉) and Sino-Korean up to 99,999,999 (_ko_number)."""
+    if lang == "ko":
+        return _ko_number(n)
     if lang == "fr":
         if not 0 <= n < 10**6:
             return []
@@ -505,10 +564,14 @@ def spell_numbers(heard: list[str], lang: str, target: list[str]) -> list[str]:
 
 def spell_symbols(s: str, lang: str) -> str:
     """Whisper's symbols and abbreviations back into words, before norm() drops them:
-    "$4" -> "4 dollars"; in French also "4 $", "10 €", "3h" / "15h30" and "30 000"."""
+    "$4" -> "4 dollars"; in French also "4 $", "10 €", "3h" / "15h30" and "30 000". In Korean
+    a counter written onto a digit is split off ("4시" -> "4 시") so the digit is spelled out."""
     def unit(n: str, word: str) -> str:
         return f"{n} {word}" if int(n) == 1 else f"{n} {word}s"
     s = re.sub(r"\$(\d+)", lambda m: unit(m[1], "dollar"), s)
+    if lang == "ko":  # "4시" -> "4 시", "1만" -> "1 만", "10,000" -> "10000"
+        s = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", s)
+        s = re.sub(r"(?<=\d)(?=[\uac00-\ud7a3])|(?<=[\uac00-\ud7a3])(?=\d)", " ", s)
     if lang == "fr":
         s = re.sub(r"(?<=\d)[ \u00a0\u202f.](?=\d{3}(?!\d))", "", s)  # 30 000, 30.000
         s = re.sub(r"(\d+) ?\$", lambda m: unit(m[1], "dollar"), s)
@@ -520,6 +583,23 @@ def spell_symbols(s: str, lang: str) -> str:
 
 
 NAME_RATIO = 0.6  # character similarity at which a heard word counts as a target name
+# Korean names are two syllables, so one changed syllable is half the name ("민소" for "민수"):
+# compare letters (jamo) instead, more strictly, so another cast name ("미나가" for "민수가",
+# 0.77) still fails.
+HANGUL_NAME_RATIO = 0.8
+
+
+def name_similarity(name: str, heard: str) -> float:
+    """Spelling similarity of a heard word to a name: by character, or for a Hangul name by
+    jamo (NFD splits each syllable block into its letters)."""
+    if HANGUL.search(name):
+        name, heard = unicodedata.normalize("NFD", name), unicodedata.normalize("NFD", heard)
+    return difflib.SequenceMatcher(None, name, heard).ratio()
+
+
+def is_name_variant(name: str, heard: str) -> bool:
+    """A heard word close enough in spelling to `name` to count as it."""
+    return name_similarity(name, heard) >= (HANGUL_NAME_RATIO if HANGUL.search(name) else NAME_RATIO)
 
 
 # Hebrew writes its one-letter clitics onto the next word ("בְּעַכּוֹ" = in Akko): a name
@@ -527,9 +607,17 @@ NAME_RATIO = 0.6  # character similarity at which a heard word counts as a targe
 HEBREW_PREFIXES = ["ו", "ה", "ב", "ל", "מ", "ש", "כ", "וב", "ול", "ומ", "וש", "וכ", "שב", "של", "שמ"]
 
 
+# Korean particles and endings written onto a name ("민수가", "서울에서"): a name with one
+# stays a name for the spelling tolerance (Whisper: "민소가" for "민수가").
+KOREAN_SUFFIXES = ["", "가", "이", "는", "은", "도", "를", "을", "의", "야", "아", "랑", "이랑", "한테",
+                   "에게", "하고", "와", "과", "만", "에", "에서", "로", "으로", "까지", "예요", "이에요",
+                   "이야", "인", "요", "씨"]
+
+
 def load_names(path: Path) -> set[str]:
     """Lowercased forms from names.txt in the hub's <lang>/ ('<form> <category>' lines, # comments).
-    A Hebrew name also counts behind a prefix (HEBREW_PREFIXES)."""
+    A Hebrew name also counts behind a prefix (HEBREW_PREFIXES), a Korean one with a
+    particle (KOREAN_SUFFIXES)."""
     if not path.exists():
         return set()
     out = set()
@@ -540,6 +628,8 @@ def load_names(path: Path) -> set[str]:
             if HEBREW.search(form):
                 form = "".join(norm(form))  # unpointed, as Whisper writes it
                 out.update(p + form for p in HEBREW_PREFIXES)
+            elif HANGUL.search(form):
+                out.update(form + p for p in KOREAN_SUFFIXES)
             out.add(form)
     return out
 
@@ -558,6 +648,30 @@ def load_homophones(path: Path) -> dict[str, set[str]]:
             for w in group:
                 out.setdefault(w, set()).update(group - {w})
     return out
+
+
+def load_voice_lines(path: Path) -> set[str]:
+    """<lang>/female.txt in the hub: target-language sentences spoken with the second voice
+    (voice_ref(code, "female")), one exact sentence text per line, as in the entry JSON (#
+    comments). Korean (owner, 2026-12-13): lines only a woman would say use the female voice,
+    every other line the default one. Lines are compared as spoken (spoken_text). No file:
+    no such lines."""
+    out = set()
+    if path.exists():
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.split("#", 1)[0].strip()
+            if line:
+                out.add(spoken_text(line))
+    return out
+
+
+def missing_voice_lines(voice_lines: set[str], entries_dir: Path, code: str) -> list[str]:
+    """Listed voice lines that no entry has (any more): the sentence was edited, so the
+    list must be updated, or the line would quietly fall back to the default voice."""
+    have = set()
+    for e in entries_dir.glob("*.json"):
+        have.update(t for lang, t in lines(json.loads(e.read_text(encoding="utf-8")), code) if lang == code)
+    return sorted(voice_lines - have)
 
 
 def load_spelling(path: Path) -> dict[str, str]:
@@ -600,12 +714,13 @@ def same_sounding(target: str, heard: str, homophones: dict, respell: dict = {},
     for a, b in zip(t, h):
         if a == b or b in homophones.get(a, ()):
             continue
-        if not (a in names and difflib.SequenceMatcher(None, a, b).ratio() >= NAME_RATIO):
+        if not (a in names and is_name_variant(a, b)):
             return False
     return True
 
 
 HEBREW = re.compile(r"[\u05d0-\u05ea]")
+HANGUL = re.compile(r"[\uac00-\ud7a3]")  # Hangul syllable blocks: one block, one syllable
 HEBREW_VOWELS = set(map(chr, range(0x05b1, 0x05bc))) | {"\u05c7"}  # hataf vowels .. qubuts, qamats qatan
 
 
@@ -625,9 +740,11 @@ def hebrew_syllables(s: str) -> int:
 def syllables(s: str) -> int:
     """Rough written-syllable count: vowel groups, a final mute -e(s) dropped ("toute" 1,
     "plutôt" 2, "gâteau" 2). Hebrew counts its vowel points instead ("אֲנִי" 2, "טוֹב" 1,
-    "הוּא" 1). Only used to tell one-syllable headwords from longer ones."""
+    "הוּא" 1), Korean its syllable blocks ("있어요" 3). Only used to tell one-syllable headwords from longer ones."""
     if HEBREW.search(s):
         return max(1, hebrew_syllables(s))
+    if HANGUL.search(s):
+        return max(1, len(HANGUL.findall(s)))
     n = 0
     for w in norm(s):
         w = re.sub(r"(?<=..)es?$", "", w)
@@ -640,6 +757,31 @@ def cut_into_headword(headword: str, cut: float, span: tuple[float, float]) -> f
     that is past HEAD_MAX_CUT_POS (the cut is inside the word); else None."""
     into = (cut - span[0]) / max(span[1] - span[0], 0.01)
     return into if syllables(headword) >= 2 and into > HEAD_MAX_CUT_POS else None
+
+
+def korean_yeyo(token: str, target: list[str]) -> str:
+    """After a vowel, the polite copula -예요 and -에요 sound the same, and Whisper writes either
+    ("저는 여기에요" for "여기예요"). A heard token not in the line becomes its other spelling
+    if the line has that one."""
+    if token in target or len(token) < 3 or not token.endswith(("에요", "예요")):
+        return token
+    before = token[-3]
+    if not ("\uac00" <= before <= "\ud7a3" and (ord(before) - 0xAC00) % 28 == 0):
+        return token  # after a consonant 이에요 is spelled out: no variant
+    other = token[:-2] + ("예요" if token.endswith("에요") else "에요")
+    return other if other in target else token
+
+
+def glued_carrier(carrier: list[str], headword: list[str], word_tokens: list[list[str]]) -> bool:
+    """The take is the carrier then the headword, with the headword written onto the
+    carrier's last word as one Whisper word ("단어가" for "단어: 가."). `word_tokens` is each
+    Whisper word as tokens, as in headword_tail."""
+    if not word_tokens:
+        return False
+    last = joined(word_tokens[-1])
+    rest = [t for toks in word_tokens[:-1] for t in toks]
+    return (joined(rest) == joined(carrier[:-1]) and last == carrier[-1] + joined(headword)
+            and bool(headword))
 
 
 def headword_and_more(headword: list[str], alone: list[str]) -> bool:
@@ -669,14 +811,16 @@ def match_ratio(target: list[str], heard: list[str], names: set[str] = frozenset
     ('Leanna' -> 'Leana'), so a heard word that is close in spelling to a name in the
     target counts as that name; every other word must match exactly."""
     # possessives count too: norm("Stefan's") is "stefans" (heard as "Stephans")
+    if heard and joined(heard) == joined(target):  # before names: "Hyun Woo" is "Hyunwoo" as heard
+        return 1.0
     target_names = [w for w in target if w in names or (w.endswith("s") and w[:-1] in names)]
     fixed = []
     for h in heard:
         if h in target:  # an exact word of the line is never rewritten ("thats" vs "thomas")
             fixed.append(h)
             continue
-        best = max(target_names, key=lambda n: difflib.SequenceMatcher(None, n, h).ratio(), default=None)
-        if best and difflib.SequenceMatcher(None, best, h).ratio() >= NAME_RATIO:
+        best = max(target_names, key=lambda n: name_similarity(n, h), default=None)
+        if best and is_name_variant(best, h):
             h = best
         fixed.append(h)
     # Spacing and compounds don't count ("wie viel" = "wieviel", "zusammen arbeiten" =
@@ -696,7 +840,7 @@ BAD_CUT = ("[no pause before the headword]", "[cut clip is not speech]", "[cut c
 # Languages where a carrier take is ranked by what was heard after the carrier only. Counting
 # the carrier let "המילה מילה" (wrong word) beat a clean "מי" for the headword "מִ". Not for
 # German and French, whose audio was made with the old ranking.
-SCORE_WITHOUT_CARRIER = {"he"}
+SCORE_WITHOUT_CARRIER = {"he", "ko"}
 
 
 def after_carrier(heard: list[str], lang: str) -> list[str]:
@@ -762,13 +906,13 @@ def prefix_words(target: list[str], word_tokens: list[list[str]], names: set[str
     return line_prefix(target, flat, lambda t, p: match_ratio(t, p, names) >= 1.0)
 
 
-def apply_patch(source: str) -> str | None:
-    """Return patched analyzer source, or None if already patched. Fail loudly otherwise."""
-    if PATCH_NEW in source:
+def apply_patch(source: str, old: str = PATCH_OLD, new: str = PATCH_NEW, name: str = PATCH_FILE) -> str | None:
+    """Return patched source, or None if already patched. Fail loudly otherwise."""
+    if new in source:
         return None
-    if source.count(PATCH_OLD) != 1:
-        raise RuntimeError("chatterbox alignment_stream_analyzer.py changed; short-text patch no longer applies")
-    return source.replace(PATCH_OLD, PATCH_NEW)
+    if source.count(old) != 1:
+        raise RuntimeError(f"chatterbox {name} changed; patch no longer applies")
+    return source.replace(old, new)
 
 
 # ---------------------------------------------------------------- environment
@@ -786,11 +930,12 @@ def ensure_chatterbox_patched() -> None:
     spec = importlib.util.find_spec("chatterbox")
     if spec is None or not spec.submodule_search_locations:
         raise RuntimeError("chatterbox-tts not installed in this interpreter")
-    f = Path(list(spec.submodule_search_locations)[0]) / PATCH_FILE
-    new = apply_patch(f.read_text(encoding="utf-8"))
-    if new is not None:
-        f.write_text(new, encoding="utf-8")
-        print(f"patched {f}", flush=True)
+    for name, old, new in PATCHES:
+        f = Path(list(spec.submodule_search_locations)[0]) / name
+        src = apply_patch(f.read_text(encoding="utf-8"), old, new, name)
+        if src is not None:
+            f.write_text(src, encoding="utf-8")
+            print(f"patched {f}", flush=True)
 
 
 class Log:
@@ -877,7 +1022,8 @@ def drop_leaked_hooks(modules) -> int:
 # Whisper model per course language (English lines use the same model as their course).
 # Hebrew: small misheard most voice-candidate lines; large-v3-turbo heard 3 of the 6 voice-D
 # lines exactly against small's 2, at 1.7 s per check and ~5 GB on the GPU (2026-12-11).
-WHISPER_MODEL = {"he": "large-v3-turbo"}
+# Korean: large-v3-turbo heard the voice tests better than small would need (2026-12-13).
+WHISPER_MODEL = {"he": "large-v3-turbo", "ko": "large-v3-turbo"}
 WHISPER_LEAD = 0.3  # silence put before each take for Whisper, which tends to drop the first sound
 
 
@@ -891,6 +1037,7 @@ class Engine:
     code: str = "de"                # target language: Chatterbox language_id, Whisper language
     homophones: dict = None         # load_homophones(): a heard homophone counts as the word
     respell: dict = None            # load_spelling(): heard spelling -> course spelling
+    female: set = frozenset()       # load_voice_lines(): target lines spoken with voice_ref(code, "female")
     asr_backend: str = "faster"  # "faster" (faster-whisper, CPU int8) or "torch" (openai-whisper, on --device)
 
     def __post_init__(self):
@@ -916,6 +1063,9 @@ class Engine:
         self.voices = {"en": self.tts.conds}  # English keeps the default voice
         self.tts.prepare_conditionals(str(voice_ref(self.code)))
         self.voices[self.code] = self.tts.conds
+        if self.female:
+            self.tts.prepare_conditionals(str(voice_ref(self.code, "female")))
+            self.voices["female"] = self.tts.conds
         self.tmp_dir.mkdir(parents=True, exist_ok=True)
         self.log(f"models loaded in {time.time() - t:.0f}s on {self.device}, asr {self.asr_backend} "
                  f"{WHISPER_MODEL.get(self.code, 'small')}")
@@ -972,6 +1122,8 @@ class Engine:
             toks = [respell.get(t, t) for t in norm(spell_symbols(s, lang))]
             # digits first: "Le mot 7" is "sept", which sounds like the headword "cet"
             toks = spell_numbers(toks, lang, target)
+            if lang == "ko":
+                toks = [korean_yeyo(t, target) for t in toks]
             return [head if t in alts else t for t in toks]
         total = total_len = wav.shape[-1] / self.sr
         # Short lines often come out repeated, whole or in part ("I'm here. I'm here.",
@@ -1014,8 +1166,13 @@ class Engine:
             heard += f" [cut before repeat {extra!r}]"
         raw = [t for w in words[:k] for t in hn(w.word)] if junk else [t for w in words for t in hn(w.word)]
         first = last  # first Whisper word of the headword (it may be split: "après midi")
+        glued = False  # the carrier and the headword heard as one Whisper word ("단어가")
         if keep_last is not None:
             n = headword_tail(norm(keep_last), [hn(w.word) for w in words[:last + 1]])
+            if not n and lang in GLUED_CARRIER and words:
+                glued = glued_carrier(norm(CARRIER[lang]), norm(keep_last),
+                                      [hn(w.word) for w in words[:last + 1]])
+                n = int(glued)
             first = last - max(n, 1) + 1
             if words:  # cut to the last word even on a mismatch, for the fallback take
                 span = (words[first].start, words[last].end)
@@ -1036,11 +1193,11 @@ class Engine:
             ok_dur = False
             heard += " [still sounding at the end cut]"
         cut = (cut[0], end)
-        if keep_last is not None and words and first > 0:
+        if keep_last is not None and words and (first > 0 or glued):
             # Cut in the quietest spot between the carrier's last word and the headword.
-            lo = max(words[first - 1].start, words[first - 1].end - 0.1)
+            lo = max(words[first - 1].start, words[first - 1].end - 0.1) if first else 0.0
             if strict:  # Whisper's end of the carrier is unreliable: search from its last word's start
-                lo = words[first - 1].start
+                lo = words[first].start if glued else words[first - 1].start
             if not strict:
                 cut = (pause_cut(samples, self.sr, lo, span[1]), cut[1])
             else:
@@ -1049,7 +1206,9 @@ class Engine:
                     ratio, p = 0.0, lo
                     heard += " [no pause before the headword]"
                 cut = (p, cut[1])
-                into = cut_into_headword(keep_last, p, span)
+                into = None if glued else cut_into_headword(keep_last, p, span)  # span holds the carrier too
+                if glued:
+                    heard += " [carrier and headword heard as one word]"
                 if into is not None:
                     ratio = 0.0
                     heard += f" [cut {into:.0%} into the headword]"
@@ -1068,7 +1227,8 @@ class Engine:
                     if not 1 <= len(norm(alone)) <= 2:
                         ratio = 0.0
                         heard += f" [cut clip alone heard as {alone!r}]"
-                    elif carrier_word in norm(alone)[:1] and joined(norm(keep_last)) != carrier_word:
+                    elif (carrier_word in norm(alone)[:1] or (lang in GLUED_CARRIER and norm(alone)
+                          and norm(alone)[0].startswith(carrier_word))) and joined(norm(keep_last)) != carrier_word:
                         # A one-word carrier plus the headword is 2 words too: "המילה זה".
                         ratio = 0.0
                         heard += f" [cut clip alone heard as {alone!r}: the carrier is still in it]"
@@ -1099,8 +1259,9 @@ class Engine:
                 heard += " [sentence break not found]"
         return ratio, heard, dur, ok_dur, cut, raw, gaps
 
-    def line(self, text: str, lang: str, headword: bool = False, seed_base: int = 1000):
-        """Generate `text` until Whisper confirms it. Returns (wav, gaps, tries, review):
+    def line(self, text: str, lang: str, headword: bool = False, seed_base: int = 1000, voice: str = ""):
+        """Generate `text` until Whisper confirms it, in `voice` (a key of self.voices; default:
+        the line's language). Returns (wav, gaps, tries, review):
         gaps are the pauses between its sentences in seconds of wav (see spread); review is
         None, or describes the fallback take used when no try passed."""
         def in_clip(gaps, cut):
@@ -1110,7 +1271,7 @@ class Engine:
         takes = []
         for i, (temp, cfg, exa) in enumerate(attempts, 1):
             self.torch.manual_seed(seed_base + i)
-            self.tts.conds = self.voices[lang]
+            self.tts.conds = self.voices[voice or lang]
             spoken = spellings[(i - 1) % len(spellings)]
             t = time.time()
             try:
@@ -1210,7 +1371,10 @@ class Engine:
         slow = tempo(self.code, order_of(entry))
         for k, (lang, text) in enumerate(lines(json.loads(entry.read_text(encoding="utf-8")), self.code)):
             self.log(f" {text}")
-            wav, gaps, n, review = self.line(text, lang, headword=k == 0, seed_base=seed_base)
+            voice = "female" if k and lang == self.code and text in self.female else ""
+            if voice:
+                self.log(f"  [{lang}] {voice} voice")
+            wav, gaps, n, review = self.line(text, lang, headword=k == 0, seed_base=seed_base, voice=voice)
             tries.append(n)
             if review:
                 review["takes_dir"] = str(self.save_takes(entry.stem, lang, review.pop("takes")))
@@ -1236,6 +1400,13 @@ def run(args) -> int:
     entries_dir, audio_dir = paths.entries_dir, paths.audio_dir
     if not voice_ref(cfg.code).exists():
         raise SystemExit(f"no voice reference {voice_ref(cfg.code)} for language '{cfg.code}'")
+    female = load_voice_lines(paths.root / "female.txt")
+    if female:
+        if not voice_ref(cfg.code, "female").exists():
+            raise SystemExit(f"{paths.root / 'female.txt'} lists lines but {voice_ref(cfg.code, 'female')} is missing")
+        gone = missing_voice_lines(female, entries_dir, cfg.code)
+        if gone:
+            raise SystemExit(f"{paths.root / 'female.txt'}: no entry has these lines (edited?): {gone}")
     audio_dir.mkdir(parents=True, exist_ok=True)
     log = Log(args.log_dir)
     if args.push:
@@ -1261,9 +1432,10 @@ def run(args) -> int:
     earlier = failure_counts(args.log_dir / "failed.jsonl")
     eng = Engine(args.device, args.log_dir / "tmp", log, load_names(paths.names),
                  code=cfg.code, asr_backend=args.asr,
-                 homophones=load_homophones(paths.homophones), respell=load_spelling(paths.spelling))
+                 homophones=load_homophones(paths.homophones), respell=load_spelling(paths.spelling),
+                 female=female)
     log(f"language {cfg.code}: {len(eng.names)} names, {len(eng.homophones)} homophone forms, "
-        f"{len(eng.respell)} respellings")
+        f"{len(eng.respell)} respellings, {len(female)} female-voice lines")
     batch: list[Path] = []
     unpushed = False
     errors = done = flagged = 0
