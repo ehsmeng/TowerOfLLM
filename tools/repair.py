@@ -68,6 +68,8 @@ Language check: whatever a pass rewrites or adds (a ``flags`` fix, an
 language's optional ``review_texts`` hook, as in ``tools.generate`` (Hebrew:
 the nakdan's pointing). Its comments land in ``review`` again and the report
 lists them under ``re-flagged``; run ``flags`` again until none are left.
+In a language with registers (Korean), each of those texts gets its
+``register`` again from the ``text_register`` hook (``tools.generate``).
 
 Usage (the hub's language input dir, then the course repo):
     python -m tools.repair grain french --repo ../TowerOfLLM-French --from 101 --to 1000
@@ -101,7 +103,8 @@ from tools.frequency import load_language_module
 from tools.generate import (DEFAULT_MODEL, POS, PRICES, PROMPT_DEFAULTS, REPO, GenExample,
                             Generator,
                             _entry_dict, batch_people, existing_entries, known_block,
-                            lang_ready, lang_review, load_grammar, prompts_for, uses_form, vocab_block)
+                            lang_ready, lang_review, load_grammar, prompts_for, set_registers,
+                            uses_form, vocab_block)
 from tools.repo import add_repo_args, check_push, commit, require_repo
 from tools.repo import push as push_repo
 from tools.schema import (GRAMMAR_ID_RE, MAX_AHEAD_PER_MEANING, MAX_GRAMMAR_EXAMPLES,
@@ -504,6 +507,7 @@ def apply_decisions(decisions: dict[str, FlagDecision], items: list[Item],
         elif d.action == "drop":
             drops.setdefault((it.order, it.mi), set()).add(it.si)
         report[d.action].append(desc)
+    set_registers(fixed, lang)
     for (n, mi), sis in drops.items():
         m = entries[n].meanings[mi]
         m.sentences = [s for j, s in enumerate(m.sentences) if j not in sis]
@@ -742,6 +746,7 @@ def apply_note_decisions(decisions: dict[str, NoteDecision], items: list[NoteIte
         elif d.action == "reject":
             target.notes = strip_flags(target.notes)
         report[d.action].append(desc)
+    set_registers(rewritten, lang)
     n = lang_review(rewritten, lang)
     if n:
         report.setdefault("re-flagged", []).append(f"{n} example(s) flagged by the language "
@@ -823,6 +828,7 @@ def check_additions(ans: AuditAnswer, targets: list[int], entries: dict[int, Ent
                 probs.append(f"{sloc}: duplicates an existing sentence")
                 continue
             sents.append(Sentence(text=text, en=en, ahead=later))
+        set_registers(sents, lang)
         if new:
             if any(not s.ahead for s in sents):
                 sents = [s for s in sents if not s.ahead]
@@ -939,6 +945,7 @@ def apply_grain(ans: GrainAnswer, grammar: Grammar, entries: dict[int, Entry], m
                                 examples=[Example(text=x.text, en=x.en) for x in mg.examples],
                                 notes=f"merged from {', '.join(mg.ids)}; {note}")
         grammar.concepts[grammar.concepts.index(olds[0])] = merged
+        set_registers(merged.examples, lang)
         lang_review(merged.examples, lang)
         for c in olds[1:]:
             grammar.concepts.remove(c)

@@ -39,6 +39,14 @@ here is the same thing that was counted there):
   Hebrew uses it to split prefix clitics off pointed text (וּבַבַּיִת ->
   וְ + בְּ + בַּיִת) and to match tokens under its niqqud normalization
   (``hebrew/wordlist.py``).
+- Whole-sentence splitting: a language hook ``split_text(text)`` replaces
+  the token rules above (``TOKEN_RE``, ``split_clitics``, ``modernize``)
+  and returns the sentence's forms itself. Korean runs its morphological
+  analyzer (Kiwi) on the sentence, as the frequency build did on each corpus
+  line, so 학교에 counts as 학교 + 에 (``korean/wordlist.py``).
+- Registers: with a language hook ``text_register(text)`` (Korean), a
+  sentence or example whose stored ``register`` differs from what the hook
+  reads from its text is reported.
 - Extra rules: an optional language hook ``check_text(text)`` returns
   ``(token, reason)`` pairs for problems the token rules can't see (French:
   a missing elision such as ``je ai``).
@@ -112,6 +120,11 @@ class Violation:
 
 
 def tokenize(text: str, lang: ModuleType | None = None) -> Iterator[Token]:
+    split_text = getattr(lang, "split_text", None)
+    if split_text:
+        for k, form in enumerate(split_text(text)):
+            yield Token(form, k == 0)
+        return
     prev_end = None
     for m in getattr(lang, "TOKEN_RE", TOKEN_RE).finditer(text):
         gap = text[prev_end:m.start()] if prev_end is not None else ""
@@ -317,6 +330,20 @@ def _names(lang: ModuleType | None) -> set[str]:
     return {f for f, cat in names.items() if cat in ALLOWED_NAME_CATEGORIES}
 
 
+def _register_mismatch(t, where: str, lang: ModuleType | None) -> list[str]:
+    """A stored ``register`` that the language's optional ``text_register``
+    hook reads differently from the text (an edited sentence keeps its old
+    label). A missing register is the validator's; a mixed text, check_text's."""
+    hook = getattr(lang, "text_register", None)
+    if hook is None or t.register is None:
+        return []
+    found = hook(t.text)
+    if found is None or found == t.register:
+        return []
+    return [str(Violation(where, t.text, "register",
+                          f"marked {t.register!r} but reads as {found!r}"))]
+
+
 def check_language(root: Path, lo: int = 1, hi: int | None = None,
                    repo: Path | None = None) -> list[str]:
     """Return schema errors (if any, nothing else is checked) or violations
@@ -343,6 +370,7 @@ def check_language(root: Path, lo: int = 1, hi: int | None = None,
                 for j, s in enumerate(m.sentences):
                     where = f"{stem(e.order, e.form)} meanings[{i}].sentences[{j}]"
                     out += map(str, vocab.check(s.text, e.order, where, lang, ahead=s.ahead))
+                    out += _register_mismatch(s, where, lang)
 
     if hi is not None:
         forms = {o: f for f, o in vocab.order.items()}
@@ -358,6 +386,7 @@ def check_language(root: Path, lo: int = 1, hi: int | None = None,
             for j, ex in enumerate(c.examples):
                 where = f"grammar '{c.id}' (first_entry {c.first_entry}) examples[{j}]"
                 out += map(str, vocab.check(ex.text, c.first_entry, where, lang))
+                out += _register_mismatch(ex, where, lang)
 
     return out
 

@@ -26,7 +26,9 @@ is not added, and a sentence with 1-2 forms from after its entry is ``ahead``
     placeholder and the contributor's English kept in ``notes`` for review.
     ``word`` is matched exactly first, then ignoring case if that is unique
     (``Sie``/``sie``: give the number). The language's ``normalize_text``
-    typography hook is applied. An exact duplicate of a sentence already in
+    typography hook is applied, and in a language with registers (Korean) the
+    ``text_register`` hook sets ``register`` (a sentence that mixes them is
+    refused). An exact duplicate of a sentence already in
     the entry is refused.
 
 ``review``  Every contributed sentence (vs ``main``) not yet reviewed:
@@ -101,7 +103,8 @@ from pydantic import BaseModel
 
 from tools.checker import Contributed, Vocabulary, check_language, contributed
 from tools.frequency import load_language_module
-from tools.generate import DEFAULT_MODEL, POS, PRICES, PROMPT_DEFAULTS, Generator, uses_form
+from tools.generate import (DEFAULT_MODEL, POS, PRICES, PROMPT_DEFAULTS, Generator, set_registers,
+                            uses_form)
 from tools.repo import add_repo_args, commit, git, require_repo
 from tools.schema import (Entry, LanguagePaths, Meaning, Sentence, WordList, dump_json,
                           load_config, load_json, stem, validate_language)
@@ -233,14 +236,18 @@ def add_suggestions(entries: dict[int, Entry], name: str | None, sugg: list[Sugg
         except ContribError as e:
             raise ContribError(f"suggestion {i}: {e}") from None
         text = fix(s.sentence) if fix else s.sentence
+        if getattr(lang, "text_register", None) and lang.text_register(text) is None:
+            raise ContribError(f"suggestion {i}: {text!r} mixes casual and polite; "
+                               "write it in one register")
         have = {x.text for m in entries[n].meanings for x in m.sentences} | {t for k, t, _ in plan if k == n}
         if text in have:
             raise ContribError(f"suggestion {i}: entry {stem(n, entries[n].form)} already has {text!r}")
         plan.append((n, text, s.english))
     for n, text, english in plan:
-        entries[n].meanings[0].sentences.append(
-            Sentence(text, PENDING_EN, contributor=name,
-                     notes=f"{INTENT}{english}" if english else None))
+        s = Sentence(text, PENDING_EN, contributor=name,
+                     notes=f"{INTENT}{english}" if english else None)
+        set_registers([s], lang)
+        entries[n].meanings[0].sentences.append(s)
     return [(n, t) for n, t, _ in plan]
 
 

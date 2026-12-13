@@ -43,6 +43,8 @@ class Unit(NamedTuple):
     tags: tuple[str, ...]
     morphs: tuple[str, ...]
     final: bool             # last word of the line or before . , ? ! …
+    start: int = 0          # span in the line, as written (before spelling fixes)
+    end: int = 0
 
 
 # surface of the pronoun -> particles it stays together with
@@ -117,7 +119,7 @@ def units(line: str, morphs: Iterable[Morph]) -> list[Unit]:
         text = line[start:end]
         if text and " " not in text:
             out.append(Unit(_spelling(text, tags), tuple(tags), tuple(forms),
-                            bool(_FINAL_RE.match(line, end))))
+                            bool(_FINAL_RE.match(line, end)), start, end))
     return out
 
 
@@ -159,13 +161,22 @@ def register(u: Unit) -> str | None:
 # ---------------------------------------------------------------------------
 
 
-def analyze(lines: Iterable[str]) -> Iterator[list[Morph]]:
+def load(num_workers: int = 0):
+    """A Kiwi analyzer of the pinned version."""
     import kiwipiepy
     if kiwipiepy.__version__ != VERSION:
         raise RuntimeError(f"kiwipiepy {kiwipiepy.__version__} installed, korean/kiwi.py pins {VERSION}")
-    kiwi = kiwipiepy.Kiwi(num_workers=os.cpu_count() or 1)
+    return kiwipiepy.Kiwi(num_workers=num_workers)
+
+
+def morphs(tokens) -> list[Morph]:
+    return [Morph(t.form.replace(" ", "_"), str(t.tag), t.start, t.len) for t in tokens]
+
+
+def analyze(lines: Iterable[str]) -> Iterator[list[Morph]]:
+    kiwi = load(os.cpu_count() or 1)
     for toks in kiwi.tokenize(iter(lines)):
-        yield [Morph(t.form.replace(" ", "_"), str(t.tag), t.start, t.len) for t in toks]
+        yield morphs(toks)
 
 
 def write_cache(counts: Counter, path: Path) -> None:
