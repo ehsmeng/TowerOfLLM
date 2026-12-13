@@ -8,6 +8,16 @@
 # (파리 "Paris"/"fly", 샘 "Sam"/"spring") and stays otherwise (마이크
 # "Mike"/"microphone", 피트 "Pete"/"feet", 보스 "boss", 미라 "mummy").
 
+# --- the course cast (owner, 2026-12-13; not word-list forms, so words.json
+# is unchanged). Vowel-final given names only: a consonant-final one takes the
+# suffix 이 (지민이가), which Kiwi reads as one word. korean/wordlist.py PEOPLE.
+민수 person
+준호 person
+현우 person
+유나 person
+지수 person
+미나 person
+
 # --- persons (mostly characters of foreign films) ---
 존 person
 잭 person
@@ -383,6 +393,11 @@
 로마 place
 캘리포니아 place
 서울 place
+부산 place                                 # cast places (owner, 2026-12-13)
+제주 place
+대구 place
+인천 place
+강릉 place
 화성 place
 텍사스 place
 플로리다 place

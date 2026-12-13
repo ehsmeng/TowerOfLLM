@@ -14,7 +14,8 @@ The content hooks (tools.checker, generate, repair, contrib) are at the end:
 ``split_text`` (a sentence's forms, by Kiwi), ``text_register`` (casual or
 polite, from the endings), ``check_text``, ``normalize_text``, the hunspell
 spelling flag (``review_texts``, ``check_ready``), ``PROMPT`` and the headword
-romanization (``TRANSLIT``, ``check_translit``).
+romanization (``TRANSLIT``, ``check_translit``), and the cast (``PEOPLE``,
+``PLACES``, ``NOT_CAST``).
 """
 
 from __future__ import annotations
@@ -133,6 +134,18 @@ import unicodedata  # noqa: E402
 from functools import lru_cache  # noqa: E402
 
 _KIWI = None
+
+# The course cast (owner, 2026-12-13): vowel-final given names, so no suffix 이
+# (지민이가), and six cities. All are names.txt person/place lines; the other
+# names.txt people and places (mostly foreign film characters) stay there so
+# they never become word-list forms, but check_text flags them.
+PEOPLE = ("민수", "준호", "현우",                 # male
+          "유나", "지수", "미나")                 # female
+CITIES = ("서울", "부산", "제주", "대구", "인천", "강릉")
+PLACES = ", ".join(CITIES)
+# Every names.txt person but the cast: never suggested to the model.
+NOT_CAST = {f for f, c in NAMES.items() if c == "person"} - set(PEOPLE)
+
 _NOT_HANGUL_RE = re.compile(r"[^\W\d_가-힣]+")      # letters outside Hangul syllables
 _HANGUL_RE = re.compile(r"[가-힣]+")
 _SPACES_RE = re.compile(r"\s+")
@@ -145,6 +158,8 @@ def analyze(text: str) -> tuple[kiwi.Unit, ...]:
     global _KIWI
     if _KIWI is None:
         _KIWI = kiwi.load()
+        for name in PEOPLE + CITIES:          # kept whole before any particle
+            _KIWI.add_user_word(name, "NNP")
     return tuple(kiwi.units(text, kiwi.morphs(_KIWI.tokenize(text))))
 
 
@@ -193,6 +208,10 @@ def check_text(text: str) -> list[tuple[str, str]]:
     for m in _HANGUL_RE.finditer(text):
         if not all(covered[m.start():m.end()]):
             out.append((m.group(), "not analyzed as Korean words (check the spelling and spacing)"))
+    for u in units:
+        if _person(u.form) and u.form not in PEOPLE and u.form not in CITIES:
+            out.append((u.form, "name outside the cast (names: "
+                        + " ".join(PEOPLE + CITIES) + ")"))
     marked = {}
     for u in units:
         if r := _register(u):
