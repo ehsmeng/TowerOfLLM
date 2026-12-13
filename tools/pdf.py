@@ -47,6 +47,16 @@ target words quoted inside English lines. An entry's ``translit`` is printed
 under its headword. Both keys are left out of the model when unset, so LTR
 book models are unchanged.
 
+Speech registers: a language with ``registers`` in ``language.toml`` (Korean:
+casual, polite) gets them in the model as ``language.registers`` and as
+``register`` on every sentence and grammar example; the template names any
+register but the first, in grey, after the English. Languages without
+registers get neither key.
+
+The verb appendix needs ``json/verbs.json``. Without it the book falls back to
+the illustrative ``docs/example/<lang>/json/verbs.json`` (German) and, without
+that either, has no appendix (``appendix: null``; Korean), with a warning.
+
 Problems that make the book wrong (missing entries, a concept introduced
 outside the range it is referenced from) fail loud; softer inconsistencies are
 printed as warnings and also listed in the book model's ``warnings``.
@@ -178,8 +188,9 @@ class Model:
         self.warnings.append(msg)
 
 
-def _example(text: str, en: str, review: str | None) -> dict:
-    return {"text": text, "en": en, "review": [review] if review else []}
+def _example(text: str, en: str, review: str | None, register: str | None = None) -> dict:
+    return {"text": text, "en": en, "review": [review] if review else [],
+            **({"register": register} if register else {})}
 
 
 def verb_row(person: str, form: str, tense, persons: dict[str, str]) -> dict:
@@ -201,6 +212,9 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
     if direction not in ("ltr", "rtl"):
         raise BookError(f"DIRECTION must be 'ltr' or 'rtl', not {direction!r}")
     m = Model()
+    # a sentence's speech register goes in the model only for a language that has
+    # them (language.toml `registers`), so other book models stay as they were
+    registered = bool(cfg.registers)
 
     first = book.first
     last = min(book.last, to) if to else book.last
@@ -263,7 +277,8 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
         return {
             "id": c.id, "number": number[c.id], "title": c.title,
             "explanation": c.explanation, "entry": c.first_entry,
-            "examples": [_example(x.text, x.en, x.review) for x in c.examples],
+            "examples": [_example(x.text, x.en, x.review, x.register if registered else None)
+                         for x in c.examples],
             "related": [concept_ref(r) for r in c.related],
             "review": review_flags(c.notes),
         }
@@ -294,6 +309,7 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
                     contributors[s.contributor] += 1
                 sents.append({
                     "text": s.text, "en": s.en,
+                    **({"register": s.register} if registered and s.register else {}),
                     "grammar": [number[g] for g in s.grammar_notes if g in number],
                     "review": [s.review] if s.review else [],
                     "ahead": later if s.ahead else [],
@@ -314,24 +330,28 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
             "grammar": by_entry.get(e.order, []),
         })
 
-    # --- appendix: verbs ---
+    # --- appendix: verbs (none for a language without verbs.json, e.g. Korean) ---
     verbs_path, illustrative = paths.verbs, False
     if not verbs_path.exists():
         example = REPO / "docs" / "example" / root.name / "json" / "verbs.json"
-        if not example.exists():
-            raise BookError(f"{verbs_path} missing and no illustrative copy at {example}")
-        m.warn(f"{verbs_path} missing: appendix uses illustrative "
-               f"{example.relative_to(REPO)}")
-        verbs_path, illustrative = example, True
-    verbs = load_json(Verbs, verbs_path)
-    top = sorted(verbs.verbs, key=lambda v: -v.total_count)[:APPENDIX_VERBS]
-    appendix = {
-        "illustrative": illustrative, "wanted": APPENDIX_VERBS,
-        "verbs": [{"base": v.base, "translation": v.translation, "participles": v.participles,
-                   "tenses": [{"label": t.label, "forms": [verb_row(k, f, t, verbs.persons)
-                                                             for k, f in t.forms.items()]}
-                              for t in v.tenses]} for v in top],
-    }
+        if example.exists():
+            m.warn(f"{verbs_path} missing: appendix uses illustrative "
+                   f"{example.relative_to(REPO)}")
+            verbs_path, illustrative = example, True
+        else:
+            m.warn(f"{verbs_path} missing: the book has no verb appendix")
+            verbs_path = None
+    appendix = None
+    if verbs_path is not None:
+        verbs = load_json(Verbs, verbs_path)
+        top = sorted(verbs.verbs, key=lambda v: -v.total_count)[:APPENDIX_VERBS]
+        appendix = {
+            "illustrative": illustrative, "wanted": APPENDIX_VERBS,
+            "verbs": [{"base": v.base, "translation": v.translation, "participles": v.participles,
+                       "tenses": [{"label": t.label, "forms": [verb_row(k, f, t, verbs.persons)
+                                                                 for k, f in t.forms.items()]}
+                                  for t in v.tenses]} for v in top],
+        }
 
     index = sorted(({"form": e.form, "order": e.order, "translation": e.translation}
                     for e in entries), key=lambda x: sort_key(x["form"]))
@@ -345,7 +365,8 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
         "language": {"code": cfg.code, "name": cfg.name, "native_name": cfg.native_name,
                      "source": cfg.source, "source_url": cfg.source_url,
                      # only when rtl: LTR book models stay as they were
-                     **({"dir": direction} if direction != "ltr" else {})},
+                     **({"dir": direction} if direction != "ltr" else {}),
+                     **({"registers": cfg.registers} if registered else {})},
         "book": {"id": book.id, "title": book.title, "subtitle": book.subtitle,
                  "first": first, "last": last, "planned_last": book.last, "pilot": pilot},
         "built": date.today().isoformat(),
