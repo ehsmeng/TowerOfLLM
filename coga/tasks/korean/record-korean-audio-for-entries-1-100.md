@@ -336,6 +336,6 @@ The blackboard is a notepad to be written to often as the human and agent works 
   too quiet. For 1-100 `korean/female.txt` is empty, so the expected answer is none, and
   that should be confirmed from the 26-100 run log ("0 female-voice lines").
 - Also in this session, outside the audio scope: the Korean book's word spaces were widened to
-  200% (owner): hub PR #48 (https://github.com/ehsmeng/TowerOfLLM/pull/48, branch
-  korean/pdf-spacing), rebuilt book pushed to TowerOfLLM-Korean 1a53b09. Merge the PR together
+  250% (owner; 200% first): hub PR #48 (https://github.com/ehsmeng/TowerOfLLM/pull/48, branch
+  korean/pdf-spacing), rebuilt book pushed to TowerOfLLM-Korean a41845a. Merge the PR together
   with the audio PR.
