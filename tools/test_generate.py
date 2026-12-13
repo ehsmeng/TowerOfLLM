@@ -479,3 +479,158 @@ class Translit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CachedPrompts(unittest.TestCase):
+    """Attempt 1 is today's prompt split in two blocks; retries reuse block 1."""
+    def args(self):
+        ctx = [to_entry(entry(1, "ich", s("ich bin")), "de")]
+        return WORDS, [2, 4], [to_concept(concept("verb.sein", 2, "ich bin"))], ctx, ["Tom", "Anna"]
+
+    def test_attempt_one_unchanged(self):
+        from tools.generate import batch_blocks, batch_prompt
+        # The text batch_prompt produced before the prompt was split into blocks.
+        before = ('KNOWN FORMS (allowed in every entry below):\nich\n\nPERSON NAMES FOR THIS BATCH: '
+                  'Tom, Anna\n\nGRAMMAR CONCEPTS ALREADY INTRODUCED (id, entry, title):\nverb.sein\t'
+                  '(entry 2)\tt\n\nOTHER ENTRIES (for style and consistency; do not repeat or return '
+                  'them):\n[{"schema_version": 1, "language": "de", "order": 1, "form": "ich", "base": '
+                  '"ich", "translation": "x", "meanings": [{"gloss": "x", "base": "ich", "pos": "PRON", '
+                  '"sentences": [{"text": "ich bin", "en": "x", "grammar_notes": []}]}]}]\n\nWRITE THESE '
+                  'ENTRIES (order<TAB>form<TAB>forms also allowed in this entry, on top of the KNOWN '
+                  'FORMS):\n2\tbin\tbin\n4\tist\tbin du ist')
+        blocks = batch_blocks(*self.args())
+        self.assertEqual(len(blocks), 2)
+        self.assertEqual("\n\n".join(blocks), before)
+        self.assertEqual(batch_prompt(*self.args()), before)
+        self.assertTrue(blocks[1].startswith("WRITE THESE ENTRIES"))
+
+    def test_retries_reuse_the_prefix(self):
+        import tools.generate as g
+        good = batch(entry(2, "bin", s("ich bin")), entry(4, "ist", s("er ist")))  # er: not known at 4
+        fixed = batch(entry(4, "ist", s("du ist")))
+        calls = []
+
+        class FakeGen:
+            def call(self, system, user, schema, label):
+                calls.append(user)
+                return [good, fixed][len(calls) - 1]
+
+        w, targets, prior, ctx, people = self.args()
+        out, problems = g.generate_entries(FakeGen(), "sys", w, VOCAB, None, "de", targets,
+                                           prior, ctx, people, 3, "2-4")
+        self.assertFalse(problems)
+        self.assertEqual(len(calls), 2)
+        self.assertIsInstance(calls[0], list)
+        self.assertEqual(calls[1][0], calls[0][0])          # same cached block
+        self.assertEqual(len(calls[1]), 2)
+        retry = calls[1][1]
+        self.assertIn("KEPT ENTRIES OF THIS BATCH", retry)
+        self.assertIn('"order": 2', retry)
+        self.assertIn("4\tist\tbin du ist", retry)          # same allowed forms as attempt 1
+        self.assertNotIn("\n2\tbin", retry)
+        self.assertIn("PREVIOUS ANSWER:", retry)
+
+    def test_user_content(self):
+        from tools.generate import user_content
+        self.assertEqual(user_content("hi"), "hi")
+        self.assertEqual(user_content(["a", "b"]),
+                         [{"type": "text", "text": "a", "cache_control": {"type": "ephemeral"}},
+                          {"type": "text", "text": "b"}])
+        self.assertEqual(user_content(["a", "b"], "1h")[0]["cache_control"],
+                         {"type": "ephemeral", "ttl": "1h"})
+
+
+class BatchApi(unittest.TestCase):
+    def u(self, inp=0, out=0, read=0, write=0, w1h=0):
+        from types import SimpleNamespace as NS
+        return NS(input_tokens=inp, output_tokens=out, cache_read_input_tokens=read,
+                  cache_creation_input_tokens=write,
+                  cache_creation=NS(ephemeral_1h_input_tokens=w1h, ephemeral_5m_input_tokens=write - w1h))
+
+    def test_usage_prices(self):
+        from tools.generate import Usage
+        u = Usage()
+        u.add(self.u(1_000_000, 1_000_000, 1_000_000, 2_000_000, 1_000_000))
+        # 4 in + 20 out + 0.20 read + 1M 5-min write at 5.00 + 1M 1-h write at 8.00
+        self.assertAlmostEqual(u.cost("claude-opus-5-5"), 4 + 20 + 0.2 + 5 + 8)
+        self.assertNotIn("batch", str(u))
+        b = Usage()
+        b.add(self.u(1_000_000, 1_000_000), batch=True)
+        self.assertAlmostEqual(b.cost("claude-opus-5-5"), 12.0)
+        self.assertIn("batch price", str(b))
+        b.add(self.u(1_000_000))                            # a direct call (refusal resend)
+        self.assertAlmostEqual(b.cost("claude-opus-5-5"), 16.0)
+
+    def gen(self, d, client):
+        from unittest import mock
+        import tools.generate as g
+        with mock.patch.dict("os.environ", {g.KEY_ENV: "k"}):
+            gen = g.Generator("claude-opus-5-5", "high", Path(d) / "log.jsonl", batch_api=True)
+        gen.client = client
+        return gen
+
+    def test_params_match_direct_call(self):
+        import tempfile
+        from anthropic.lib._parse._transform import to_json_output_format
+        with tempfile.TemporaryDirectory() as d:
+            p = self.gen(d, None).batch_params("sys", ["a", "b"], GenBatch)
+        self.assertNotIn("fallbacks", p)
+        self.assertEqual(p["output_config"], {"effort": "high", "format": to_json_output_format(GenBatch)})
+        self.assertEqual(p["system"][0]["cache_control"], {"type": "ephemeral", "ttl": "1h"})
+        self.assertEqual(p["messages"][0]["content"][0]["cache_control"], {"type": "ephemeral"})
+
+    def fake_client(self, kind="succeeded"):
+        from types import SimpleNamespace as NS
+        from unittest import mock
+        text = batch(entry(2, "bin", s("ich bin"))).model_dump_json()
+        msg = NS(model="claude-opus-5-5", stop_reason="end_turn", usage=self.u(10, 5),
+                 content=[NS(type="text", text=text)])
+        c = mock.MagicMock()
+        c.messages.batches.create.return_value = NS(id="msgbatch_new")
+        c.messages.batches.retrieve.return_value = NS(processing_status="ended")
+        c.messages.batches.results.return_value = iter([NS(custom_id="call",
+                                                           result=NS(type=kind, message=msg))])
+        return c
+
+    def test_batch_call_and_pending_cleared(self):
+        import json, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            c = self.fake_client()
+            gen = self.gen(d, c)
+            out = gen.call("sys", ["a", "b"], GenBatch, "t")
+            self.assertEqual(out.entries[0].order, 2)
+            c.messages.batches.create.assert_called_once()
+            self.assertEqual(json.loads(gen.pending_path.read_text()), {})
+            self.assertEqual(gen.usage.batched.input, 10)
+
+    def test_resume_collects_pending_batch(self):
+        import datetime as dt, hashlib, json, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            c = self.fake_client()
+            gen = self.gen(d, c)
+            params = gen.batch_params("sys", ["a", "b"], GenBatch)
+            key = hashlib.sha256(json.dumps(params, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+            gen.pending_path.write_text(json.dumps(
+                {key: {"id": "msgbatch_old", "created": dt.datetime.now().isoformat()}}))
+            gen.call("sys", ["a", "b"], GenBatch, "t")
+            c.messages.batches.create.assert_not_called()
+            c.messages.batches.retrieve.assert_called_with("msgbatch_old")
+
+    def test_expired_batch_is_resubmitted(self):
+        import tempfile
+        from types import SimpleNamespace as NS
+        with tempfile.TemporaryDirectory() as d:
+            c = self.fake_client()
+            ok = list(c.messages.batches.results.return_value)
+            c.messages.batches.results.side_effect = [iter([NS(custom_id="call", result=NS(type="expired"))]),
+                                                      iter(ok)]
+            self.gen(d, c).call("sys", "plain", GenBatch, "t")
+            self.assertEqual(c.messages.batches.create.call_count, 2)
+
+    def test_flag_reaches_run(self):
+        import tempfile
+        from unittest import mock
+        import tools.generate as g
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(g, "run", return_value=0) as run:
+            g.main(["german", "--repo", d, "--to", "10", "--no-commit", "--batch-api"])
+        self.assertTrue(run.call_args.kwargs["batch_api"])
