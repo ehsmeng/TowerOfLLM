@@ -331,6 +331,8 @@ class LanguagePaths:
     @property
     def script(self) -> Path: return self.root / "script.toml"          # optional, tools/pdf.py
     @property
+    def sounds(self) -> Path: return self.root / "sounds.toml"          # optional, tools/pdf.py
+    @property
     def wordlist(self) -> Path: return self.root / "wordlist.py"
     @property
     def json_dir(self) -> Path: return self.out / "json"
@@ -426,6 +428,50 @@ def load_script(root: Path) -> Script | None:
                 if v is not None and not _nfc(v):
                     raise SchemaError(f"{p}: sections[{i}].rows[{j}].{k} {v!r} is not NFC")
     return script
+
+
+@dataclass
+class SoundRule:
+    id: str              # what the language's `sound_rules` hook returns, e.g. "linking"
+    title: str           # English heading of the box
+    explanation: str     # English paragraph; may quote target-language words
+    example: str | None = None    # a fixed target word showing the change
+    translit: str | None = None   # how the example is pronounced, e.g. "ji-be"
+    entry: int | None = None      # placed by hand on this entry: spelling can't show the rule
+    notes: str | None = None
+
+
+@dataclass
+class Sounds:
+    """``<lang>/sounds.toml`` (optional): sound-change rules, each printed by
+    tools/pdf.py as a box on the first entry up to ``detect_until`` whose headword or
+    sentences show it (found by the language's ``sound_rules`` hook) (Korean)."""
+    detect_until: int    # last entry searched: a rule not seen by then gets no box
+    rules: list[SoundRule]
+    label: str = "Sound"  # the boxes' small-caps label
+    notes: str | None = None
+
+
+def load_sounds(root: Path) -> Sounds | None:
+    p = LanguagePaths(root).sounds
+    if not p.exists():
+        return None
+    with p.open("rb") as fh:
+        sounds = from_dict(Sounds, tomllib.load(fh), str(p))
+    if sounds.detect_until < 1:
+        raise SchemaError(f"{p}: detect_until must be at least 1")
+    seen: set[str] = set()
+    for i, r in enumerate(sounds.rules):
+        if not r.id or r.id in seen:
+            raise SchemaError(f"{p}: rules[{i}].id {r.id!r} is empty or used twice")
+        seen.add(r.id)
+        if r.entry is not None and r.entry < 1:
+            raise SchemaError(f"{p}: rules[{i}].entry must be at least 1")
+        if r.example is not None and not _nfc(r.example):
+            raise SchemaError(f"{p}: rules[{i}].example {r.example!r} is not NFC")
+        if (r.example is None) != (r.translit is None):
+            raise SchemaError(f"{p}: rules[{i}]: example and translit go together")
+    return sounds
 
 
 def load_config(root: Path) -> LanguageConfig:

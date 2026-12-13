@@ -218,6 +218,33 @@
   #for r in c.review { review-note(r) }
 ]
 
+// Sound-change rule (sounds.toml, Korean): on the first entry that shows it.
+// A fixed example with its pronunciation, then the word on this page that shows
+// the rule (placed by tools/pdf.py at every render, so it moves with the data).
+#let sound-box(r) = block(
+  width: 100%, fill: tint, stroke: (left: 1.4pt + accent),
+  inset: (left: 4.5mm, right: 4mm, top: 3.4mm, bottom: 3.8mm),
+  above: 1.0em, below: 1.0em, breakable: true,
+)[
+  #block(below: 0.5em, label-caps(r.label))
+  #block(below: 0.6em, text(size: 12pt, weight: "semibold", r.title))
+  #set text(size: 10pt)
+  #r.explanation
+  #if r.example != none or r.word != none {
+    v(0.25em)
+    set par(justify: false)
+    if r.example != none {
+      text(size: 11pt, target(r.example)); text(fill: muted)[ sounds like ]; text(style: "italic", r.translit)
+    }
+    if r.example != none and r.word != none { h(1.2em) }
+    if r.word != none {
+      text(size: 8.4pt, fill: muted)[On this page: ]
+      text(size: 11pt, target(r.word))
+      if r.word_translit != none { text(fill: muted)[ · ]; text(style: "italic", r.word_translit) }
+    }
+  }
+]
+
 #let meaning-head(i, n, mn, e) = {
   let bits = (pos-names.at(mn.pos, default: mn.pos),)
   if mn.morph != none { bits.push(mn.morph) }
@@ -259,6 +286,7 @@
   for r in e.review { review-note(r) }
   // grammar commentary first, then the sentences
   for c in e.grammar { concept-box(c) }
+  for r in e.at("sounds", default: ()) { sound-box(r) }
   let n = e.meanings.len()
   for (i, mn) in e.meanings.enumerate(start: 1) {
     meaning-head(i, n, mn, e)
@@ -377,7 +405,7 @@
 ]
 
 // ---------------------------------------------------------------- reading the script
-// Optional (script.toml, Hebrew): tables of signs with their names, sounds and
+// Optional (script.toml: Hebrew, Korean): tables of signs with their names, sounds and
 // an example word, before the word pages.
 #let S = D.at("script", default: none)
 #let script-table(sec) = {
@@ -386,11 +414,12 @@
   set par(justify: false, leading: 0.55em)
   let cells = ()
   for r in sec.rows {
-    cells.push(align(right, text(size: 18pt, target(r.sign))))
+    // right-to-left signs and examples flush right, others flush left
+    cells.push(align(if RTL { right } else { left }, text(size: 18pt, target(r.sign))))
     cells.push(text(size: 9.8pt, style: "italic", r.name))
     cells.push(text(size: 9.4pt, r.sound))
     cells.push(if r.example != none {
-      set align(right)
+      set align(if RTL { right } else { left })
       text(size: 12pt, target(r.example))
       linebreak()
       text(size: 8pt, fill: muted, r.translit)

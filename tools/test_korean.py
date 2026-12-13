@@ -1,7 +1,8 @@
 """Tests for the Korean content hooks in korean/wordlist.py (split_text,
 text_register, check_text, normalize_text, review_texts, check_translit) and
 for how tools.checker, tools.generate, tools.repair, tools.contrib and
-tools.verbs use them. Kiwi (pinned in requirements.txt) is run; the
+tools.verbs use them; and the sound-change detectors (korean/sounds.py,
+``sound_rules``) behind the book's Sound boxes. Kiwi (pinned in requirements.txt) is run; the
 hunspell test is skipped on a host without hunspell's ko_KR dictionary.
 No API calls.  Run: python -m unittest tools.test_korean"""
 
@@ -194,6 +195,53 @@ class Text(unittest.TestCase):
         out = KO.review_texts(["나는 학교에 가요.", "할께요."])
         self.assertEqual(out[0], [])
         self.assertTrue(out[1][0].startswith(KO.SPELLING_REVIEW + " 할께요 (suggests 할게요"))
+
+
+class SoundRules(unittest.TestCase):
+    """korean/sounds.py: which sound changes a written word shows, by spelling."""
+
+    def rules(self, word: str) -> set[str]:
+        return {r for r, w in KO.sound_rules(word)}
+
+    def test_each_rule_on_its_textbook_example(self):
+        cases = {
+            "voicing": ["여기", "친구", "어디"],
+            "linking": ["있어", "집에", "서울에"],
+            "final-stops": ["것", "있다", "밖"],
+            "double-finals": ["없어", "괜찮아", "많다"],
+            "silent-h": ["좋아", "괜찮아", "싫어"],
+            "aspiration": ["좋다", "축하해", "못해"],
+            "tensing": ["있다", "학교", "먹고", "좋습니다"],
+            "nasalisation": ["합니다", "있는", "먹는", "국립"],
+            "r-to-n": ["강릉", "정류장", "국립"],
+            "double-l": ["연락", "설날"],
+            "palatalisation": ["같이", "굳이", "닫혀"],
+        }
+        self.assertEqual(set(cases), set(KO.SOUND_RULES))
+        for rule, words in cases.items():
+            for w in words:
+                with self.subTest(rule=rule, word=w):
+                    self.assertIn(rule, self.rules(w))
+
+    def test_no_false_alarms(self):
+        self.assertEqual(self.rules("나"), set())
+        self.assertEqual(self.rules("아니"), set())                  # ㄴ between vowels: no rule
+        self.assertNotIn("linking", self.rules("좋아"))             # silent ㅎ instead
+        self.assertNotIn("linking", self.rules("같이"))             # palatalised instead
+        self.assertNotIn("linking", self.rules("안녕"))             # ㅇ after ㄴ is ng, not linking
+        self.assertNotIn("final-stops", self.rules("집"))           # ㅂ is p anyway
+        self.assertNotIn("final-stops", self.rules("있어"))         # before a vowel: linking
+        self.assertNotIn("tensing", self.rules("좋다"))             # aspiration instead
+        self.assertNotIn("voicing", self.rules("가"))               # only inside a word
+        self.assertNotIn("voicing", self.rules("할게요"))           # -ㄹ ending: hal-kke-yo
+        self.assertNotIn("final-stops", self.rules("있는"))         # nasal: in-neun
+        self.assertNotIn("final-stops", self.rules("못해"))         # aspirated: mo-tae
+
+    def test_within_one_written_word(self):
+        # 못 해 has a space: no aspiration across it, but 못 alone ends in t
+        self.assertEqual(KO.sound_rules("못 해."), [("final-stops", "못")])
+        self.assertEqual(KO.sound_rules("나 여기에 있어."),
+                         [("voicing", "여기에"), ("linking", "있어")])
 
 
 if __name__ == "__main__":
