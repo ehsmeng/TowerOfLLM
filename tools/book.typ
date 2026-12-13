@@ -474,9 +474,11 @@
   columns(3, gutter: 6mm, {
     let initial = none
     for x in D.index {
-      let first = upper(x.form.codepoints().first())   // a letter without its niqqud
+      let c = x.form.codepoints().first()
+      let first = upper(c)   // a letter without its niqqud
       let first = initial-fold.at(first, default: first)
-      let cp = str.to-unicode(first)
+      // before upper(): upper("ß") is two characters, and to-unicode takes one
+      let cp = str.to-unicode(c)
       if cp >= 0xAC00 and cp <= 0xD7A3 {   // a Hangul syllable files under its initial consonant
         first = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ".clusters().at(calc.quo(cp - 0xAC00, 588))
       }

@@ -327,7 +327,8 @@ class Registers(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             m = build_model(self.variant(d, "xx", verbs=False), self.book, to=2)
         self.assertIsNone(m["appendix"])
-        self.assertFalse([w for w in m["warnings"] if "verbs" in w])
+        # said aloud, so a repo that lost its verbs.json is not published quietly
+        self.assertTrue([w for w in m["warnings"] if "no verb appendix" in w])
 
     def test_compile_registers_without_verbs(self):
         try:

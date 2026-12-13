@@ -55,7 +55,7 @@ registers get neither key.
 
 The verb appendix needs ``json/verbs.json``. Without it the book falls back to
 the illustrative ``docs/example/<lang>/json/verbs.json`` (German) and, without
-that either, has no appendix (``appendix: null``; Korean).
+that either, has no appendix (``appendix: null``; Korean), with a warning.
 
 Problems that make the book wrong (missing entries, a concept introduced
 outside the range it is referenced from) fail loud; softer inconsistencies are
@@ -339,6 +339,7 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
                    f"{example.relative_to(REPO)}")
             verbs_path, illustrative = example, True
         else:
+            m.warn(f"{verbs_path} missing: the book has no verb appendix")
             verbs_path = None
     appendix = None
     if verbs_path is not None:
