@@ -183,6 +183,7 @@ ordinary ticket.
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
 ## Dev
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/51
 branch: korean-sound-boxes
 
 ## Plan (owner approved 2026-12-13)
@@ -240,12 +241,12 @@ files:
   tools/test_korean.py: Detector tests (each rule, false alarms incl. review regressions, within-word).
   tools/test_pdf.py: SoundBoxes tests (placement, cut-off, earlier-book rules, failures, compile).
 review:
-  reviewer: claude (Claude Opus 5.5, /code-review default effort, peer-review session)
+  reviewer: claude-opus-5-5
   kind: self
-  status: returned
+  status: failed
   head: da6a350f684ab75d36445539388364c4819af9fe
   base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
-  detail: "Peer-review session with the same model family as the implementer, so not independent of the author. 2 important findings in korean/sounds.py, both fixed in 4e85c35 (not re-reviewed by the tool; covered by tests and a model diff)."
+  detail: "/code-review at default effort in the peer-review session, same model family as the implementer, so not independent of the author. 2 important findings in korean/sounds.py, both fixed in 4e85c35 (not re-reviewed by the tool; covered by tests and a model diff)."
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
