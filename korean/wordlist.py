@@ -158,12 +158,21 @@ def _person(form: str) -> bool:
     return NAMES.get(form) in ("person", "place")
 
 
+def _register(u: kiwi.Unit) -> str | None:
+    """``kiwi.register``, plus the formal propositive -ㅂ시다/-읍시다 (갑시다,
+    시작합시다) as polite: the word-list rules (left as they were, the list is
+    final) count it as casual."""
+    if u.tags[-1] == "EF" and u.morphs[-1] in ("ᆸ시다", "읍시다"):
+        return "polite"
+    return kiwi.register(u)
+
+
 def text_register(text: str) -> str | None:
     """Hook for the content tools: ``"polite"`` when a form in the text is
-    polite (an ending in -요, -죠, -ㅂ니다 ..., or 저/제가, 네 "yes"), ``"casual"``
+    polite (an ending in -요, -죠, -ㅂ니다, -ㅂ시다 ..., or 저/제가, 네 "yes"), ``"casual"``
     otherwise: a Korean sentence without a polite marker is casual (여기?,
     밥 먹었어?). None when it mixes both (``check_text`` reports it)."""
-    regs = {r for u in analyze(text) if (r := kiwi.register(u))}
+    regs = {r for u in analyze(text) if (r := _register(u))}
     if len(regs) > 1:
         return None
     return "polite" if regs == {"polite"} else "casual"
@@ -186,7 +195,7 @@ def check_text(text: str) -> list[tuple[str, str]]:
             out.append((m.group(), "not analyzed as Korean words (check the spelling and spacing)"))
     marked = {}
     for u in units:
-        if r := kiwi.register(u):
+        if r := _register(u):
             marked.setdefault(r, []).append(u.form)
     if len(marked) > 1:
         out.append(("register", "mixes casual and polite ("

@@ -27,8 +27,8 @@ is not added, and a sentence with 1-2 forms from after its entry is ``ahead``
     ``word`` is matched exactly first, then ignoring case if that is unique
     (``Sie``/``sie``: give the number). The language's ``normalize_text``
     typography hook is applied, and in a language with registers (Korean) the
-    ``text_register`` hook sets ``register`` (a sentence that mixes them gets
-    none, and validate and the checker report it). An exact duplicate of a sentence already in
+    ``text_register`` hook sets ``register`` (a sentence that mixes them is
+    refused). An exact duplicate of a sentence already in
     the entry is refused.
 
 ``review``  Every contributed sentence (vs ``main``) not yet reviewed:
@@ -236,6 +236,9 @@ def add_suggestions(entries: dict[int, Entry], name: str | None, sugg: list[Sugg
         except ContribError as e:
             raise ContribError(f"suggestion {i}: {e}") from None
         text = fix(s.sentence) if fix else s.sentence
+        if getattr(lang, "text_register", None) and lang.text_register(text) is None:
+            raise ContribError(f"suggestion {i}: {text!r} mixes casual and polite; "
+                               "write it in one register")
         have = {x.text for m in entries[n].meanings for x in m.sentences} | {t for k, t, _ in plan if k == n}
         if text in have:
             raise ContribError(f"suggestion {i}: entry {stem(n, entries[n].form)} already has {text!r}")

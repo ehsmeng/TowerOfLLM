@@ -11,8 +11,8 @@ import dataclasses
 import unittest
 from pathlib import Path
 
-from tools.checker import Vocabulary, tokenize
-from tools.contrib import Suggestion, add_suggestions
+from tools.checker import Vocabulary, _register_mismatch, tokenize
+from tools.contrib import ContribError, Suggestion, add_suggestions
 from tools.frequency import load_language_module
 from tools.generate import (GenBatch, GenConcept, GenEntry, GenExample, GenMeaning,
                             GenSentence, check_batch, entry_ok, to_concept, to_entry)
@@ -63,6 +63,18 @@ class Register(unittest.TestCase):
         self.assertEqual(KO.text_register("밥 먹었어?"), "casual")
         self.assertEqual(KO.text_register("여기?"), "casual")         # no polite marker: casual
         self.assertIsNone(KO.text_register("저는 학교에 갈게."))     # mixed
+
+    def test_formal_propositive_is_polite(self):
+        for t in ("같이 갑시다.", "시작합시다.", "먹읍시다.", "저도 같이 갑시다."):
+            self.assertEqual(KO.text_register(t), "polite", t)
+        self.assertEqual(KO.check_text("저도 같이 갑시다."), [])
+
+    def test_checker_reports_a_stale_register(self):
+        s = Sentence("여기 있어요.", "It is here.", register="casual")
+        self.assertIn("marked 'casual' but reads as 'polite'", "".join(_register_mismatch(s, "w", KO)))
+        s.register = "polite"
+        self.assertEqual(_register_mismatch(s, "w", KO), [])
+        self.assertEqual(_register_mismatch(s, "w", None), [])
 
     def test_generated_entries_get_registers(self):
         e = to_entry(GenEntry(order=6, form="가요", base="가다", translation="go", meanings=[
@@ -127,8 +139,14 @@ class ToolsSetRegister(unittest.TestCase):
 
     def test_contributions_get_registers(self):
         entries = {8: ko_entry(8, "여기 있어요.")}
-        add_suggestions(entries, None, [Suggestion(8, "학교에 있어요."), Suggestion(8, "저 있어.")], KO)
-        self.assertEqual([s.register for s in entries[8].meanings[0].sentences[1:]], ["polite", None])
+        add_suggestions(entries, None, [Suggestion(8, "학교에 있어요."), Suggestion(8, "여기 있어.")], KO)
+        self.assertEqual([s.register for s in entries[8].meanings[0].sentences[1:]], ["polite", "casual"])
+
+    def test_mixed_contribution_is_refused(self):
+        entries = {8: ko_entry(8, "여기 있어요.")}
+        with self.assertRaisesRegex(ContribError, "suggestion 2: .* mixes casual and polite"):
+            add_suggestions(entries, None, [Suggestion(8, "학교에 있어요."), Suggestion(8, "저 있어.")], KO)
+        self.assertEqual(len(entries[8].meanings[0].sentences), 1)      # nothing added
 
     def test_verb_examples_get_registers(self):
         from tools.test_verbs import DE
