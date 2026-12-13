@@ -667,3 +667,4 @@
 2026-12-13 01:08 v1 [korean/build-the-korean-word-list] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-13 01:08 v1 [korean/build-the-korean-word-list] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-13 01:08 v1 [korean/build-the-korean-word-list] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-13 08:16 v1 [tools/halve-generate-costs-with-the-batches-api-and-cach] [human:ehsmeng] created (status=draft)
