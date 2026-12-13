@@ -770,3 +770,4 @@
 2026-12-13 23:57 v1 [korean/korean-book-reading-korean-overview-and-sound-rule] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-13 23:57 v1 [korean/korean-book-reading-korean-overview-and-sound-rule] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-13 23:57 v1 [korean/korean-book-reading-korean-overview-and-sound-rule] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-14 00:09 v1 [korean/korean-book-reading-korean-overview-and-sound-rule] [agent:claude] advanced to step 2 (peer-review) → codex

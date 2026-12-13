@@ -24,7 +24,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -191,3 +191,64 @@ branch: korean-sound-boxes
 - Detectors `korean/sounds.py`, hook `sound_rules(word)` in `korean/wordlist.py`; tools.pdf scans headword then sentences, attaches `sounds` only to entries with a box; prints placements and never-fired rules.
 - book.typ "Sound" box like the grammar box; "In this entry: <word>" with translit when the word is a course headword.
 - Prototype placements: voicing #3 여기, linking #4 있어, double final + silent ㅎ #7 괜찮아, ㄹ→n #18 강릉이야, tensing + neutralisation #21 있다; none before 50: aspiration, nasalisation, ㄴㄹ→ll, palatalisation.
+
+## Handoff (implement, 2026-12-14)
+Done, on branch `korean-sound-boxes` (pushed, head da6a350):
+- `korean/script.toml`: "Reading Korean" overview (Script schema): syllable blocks, 19 consonants, 21 vowels. Prints on pages 4-7. In LTR books the overview's sign/example columns are flush left (book.typ `script-table`); Hebrew is still flush right.
+- `korean/sounds.toml` + `Sounds`/`SoundRule`/`load_sounds` in tools/schema.py: `detect_until = 50`, `label = "Sound"`, 12 rules (11 detected + `tensing-modifier` placed by hand on #38).
+- `korean/sounds.py`: jamo detectors, `rules(text) -> [(id, word)]`, `RULES`; exposed as `sound_rules` / `SOUND_RULES` in korean/wordlist.py.
+- tools/pdf.py `place_sounds`: searches entries 1..detect_until (from entry 1, whatever the book's range), headword then sentences; the box word is romanized from a course headword of that form when one exists; prints placements and never-shown rules to stderr; `sounds` key only on entries with a box. Fails loud: sounds.toml without the hook; a rule without `entry` that the hook can't return.
+- book.typ `sound-box`: grammar-box style, SOUND label, fixed example "sounds like" pronunciation, "On this page: <word> · translit". Placed after the grammar boxes.
+- Placements now: voicing #3 (여기), linking #4 (있어), double-finals + silent-h #7 (괜찮아), r-to-n #18 (강릉이야), final-stops + tensing #21 (있다), tensing-modifier #38 (by hand). No box: aspiration, nasalisation, double-l, palatalisation.
+- Owner approved the pilot look (2026-12-14). Full book re-rendered and pushed to TowerOfLLM-Korean: 5f3d20d, 120 pages (was 114), 1.6 MB. That repo was 8 commits behind (audio only, no json changes); `--push` rebased before rendering.
+- Verification: German, French and Hebrew book models were rebuilt before and after (build_model, `built` dropped) and are byte-identical. The Korean model is identical apart from `script` and `sounds`. 428 tests OK.
+- Owner still to check: the wording in sounds.toml and script.toml (the ㅓ ㅡ ㅢ descriptions are approximations). Possible follow-ups the owner raised nothing on: a different stripe colour for Sound boxes; KO_SPACE widening jamo lists in explanations.
+- Rollback = revert the hub PR, then re-render the Korean book.
+
+## PR
+```yaml
+title: Add Reading Korean overview and sound-change boxes to the Korean book
+author: claude
+author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5), attended by the owner.
+head: da6a350f684ab75d36445539388364c4819af9fe
+base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
+depth: deep
+rationale: New schema, model key and template box plus hand-written linguistic content; the owner should read the sounds.toml and script.toml wording. Code review has not run yet.
+implementation: korean/script.toml overview (existing Script schema); korean/sounds.toml rules (new Sounds schema) placed at render time by tools.pdf place_sounds using the korean sound_rules hook (jamo detectors in korean/sounds.py); book.typ sound-box; script table flush left in LTR books.
+deviations: The box line reads "On this page" rather than "In this entry". 의 readings and 에/애 are in the overview, not boxes (owner agreed in plan).
+limitations: Detection is by spelling within one written word; the -ㄹ modifier tensing is placed by hand. A sentence word is romanized only when it is itself a course headword. Explanatory wording is not yet owner-checked.
+files:
+  coga/context.md: Test count 398 -> 428.
+  coga/contexts/course/book-pdf/SKILL.md: Owner decisions for Reading Korean and Sound boxes; measured Korean size.
+  docs/format.md: korean/ script.toml, sounds.toml, sounds.py in the layout.
+  korean/script.toml: Reading Korean overview content.
+  korean/sounds.toml: Sound-change rules, detect_until, one hand placement.
+  korean/sounds.py: Jamo sound-change detectors.
+  korean/wordlist.py: sound_rules / SOUND_RULES hooks.
+  tools/book.typ: sound-box; script table alignment by direction.
+  tools/pdf.py: place_sounds and the sounds model key; docstring.
+  tools/schema.py: Sounds, SoundRule, load_sounds, LanguagePaths.sounds.
+  tools/test_korean.py: Detector tests (each rule, false alarms, within-word).
+  tools/test_pdf.py: SoundBoxes tests (placement, cut-off, earlier-book rules, failures, compile).
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: No code review in the implement step; owner approved the rendered pilot only.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: da6a350f684ab75d36445539388364c4819af9fe
+    base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
+    detail: Ran 428 tests, OK.
+  - command: build_model for german, french, hebrew, korean before (main) and after, `built` dropped, cmp
+    status: passed
+    head: da6a350f684ab75d36445539388364c4819af9fe
+    base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
+    detail: german, french, hebrew identical; korean differs only by script and sounds. Run on the pre-rebase commit; the rebase brought only coga state.
+  - command: python -m tools.pdf korean --repo ../TowerOfLLM-Korean --push
+    status: passed
+    head: da6a350f684ab75d36445539388364c4819af9fe
+    base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
+    detail: 100 entries, 120 pages, pushed as TowerOfLLM-Korean 5f3d20d (rendered from c2e31e6, the pre-rebase copy of ac6d9b4; tool code identical to head).
+```
