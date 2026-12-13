@@ -241,11 +241,11 @@ files:
   tools/test_pdf.py: SoundBoxes tests (placement, cut-off, earlier-book rules, failures, compile).
 review:
   reviewer: claude (Claude Opus 5.5, /code-review default effort, peer-review session)
-  kind: peer-review; same model family as the implementer, so not independent of the author
+  kind: self
   status: returned
   head: da6a350f684ab75d36445539388364c4819af9fe
   base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
-  detail: 2 important findings in korean/sounds.py, both fixed in 4e85c35 (not re-reviewed by the tool; covered by tests and a model diff).
+  detail: "Peer-review session with the same model family as the implementer, so not independent of the author. 2 important findings in korean/sounds.py, both fixed in 4e85c35 (not re-reviewed by the tool; covered by tests and a model diff)."
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
@@ -286,3 +286,13 @@ Recorded: 2026-12-13T23:16:11+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: review kind must be independent, self, or none.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/korean-book-reading-korean-overview-and-sound-rule`
+Recorded: 2026-12-13T23:16:19+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
