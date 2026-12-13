@@ -292,10 +292,7 @@ Next steps: peer review is done (see below). Next: open the hub PR (`open-pr` st
 
 ```yaml
 title: "Render Korean books: Hangul fonts, registers, word-level line breaks"
-author:
-  agent: claude
-  model: claude-opus-5-5
-  session: attended implement session (coga launch); review fixes in the attended peer-review session
+author: "claude (claude-opus-5-5); attended implement session, review fixes in the attended peer-review session"
 head: 94f86db060916f9afafd586828c2eb0ecd8ac73f
 base: f1a04770c0f3edb654d77aea4cd865a9a2ba4271
 review_depth: standard
@@ -349,3 +346,13 @@ Recorded: 2026-12-13T14:15:59+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: author must be a string.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/render-the-korean-1-100-book-pdf`
+Recorded: 2026-12-13T14:16:07+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid status 'returned'.
