@@ -164,6 +164,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/43
 branch: korean-word-list
 
 ## Findings (2026-12-13)
@@ -246,7 +247,7 @@ files:
 review:
   reviewer: claude
   kind: self
-  status: returned
+  status: passed
   head: 4a0c923c893116ab5ea45a0acc2d3c3e700bdc76
   base: 12b3412ffa54ab6427b04d11abdd1870562455aa
   detail: >-
