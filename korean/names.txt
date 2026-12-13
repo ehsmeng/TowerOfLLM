@@ -440,3 +440,21 @@
 레 foreign
 르 foreign
 퍼 foreign
+
+# --- the cast in the English translations (audio check, 2026-12-13) ---
+# tools/audio.py lets Whisper spell a name freely; English lines need the Latin
+# forms. Never in Korean text (forms are Hangul only), so the word list is
+# unaffected. Hyeonu is how some English lines spell 현우.
+Minsu person
+Junho person
+Hyunwoo person
+Hyeonu person
+Yuna person
+Jisu person
+Mina person
+Seoul place
+Busan place
+Jeju place
+Daegu place
+Incheon place
+Gangneung place

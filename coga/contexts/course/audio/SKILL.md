@@ -17,7 +17,7 @@ and on a target-language sentence line each word may be a homophone of the
 word in its place; owner, 2026-12-07) and `<lang>/spelling.txt` (heard spelling -> course spelling); English lines
 go through `tools/en_spelling.txt` (British/American pairs, café/cafe).
 Another language needs its own reference clip; `number_words` knows German,
-English and French. German keeps the original recipe (`LEGACY`); later
+English, French and Korean. German keeps the original recipe (`LEGACY`); later
 languages get the stricter checks (parenthesised remarks not spoken,
 headword cut checks).
 Each mp3 holds the word, then each sentence in the target language followed
@@ -67,6 +67,15 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   ruled out for every language unless they give written permission. Allowed but
   not tried: Common Voice Hebrew (CC0; the download needs a Mozilla Data
   Collective account).
+- Korean voices (owner choice by ear, 2026-12-13): two anonymous Google FLEURS
+  `ko_kr` dev speakers, CC BY 4.0 (HF card `license: cc-by-4.0`), credit "Google
+  FLEURS". `tools/ref_ko.wav` (male, `14672125264380305625.wav`) speaks every
+  Korean line; `tools/ref_ko_female.wav` (female, `13739283558221213629.wav`)
+  speaks only lines listed verbatim in `korean/female.txt`, i.e. lines only a
+  woman would say (오빠, 남편...). That list is empty for 1-100, so all of book 1
+  is the male voice. English lines keep Chatterbox's default voice. Book 1 is
+  slowed to 0.9x. Ruled out: KSS (CC BY-NC-SA), MMS-TTS; Piper has no Korean;
+  Zeroth-Korean (openslr 40, CC BY 4.0) and Common Voice were not tried.
 
 ## Non-negotiables
 
@@ -198,6 +207,28 @@ listening catches it.
   French, Hebrew 1-100) were not checked for it.
 - The only words in 1-100 that differ in niqqud alone are אֶת / אַתְּ and
   בַּיִת / בֵּית (entries 13, 24, 51, 83), so those are the ones to check by ear.
+
+## Lessons from the Korean run (2026-12-13)
+
+- Chatterbox 0.1.7 splits Hangul into jamo itself: no Korean dependency needed.
+  Its multilingual `generate()` did not drop speech tokens >= 6561 (the English
+  path does), which crashed S3Gen with a CUDA assert; `tools/audio.py` patches
+  that in at runtime (`TOKEN_PATCH_*`). The patch only affects takes that crashed.
+- Whisper `large-v3-turbo`, one job on the GPU. It writes numbers as digits
+  ("4시", "1만"), so `spell_symbols` splits a digit from a Hangul counter and
+  `number_words` covers native and Sino-Korean forms. Spacing differences are
+  ignored, syllables stay strict. Hangul cast names are compared by jamo at 0.8
+  (민소 passes for 민수). `korean/homophones.txt` has the merged ㅐ/ㅔ, ㅙ/ㅚ
+  pairs (내/네, 게/개, 돼/되); -예요/-에요 after a vowel count as the same.
+- The carrier "단어: X." passed only about a quarter of the time: Chatterbox runs
+  단어 into the headword or says it wrong. The rotation (doubled, bare) carried
+  the rest; headwords took 3.7 tries on average. No other carrier was tried.
+- Cost of 1-100: 1,962 lines, 3,249 tries (1.66 per line), 188 s per word with one
+  job (26-100: 199 s), about 5.2 h in all. 39 fallback lines (2%) in 26 words,
+  3 of them headwords (거, 것, 지). Many English fallbacks are Whisper's
+  spelling, not the voice: "10,000" for ten thousand, "Jizu", "an Incheon".
+- Owner approved the 25-word trial by ear; the owner does not read Korean, so a
+  native listener for the fallback list is still worth having.
 
 ## Contribution releases (2026-12-10)
 

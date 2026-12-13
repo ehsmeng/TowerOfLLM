@@ -7,14 +7,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks, PATCH_NEW, PATCH_OLD, apply_patch, audio_path, duration_ok,
+from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks, PATCH_NEW, PATCH_OLD, PATCHES, apply_patch, audio_path, duration_ok,
                          failure_counts, first_copy_words, headword_spellings, is_done, lines, load_names, match_ratio, norm,
                          order_of, parse_entries, parse_range, redo, partial_path, pending, pause_cut, review_list, spell_numbers, take_score,
                          PAUSE, TARGET_DBFS, headword_tail, load_homophones, load_spelling, number_words, recipe,
                          spell_symbols, LEGACY, peak_db, same_sounding, sound_tokens, spoken_text, tempo,
                          syllables, cut_into_headword, headword_and_more, load_spelling, EN_SPELLING,
                          strip_marks, WHISPER_MODEL, CARRIER, after_carrier,
-                         sentence_tokens, sentence_starts, sentence_gap, runs_into_repeat)
+                         sentence_tokens, sentence_starts, sentence_gap, runs_into_repeat,
+                         glued_carrier, korean_yeyo, load_voice_lines, missing_voice_lines, voice_ref, TEMPO)
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
@@ -294,6 +295,25 @@ class Patch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TokenPatch(unittest.TestCase):
+    def test_out_of_range_tokens_are_dropped(self):
+        (name, old, new), = [p for p in PATCHES if p[0] == "mtl_tts.py"]
+        src = f"x\n{old}            wav, _ = self.s3gen.inference(\n"
+        out = apply_patch(src, old, new, name)
+        self.assertIn("speech_tokens[speech_tokens < 6561]", out)
+        self.assertIsNone(apply_patch(out, old, new, name))
+        with self.assertRaises(RuntimeError):
+            apply_patch("something else", old, new, name)
+
+    def test_installed_chatterbox_matches(self):
+        root = REPO / ".venv/lib/python3.11/site-packages/chatterbox"
+        if not root.exists():
+            self.skipTest("no audio venv")
+        for name, old, new in PATCHES:
+            src = (root / name).read_text(encoding="utf-8")
+            self.assertTrue(new in src or src.count(old) == 1, name)
 
 
 class HookLeak(unittest.TestCase):
@@ -725,3 +745,112 @@ class Hebrew(unittest.TestCase):
     def test_homophones(self):
         h = load_homophones(self.HUB / "homophones.txt")
         self.assertEqual(h["אתה"], {"עתה"})
+
+
+class Korean(unittest.TestCase):
+    """Korean (2026-12-13): carrier, numbers, a carrier heard glued to a particle, names with
+    particles, homophones, and the second (female) voice."""
+    HUB = REPO / "korean"
+
+    def heard(self, text, target):
+        return spell_numbers(norm(spell_symbols(text, "ko")), "ko", norm(target))
+
+    def test_recipe(self):
+        self.assertEqual(headword_spellings("가", "ko"), ["단어: 가.", "가, 가.", "가."])
+        self.assertEqual(WHISPER_MODEL["ko"], "large-v3-turbo")
+        self.assertEqual((tempo("ko", 100), tempo("ko", 101)), (0.9, 1.0))
+        for table in (TARGET_DBFS, PAUSE):
+            self.assertEqual(table["ko"], table["de"])
+        self.assertEqual(TEMPO["fr"], (1000, 0.9))  # others unchanged
+        self.assertTrue(voice_ref("ko").exists())
+        self.assertEqual(voice_ref("ko", "female").name, "ref_ko_female.wav")
+        self.assertTrue(voice_ref("ko", "female").exists())
+        self.assertEqual(voice_ref("de").name, "ref_de.wav")
+
+    def test_number_words(self):
+        self.assertEqual(number_words(4, "ko"), ["넷", "네", "넉", "너", "사"])
+        self.assertEqual(number_words(1, "ko"), ["하나", "한", "일"])
+        self.assertEqual(number_words(20, "ko"), ["스물", "스무", "이십"])
+        self.assertEqual(number_words(21, "ko"), ["스물하나", "스물한", "이십일"])
+        self.assertEqual(number_words(10, "ko"), ["열", "십"])
+        self.assertEqual(number_words(100, "ko"), ["백"])
+        self.assertEqual(number_words(1200, "ko"), ["천이백"])
+        self.assertEqual(number_words(10000, "ko"), ["만"])
+        self.assertEqual(number_words(25000, "ko"), ["이만오천"])
+        self.assertEqual(number_words(0, "ko"), ["영", "공"])
+
+    def test_digits_match_korean_number_words(self):
+        for text, heard in [("네 시에 봐요.", "4시에 봐요."),
+                            ("사람이 한 만 명 있어요.", "사람이 1만 명 있어요."),
+                            ("사람이 한 만 명 있어요.", "사람이 한만 명 있어요."),
+                            ("한 시간 있어요.", "1시간 있어요."),
+                            ("사람이 만 명 있어요.", "사람이 10,000명 있어요.")]:
+            self.assertEqual(match_ratio(norm(text), self.heard(heard, text)), 1.0, heard)
+        self.assertLess(match_ratio(norm("네 시에 봐요."), self.heard("3시에 봐요.", "네 시에 봐요.")), 1.0)
+        self.assertEqual(spell_symbols("4시", "ko"), "4 시")
+        self.assertEqual(spell_symbols("4시", "fr"), "4시")
+
+    def test_spacing_does_not_count_but_syllables_do(self):
+        self.assertEqual(match_ratio(norm("안에 사람이 있어요."), norm("안에사람이 있어요")), 1.0)
+        self.assertLess(match_ratio(norm("내가 한 말이야."), norm("내가 한 마리야.")), 1.0)
+
+    def test_syllables(self):
+        self.assertEqual(syllables("있어요"), 3)
+        self.assertEqual(syllables("가"), 1)
+        self.assertIsNone(cut_into_headword("가", 0.9, (0.0, 1.0)))
+        self.assertIsNotNone(cut_into_headword("있어요", 0.9, (0.0, 1.0)))
+
+    def test_carrier_glued_to_the_headword(self):
+        carrier = norm(CARRIER["ko"])
+        self.assertEqual(carrier, ["단어"])
+        self.assertTrue(glued_carrier(carrier, ["가"], [["단어가"]]))
+        self.assertTrue(glued_carrier(carrier, ["있어요"], [["단어있어요"]]))
+        self.assertFalse(glued_carrier(carrier, ["가"], [["단어는"]]))
+        self.assertFalse(glued_carrier(carrier, ["가"], [["단어"]]))
+        self.assertFalse(glued_carrier(carrier, ["가"], [["관어가"]]))
+        self.assertFalse(glued_carrier(carrier, ["가"], []))
+        self.assertEqual(headword_tail(["가"], [["단어"], ["가"]]), 1)  # the usual case
+
+    def test_names_with_particles(self):
+        names = load_names(self.HUB / "names.txt")
+        self.assertTrue({"민수", "민수가", "서울에서", "minsu", "hyunwoo", "hyeonu", "seoul"} <= names)
+        self.assertEqual(match_ratio(norm("저는 민수 아내예요."), norm("저는 민소 아내예요."), names), 1.0)
+        self.assertEqual(match_ratio(norm("민수가 있어."), norm("민소가 있어."), names), 1.0)
+        self.assertEqual(match_ratio(norm("Is Jisu here?"), norm("Is Jiisu here?"), names), 1.0)
+        self.assertLess(match_ratio(norm("민수가 있어."), norm("민수가 없어."), names), 1.0)
+        self.assertLess(match_ratio(norm("민수가 있어."), norm("미나가 있어."), names), 1.0)  # another cast name
+        self.assertLess(match_ratio(norm("유나 있어?"), norm("미나 있어?"), names), 1.0)
+
+    def test_yeyo_after_a_vowel(self):
+        target = norm("저는 여기예요.")
+        self.assertEqual(korean_yeyo("여기에요", target), "여기예요")
+        self.assertEqual(korean_yeyo("여기예요", norm("집이 여기에요.")), "여기에요")
+        self.assertEqual(korean_yeyo("사람에요", norm("사람예요")), "사람에요")  # after a consonant: no
+        self.assertEqual(korean_yeyo("거기에요", target), "거기에요")  # not in the line
+
+    def test_split_name_joins_before_the_name_tolerance(self):
+        names = load_names(self.HUB / "names.txt")
+        self.assertEqual(match_ratio(norm("Hyunwoo, stay here."), norm("Hyun Woo stay here."), names), 1.0)
+        self.assertLess(match_ratio(norm("Hyunwoo, stay here."), norm("Hyun Woo stay there."), names), 1.0)
+
+    def test_homophones(self):
+        h = load_homophones(self.HUB / "homophones.txt")
+        self.assertEqual(h["내가"], {"네가"})
+        self.assertTrue(same_sounding("네가 한 거야?", "내가 한 거야?", h))
+        self.assertFalse(same_sounding("네가 한 거야?", "내가 안 거야?", h))
+
+    def test_female_voice_lines(self):
+        tmp = Path(tempfile.mkdtemp())
+        entries = tmp / "entries"
+        entries.mkdir()
+        entry = {"form": "오빠", "meanings": [{"sentences": [
+            {"text": "오빠, 어디 있어?", "en": "Oppa, where are you?"},
+            {"text": "민수 어디 있어?", "en": "Where is Minsu?"}]}]}
+        (entries / "00001 오빠.json").write_text(json.dumps(entry, ensure_ascii=False), encoding="utf-8")
+        listed = tmp / "female.txt"
+        listed.write_text("# comment\n오빠, 어디 있어?\n\n언니, 나 여기 있어요.  # gone\n", encoding="utf-8")
+        voice = load_voice_lines(listed)
+        self.assertEqual(voice, {"오빠, 어디 있어?", "언니, 나 여기 있어요."})
+        self.assertEqual(missing_voice_lines(voice, entries, "ko"), ["언니, 나 여기 있어요."])
+        self.assertEqual(load_voice_lines(tmp / "none.txt"), set())
+        self.assertEqual(load_voice_lines(self.HUB / "female.txt"), set())  # 1-100 has none
