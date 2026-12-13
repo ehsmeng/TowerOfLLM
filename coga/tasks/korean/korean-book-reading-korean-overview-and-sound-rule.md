@@ -263,3 +263,16 @@ checks:
     base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
     detail: 100 entries, 120 pages, pushed as TowerOfLLM-Korean 5f3d20d. Still current at 4e85c35: the model is unchanged by the fix. Owner approved the PDF.
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/korean-book-reading-korean-overview-and-sound-rule`
+Recorded: 2026-12-13T23:15:52+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: invalid YAML under ## PR: mapping values are not allowed here
+      in "<unicode string>", line 46, column 98:
+         ... f3d20d. Still current at 4e85c35: the model is unchanged by the  ... 
+                                             ^
