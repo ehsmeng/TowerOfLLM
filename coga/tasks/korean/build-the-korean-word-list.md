@@ -161,3 +161,13 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: korean-word-list
+
+## Findings (2026-12-13)
+
+- OPUS `v2024/raw/ko.zip` (1.7 GB) has the year in its paths (`raw/ko/<year>/<title>/<file>.xml`): 60,040 files, 48,016 from 2010 on (40,168 titles; some have 2-6 subtitle versions, so keep one per title). The mono file has no year. No original-language metadata, so translated and Korean-made titles can't be told apart.
+- Licence: the Hugging Face card says ODC-BY (dataset gated), takedown policy, asks for citation (Tiedemann & Luo 2026); the OPUS v2018 page asks for a link to opensubtitles.org and citation of Lison & Tiedemann 2016. opensubtitles.org's own terms pages answer 403 to automated reads: NOT read; owner to look.
+- Kiwi (kiwipiepy 0.25.1, model 0.25.0, `cache/kiwi-venv`) splits particles correctly on a sample and gives character offsets, so surface forms can be rebuilt. Quirk: sentence-final 먹을게 without punctuation is read as 먹을 + 것 + 이.
