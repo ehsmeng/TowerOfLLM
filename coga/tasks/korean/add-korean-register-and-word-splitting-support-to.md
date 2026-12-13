@@ -266,7 +266,7 @@ files:
   tools/test_korean.py: Tests for the Korean hooks, each tool's register path and the review fixes.
 review:
   reviewer: Claude Opus 5.5 via /code-review (default effort)
-  kind: self-review (same model family as the implementer; not independent)
+  kind: self
   status: returned
   head: 1941c57778ec7b67e591b551cb2f0cd45bcc1489
   base: 7cb4808db6d0fd1933ebd9e89d94d5bba7fa08c3
@@ -298,3 +298,13 @@ Recorded: 2026-12-13T10:41:12+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: review kind must be independent, self, or none.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/add-korean-register-and-word-splitting-support-to`
+Recorded: 2026-12-13T10:41:22+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
