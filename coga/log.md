@@ -718,3 +718,4 @@
 2026-12-13 11:52 v1 [korean/generate-korean-content-for-entries-1-100] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-13 11:52 v1 [korean/generate-korean-content-for-entries-1-100] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-13 11:52 v1 [korean/generate-korean-content-for-entries-1-100] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-13 13:51 v1 [korean/generate-korean-content-for-entries-1-100] [agent:claude] advanced to step 2 (peer-review) → codex

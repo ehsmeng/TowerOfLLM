@@ -26,7 +26,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
@@ -177,3 +177,73 @@ branch: korean-content-1-100
   register, not person; needs its own design). Open item for the owner.
 - Run: paid pilot 1-10, owner review, then 11-100 + repair. Course repo
   commits stay local until the owner has reviewed 1-100.
+- Sign-off (2026-12-13): the owner doesn't read Korean, saw no obvious
+  problems and approved commit + push. TowerOfLLM-Korean pushed, HEAD 2136ebd.
+
+## Run log (2026-12-13, Opus 5.5 high)
+
+- generate 1-10 pilot $0.52 (67 sentences); 11-100 $5.98 (6 items dropped).
+- repair grain $0.26 (0 merges), flags $0.60 (fix 23 / drop 0 / reject 18),
+  audit $0.58 (29 audited, 10 additions), flags again $0.00, notes $0.24
+  (fix 7, keep 1). Total ≈ $8.2.
+- Hand fix: entry 92 서, the "-아서/-어서 connector" meaning was dropped
+  (Kiwi keeps 와서/가서 whole, so no sentence can show it).
+- Result: 100 entries, 931 sentences (658 casual / 273 polite, 34 ahead),
+  85 concepts, translit on all 100; checker 0 problems, validate 0 errors,
+  no review comments or REVIEW notes left.
+- hunspell: 10 texts still flagged by a fresh review_texts run, all rejected
+  by repair as correct (polite 요 on non-verbs: 저도요 제가요 오늘요 그냥요
+  더요 집에요; vocative 아들아).
+
+## Implement handoff (2026-12-13)
+
+Branch `korean-content-1-100` pushed (head 3098def). No PR yet.
+- 6c85ff8 korean: cast and places (names.txt, PEOPLE/CITIES/PLACES/NOT_CAST,
+  Kiwi user words, check_text flags names outside the cast) + 3 tests.
+- 25997af contexts: new korean/content-generation; korean/word-list known
+  gaps closed; course/new-language hook table (split_text, text_register,
+  VerbLang text_register); coga/context.md test count 394 and Korean status.
+- 3098def contexts: record the 1-100 sign-off.
+Course content lives in TowerOfLLM-Korean (already pushed, outside this PR).
+
+Open, not in this ticket (owner to schedule; no ticket created):
+- Korean verb appendix (needs a tense × register design; no VERBS).
+- Native-speaker check of 1-100 (owner sign-off was not a language review).
+- Audio and book PDF for Korean 1-100.
+
+## PR
+
+```yaml
+title: Add the Korean cast and the korean/content-generation context
+author: claude
+author_evidence: Implemented by Claude Opus 5.5 (claude-opus-5-5) in this attended coga launch.
+head: 3098def3456592538564025448e9ee402f44a589
+base: 7f5cbc26dba1e0086ff44e424ac6f79dde7014bf
+depth: standard
+rationale: Small Korean-only code change (cast constants, Kiwi user words, one check_text rule) plus context docs; no shared tools/ code touched.
+implementation: Six vowel-final given names and six cities as names.txt person/place lines and korean/wordlist.py PEOPLE/CITIES/PLACES/NOT_CAST; analyze registers them as Kiwi NNP user words; check_text reports any other names.txt person/place. Contexts document the Korean content run and hooks.
+deviations: Verb appendix not made (owner decision); entry 92 meaning dropped by hand in the course repo.
+limitations: Content was signed off by an owner who doesn't read Korean; audit additions are unreviewed (shared gap).
+files:
+  korean/names.txt: Cast and places added as person/place lines.
+  korean/wordlist.py: Cast constants, Kiwi user words, out-of-cast name check.
+  tools/test_korean.py: Tests for cast splitting, NOT_CAST and the out-of-cast check.
+  coga/contexts/korean/content-generation/SKILL.md: New Korean content context.
+  coga/contexts/korean/word-list/SKILL.md: Closed register and splitter gaps; romanization pointer.
+  coga/contexts/course/new-language/SKILL.md: split_text and text_register in the hook table.
+  coga/context.md: Test count 394, Korean status, new context listed.
+review:
+  status: not-run
+  detail: No code review yet; the peer-review step follows.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 3098def3456592538564025448e9ee402f44a589
+    base: 7f5cbc26dba1e0086ff44e424ac6f79dde7014bf
+    detail: Ran 394 tests, OK.
+  - command: python -m tools.checker korean --repo ../TowerOfLLM-Korean; python -m tools.schema validate korean --repo ../TowerOfLLM-Korean
+    status: passed
+    head: 3098def3456592538564025448e9ee402f44a589
+    base: 7f5cbc26dba1e0086ff44e424ac6f79dde7014bf
+    detail: 0 problems in entries 1..100; 0 errors (course repo HEAD 2136ebd).
+```
