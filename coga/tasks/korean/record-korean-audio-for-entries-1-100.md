@@ -17,7 +17,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 2 (review)
+step: 3 (finalize)
 agent: claude
 ---
 
@@ -325,3 +325,17 @@ The blackboard is a notepad to be written to often as the human and agent works 
 - The two check fixes (korean_yeyo, joined-before-names) came after the trial. They only
   change which takes pass, and only on lines that failed before. The trial mp3s were not
   regenerated.
+
+## Review (owner, 2026-12-13)
+- **Trial 1-25 approved by ear:** "everything sounded well so far. Let's do the rest." No
+  recipe changes, so the trial isn't regenerated.
+- Since the trial, the hub branch has two check fixes (korean_yeyo, joined-before-names).
+  They only affect lines that failed. 26-100 runs with them.
+- **Owner request for finalize:** when all 100 mp3s are done, report which mp3s contain
+  female-voice lines (`[ko] female voice` in run.log). The owner expects that voice to be
+  too quiet. For 1-100 `korean/female.txt` is empty, so the expected answer is none, and
+  that should be confirmed from the 26-100 run log ("0 female-voice lines").
+- Also in this session, outside the audio scope: the Korean book's word spaces were widened to
+  200% (owner): hub PR #48 (https://github.com/ehsmeng/TowerOfLLM/pull/48, branch
+  korean/pdf-spacing), rebuilt book pushed to TowerOfLLM-Korean 1a53b09. Merge the PR together
+  with the audio PR.
