@@ -25,7 +25,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
@@ -168,41 +168,54 @@ Done on `batch-api-cached-retries` (one commit, pushed). Everything in the plan 
 - Before/after retry prompt for the PR (French 101-110, 103 and 107 redone): `cache/pr-batch-api/retry-before.txt`, `retry-after.txt` (script `retry_demo.py` next to them). The only differences are block order and wording: KNOWN FORMS stops at the batch start (100) instead of 102, so redo lines list forms from 101; kept concepts and entries get their own sections after block 1.
 - Next steps (review / open-pr): put the retry before/after in the PR body; mention that the 5m user-prefix TTL held in batch mode because batches finished in about 2 min. If batch latency grows past 5 min, retries miss the cache and only pay the 0.25x write.
 
+## Peer review (2026-12-13)
+
+Form: Claude `/code-review` at default effort (forked skill; not `ultra`), run 4 times on branch vs `main`. Each **returned**. Reviewer: Claude Opus 5.5. This was **not independent**: same model family as the implementer, in a session that also applied the fixes. The owner was present and decided each design point.
+
+- Review 1 (head 70ac909): 6 findings. Owner chose a saved-answer cache. `pending-batches.json` replaced by `cache/generate/batches/<request hash>.json` (gitignored): one file per request, atomic per-pid temp writes, which fixes the parallel-run race. The answer is kept, so a resume at any attempt rebuilds the same retries. `--reroll` (implied by `--force`) asks again. A batch whose results are gone is resubmitted. Not fixed: the Ctrl-C gap between `batches.create` and the record write (tiny window).
+- Review 2 (head c1b9586): an answer is kept only after it validates; max_tokens or invalid answers are dropped. A refused batch's direct resend is stored. A batch that fails on content drops the answers it used (`forget_failed_batch`). No reuse within the run that stored an answer. Polling survives connection errors, 429 and 5xx.
+- Review 3 (head f528991): answers survive API errors (only SystemExit / RuntimeError / ValueError forget them). Direct resends are restored as `BetaMessage`.
+- Review 4 (head b2a2cad): a reused answer is used at most once per run. Fixed in f78111f with a test; not reviewed again (a 10-line follow-up).
+- Raised by all four reviews, kept: the user prefix stays at the 5m TTL in batch mode. A 1h write costs +0.75x prefix on every attempt 1, while a miss costs ~1.15x prefix only on the 74% of batches that retry. 1h only wins if more than ~88% of retries miss. Pilot batches took 107-164 s and every retry hit the cache. The PR must state this.
+- No human-facing surface beyond stderr lines; tests cover the logic. The new record and resume code has not run against the real API: the pilot predates it, and the batch create/wait/results calls are unchanged.
+
 ## PR
 
 ```yaml
 title: "generate: --batch-api and cached retry prefix"
 author: claude
-author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch.
-head: 70ac90978377d140fd67a6788aed8e860e050e13
-base: 0873889fec71158fbf98c939aa574ab9ce68103a
+author_evidence: Implement session and peer-review fixes both ran as Claude Opus 5.5 (claude-opus-5-5) under coga launch.
+head: f78111f8e6af83b3a035bddbebc9b097dbd7c922
+base: 766165a7fd259581d4a3cdac7a2fa28defce65b3
 depth: careful
-rationale: Changes the prompts and request shape of paid content generation; retry wording changed (owner-allowed) and a new batch/resume path was added.
-implementation: Attempt-1 user message split into a cached prefix block and the target list (joined text unchanged). Retries reuse the prefix and append kept concepts/entries, redo targets and problems. Opt-in --batch-api sends each call as a one-request Message Batch with pending-id resume, a direct resend on refusal, and batch/1h prices in Usage.
-deviations: None from the agreed plan. Review-call caching skipped (optional; no shared prefix).
-limitations: The 5m user-prefix TTL relies on batches finishing in under ~5 min (pilot ~107 s). The prompt dump does not cover per-batch user messages; the attempt-1 pin test and the before/after retry sample cover those.
+rationale: Changes the prompts and request shape of paid content generation; retry wording changed (owner-allowed); adds a batch path with an on-disk answer cache that decides when paid answers are reused.
+implementation: Attempt-1 user message split into a cached prefix block and the target list (joined text unchanged). Retries reuse the prefix and append kept concepts/entries, redo targets and problems. Opt-in --batch-api sends each call as a one-request Message Batch, with batch and 1h prices in Usage and a direct resend on refusal. Each request is recorded in cache/generate/batches/<hash>.json, first with its batch id and then with its validated answer. Resume collects running batches and reuses answers, so no attempt is paid for twice. --reroll (implied by --force) asks again. A batch that fails on content forgets its answers.
+deviations: The plan's pending-id file became a saved-answer cache (owner decision in peer review, 2026-12-13). Review-call caching skipped (optional; no shared prefix).
+limitations: The user prefix keeps the 5m TTL in batch mode, which assumes batches finish in under ~5 min (pilot 107-164 s); the cost argument is in the Peer review notes. The answer cache and resume path are unit-tested only; the paid pilot ran before them. A Ctrl-C between batch create and the record write can orphan one batch. The prompt dump does not cover per-batch user messages; the attempt-1 pin test and the before/after retry sample (cache/pr-batch-api/retry-before.txt, retry-after.txt) cover those and go in the PR body.
 files:
-  tools/generate.py: Prompt blocks, cached retries, Generator batch mode and resume, Usage pricing, --batch-api flag and docstring.
-  tools/test_generate.py: Pin attempt-1 text, retry prefix reuse, user_content, Usage prices, batch params, pending resume, resubmit on expiry, CLI flag.
+  tools/generate.py: Prompt blocks, cached retries, Generator batch mode, answer cache and resume, transient-error polling, Usage pricing, --batch-api/--reroll flags and docstring.
+  tools/test_generate.py: Pin attempt-1 text, retry prefix reuse, user_content, Usage prices, batch params, answer cache (store, reuse, reroll, per-run reuse, unusable answers, refusal resend, forget on failure, keep on API error, BetaMessage restore, pruning), resubmit on expiry/missing results, transient poll errors, CLI flags.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: No code review yet; it belongs to a later workflow step.
+  reviewer: Claude Opus 5.5 (/code-review, default effort)
+  kind: self-review (same model family as the implementer; not independent)
+  status: returned
+  head: b2a2cad38d9a41411c9b4ab8e1c6e7af0ed2e3da
+  base: 766165a7fd259581d4a3cdac7a2fa28defce65b3
+  detail: Four review rounds returned; every finding was fixed or answered (see Peer review). The final head f78111f adds only the review-4 fix (reuse at most once per run) and its test, which no review has read.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 70ac90978377d140fd67a6788aed8e860e050e13
-    base: 0873889fec71158fbf98c939aa574ab9ce68103a
-    detail: Ran 361 tests, OK.
+    head: f78111f8e6af83b3a035bddbebc9b097dbd7c922
+    base: 766165a7fd259581d4a3cdac7a2fa28defce65b3
+    detail: Ran 373 tests, OK.
   - command: course/new-language prompt and schema dump (german french hebrew), main vs branch
     status: passed
-    head: 7ff2e9406cdefc56776a997cc0673f66a08b9bad
-    base: aa01a11d8a66b3e34d0fcd96a757dd49d462b8af
-    detail: diff -r printed nothing ("unchanged"). Ran before the rebase; the rebase brought in only this ticket's own ticket edit, so tools/ is the same tree at head.
+    head: f78111f8e6af83b3a035bddbebc9b097dbd7c922
+    base: 766165a7fd259581d4a3cdac7a2fa28defce65b3
+    detail: diff -r printed nothing ("unchanged"); order.txt diff empty; course checkouts clean.
   - command: .venv-tools/bin/python -m tools.generate french --repo ../TowerOfLLM-French --from 1001 --to 1020 --no-commit --batch-api
     status: passed
     head: 7ff2e9406cdefc56776a997cc0673f66a08b9bad
     base: aa01a11d8a66b3e34d0fcd96a757dd49d462b8af
-    detail: Paid pilot, $0.47, 0 dropped; retries read 32,215 / 31,897 cached tokens; usage line shows "batch price" and 1h writes. Same tools/ tree as head.
+    detail: Paid pilot on the pre-review code, $0.47, 0 dropped. Retries read 32,215 and 31,897 cached tokens; the usage line shows "batch price" and 1h writes. The review fixes changed resume and storage only, not the request, prompt or pricing code.
 ```
