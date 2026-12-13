@@ -1105,6 +1105,7 @@ class Generator:
         log_path.parent.mkdir(parents=True, exist_ok=True)
         self.run_id = log_path.name     # answers stored by this run are not reused in it
         self.touched: set[str] = set()  # records used since `begin_batch`
+        self.answered: set[str] = set() # requests answered in this run: never reused again in it
         Generator.instances.append(self)
         if batch_api:
             self._prune()
@@ -1256,11 +1257,13 @@ class Generator:
         for _ in range(BATCH_SUBMITS):
             rec = self._read_record(key)
             if rec and "message" in rec:
-                if self.reuse and rec.get("run") != self.run_id:
+                if self.reuse and rec.get("run") != self.run_id and key not in self.answered:
                     # A refusal's direct resend came from the beta stream.
                     cls = anthropic.types.beta.BetaMessage if rec.get("direct") else anthropic.types.Message
                     try:
-                        return cls.model_validate(rec["message"]), True, key
+                        msg = cls.model_validate(rec["message"])
+                        self.answered.add(key)
+                        return msg, True, key
                     except ValueError:
                         pass    # unreadable (e.g. an SDK change): ask again
                 rec = None      # --reroll, a repeat in this run, or unreadable: ask again
@@ -1279,6 +1282,7 @@ class Generator:
                 continue
             kind = res.result.type
             if kind == "succeeded":     # `call` stores the answer once it validates
+                self.answered.add(key)
                 return res.result.message, False, key
             self._drop_record(key)
             self.log(label=label, batch_id=rec["id"], event=f"batch {kind}",

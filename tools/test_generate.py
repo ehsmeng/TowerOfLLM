@@ -628,6 +628,16 @@ class BatchApi(unittest.TestCase):
             c.messages.batches.retrieve.assert_not_called()
             self.assertEqual(gen.usage.cost("claude-opus-5-5"), 0.0)   # paid by the earlier run
 
+    def test_reused_answer_used_once_per_run(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.gen(d, self.fake_client()).call("sys", ["a", "b"], GenBatch, "t")
+            c = self.fake_client()
+            gen = self.gen(d, c, log="later.jsonl")
+            gen.call("sys", ["a", "b"], GenBatch, "t")      # reused
+            gen.call("sys", ["a", "b"], GenBatch, "t")      # the same prompt again: asked anew
+            c.messages.batches.create.assert_called_once()
+
     def test_reroll_asks_again(self):
         import tempfile
         from unittest import mock
