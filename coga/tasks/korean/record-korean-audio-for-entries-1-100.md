@@ -338,4 +338,4 @@ The blackboard is a notepad to be written to often as the human and agent works 
 - Also in this session, outside the audio scope: the Korean book's word spaces were widened to
   250% (owner; 200% first): hub PR #48 (https://github.com/ehsmeng/TowerOfLLM/pull/48, branch
   korean/pdf-spacing), rebuilt book pushed to TowerOfLLM-Korean a41845a. Merge the PR together
-  with the audio PR.
+  with the audio PR. **Merged by the owner 2026-12-13.**
