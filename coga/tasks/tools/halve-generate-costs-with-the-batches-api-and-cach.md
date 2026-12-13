@@ -147,3 +147,13 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: batch-api-cached-retries
+
+## Plan (agreed with owner 2026-12-13)
+
+- Cached retries (both modes): attempt-1 user message = 2 blocks; block 1 (KNOWN FORMS to batch start, names, prior concepts, original context) with cache_control 5m; block 2 = WRITE THESE. Retry reuses block 1 verbatim, retry-only parts after it. French log: 74/101 batches retry, attempt 1 median 104 s (max 173 s), so 5m TTL suffices in direct mode.
+- `--batch-api`: one-request batch per call, schema via SDK `to_json_output_format` (same schema as stream). Batches reject `fallbacks`: a refusal is resent directly (stream + fallbacks, full price). In-flight batch id + request hash persisted under cache/generate/; resume collects instead of resubmitting. System prompt 1h TTL in batch mode.
+- Usage: batch x0.5, 1h writes 2x.
