@@ -1,0 +1,166 @@
+"""Tests for the Korean content hooks in korean/wordlist.py (split_text,
+text_register, check_text, normalize_text, review_texts, check_translit) and
+for how tools.checker, tools.generate, tools.repair, tools.contrib and
+tools.verbs use them. Kiwi (pinned in requirements.txt) is run; the
+hunspell test is skipped on a host without hunspell's ko_KR dictionary.
+No API calls.  Run: python -m unittest tools.test_korean"""
+
+from __future__ import annotations
+
+import dataclasses
+import unittest
+from pathlib import Path
+
+from tools.checker import Vocabulary, tokenize
+from tools.contrib import Suggestion, add_suggestions
+from tools.frequency import load_language_module
+from tools.generate import (GenBatch, GenConcept, GenEntry, GenExample, GenMeaning,
+                            GenSentence, check_batch, entry_ok, to_concept, to_entry)
+from tools.repair import (AuditAddition, AuditAnswer, AuditSentence, FlagAnswer, FlagDecision,
+                          apply_decisions, check_additions, check_decisions, flagged_items)
+from tools.schema import (Entry, Meaning, Sentence, WordList, WordListItem, validate_entry)
+
+REPO = Path(__file__).resolve().parent.parent
+KO = load_language_module(REPO / "korean")
+REGISTERS = ["casual", "polite"]
+
+FORMS = ["나", "는", "학교", "에", "여기", "가요", "저", "있어요", "있어", "가"]
+WORDS = WordList(1, "ko", "t", [WordListItem(order=i, form=f, frequency_rank=i, count=1)
+                                for i, f in enumerate(FORMS, 1)])
+VOCAB = Vocabulary.for_language(WORDS, KO)
+
+
+class Splitting(unittest.TestCase):
+    def test_particles_split_against_the_sentence(self):
+        self.assertEqual(KO.split_text("나는 학교에 가요."), ["나", "는", "학교", "에", "가요"])
+        self.assertEqual(KO.split_text("할수있어요?"), ["할", "수", "있어요"])
+        self.assertEqual(KO.split_text("내가 할게."), ["내가", "할게"])
+
+    def test_checker_tokenizes_with_split_text(self):
+        self.assertEqual([t.text for t in tokenize("나는 학교에 가요.", KO)],
+                         ["나", "는", "학교", "에", "가요"])
+
+    def test_known_words_rule_on_parts(self):
+        self.assertEqual(VOCAB.check("나는 학교에 가요.", 6, "", KO), [])
+        vs = VOCAB.check("나는 학교에 가요.", 5, "", KO)
+        self.assertEqual([(v.token, v.reason) for v in vs], [("가요", "not known until order 6 (limit 5)")])
+        self.assertIn("not in word list", [v.reason for v in VOCAB.check("나는 집에 가요.", 10, "", KO)])
+
+    def test_text_problems(self):
+        def problems(text):
+            return {t: r for t, r in KO.check_text(text)}
+        self.assertEqual(problems("나는 학교에 가요."), {})
+        self.assertIn("not Hangul", problems("나는 school에 가요.")["school"])
+        self.assertIn("not Hangul", problems("나는 學校에 가요.")["學校"])
+        self.assertEqual(problems("할께요.")["할께요"], "misspelled (write '할게요')")
+        self.assertIn("mixes casual and polite", problems("저는 학교에 갈게.")["register"])
+
+
+class Register(unittest.TestCase):
+    def test_from_endings(self):
+        self.assertEqual(KO.text_register("나는 학교에 가요."), "polite")
+        self.assertEqual(KO.text_register("네, 감사합니다."), "polite")
+        self.assertEqual(KO.text_register("밥 먹었어?"), "casual")
+        self.assertEqual(KO.text_register("여기?"), "casual")         # no polite marker: casual
+        self.assertIsNone(KO.text_register("저는 학교에 갈게."))     # mixed
+
+    def test_generated_entries_get_registers(self):
+        e = to_entry(GenEntry(order=6, form="가요", base="가다", translation="go", meanings=[
+            GenMeaning(gloss="go", base="가다", pos="VERB", sentences=[
+                GenSentence(text="나는 학교에 가요.", en="I go to school."),
+                GenSentence(text="여기 가요?", en="Going here?")])]), "ko", KO)
+        self.assertEqual([s.register for s in e.meanings[0].sentences], ["polite", "polite"])
+        self.assertEqual(validate_entry(e, "e", REGISTERS), [])
+        self.assertTrue(entry_ok(e, VOCAB, KO, REGISTERS))
+        c = to_concept(GenConcept(id="particle.topic", title="t", explanation="x", first_entry=9,
+                                  examples=[GenExample(text="나는 여기 있어.", en="x")]), KO)
+        self.assertEqual(c.examples[0].register, "casual")
+
+    def test_without_registers_the_validator_complains(self):
+        e = to_entry(GenEntry(order=6, form="가요", base="가다", translation="go", meanings=[
+            GenMeaning(gloss="go", base="가다", pos="VERB", sentences=[
+                GenSentence(text="나는 학교에 가요.", en="x")])]), "ko")
+        self.assertIn("missing register", " ".join(validate_entry(e, "e", REGISTERS)))
+        self.assertFalse(entry_ok(e, VOCAB, KO, REGISTERS))
+
+    def test_check_batch_drops_mixed_sentence(self):
+        b = GenBatch(entries=[GenEntry(order=9, form="있어", base="있다", translation="be", meanings=[
+            GenMeaning(gloss="be (casual)", base="있다", pos="VERB", sentences=[
+                GenSentence(text="나는 여기 있어.", en="x"),
+                GenSentence(text="저는 여기 있어.", en="x")])])], new_concepts=[])
+        p = check_batch(b, [9], WORDS, VOCAB, [], KO, "ko", REGISTERS)
+        self.assertEqual(p.bad_sentences, {(9, 0, 1)})
+        self.assertTrue(any("mixes casual and polite" in m for m in p.messages))
+        self.assertTrue(any("missing register" in m for m in p.messages))
+
+
+def ko_entry(order, *texts):
+    ss = [Sentence(text=t, en="x", register=KO.text_register(t)) for t in texts]
+    return Entry(schema_version=1, language="ko", order=order, form=FORMS[order - 1],
+                 base=FORMS[order - 1], translation="x",
+                 meanings=[Meaning(gloss="x", base="x", pos="VERB", sentences=ss)])
+
+
+class ToolsSetRegister(unittest.TestCase):
+    def test_repair_fix_resets_register(self):
+        entries = {8: ko_entry(8, "여기 있어요.", "나는 여기 있어요.")}
+        entries[8].meanings[0].sentences[0].review = "say it casually"
+        items = flagged_items(entries, [], 1, 10)
+        good, bad = check_decisions(FlagAnswer(decisions=[FlagDecision(
+            ref="S8.0.0", action="fix", text="저 여기 있어요.", en="I am here.", reason="r")]),
+            items, entries, {}, VOCAB, KO)
+        self.assertEqual(bad, {})
+        apply_decisions(good, items, entries, {}, VOCAB, KO, "m")
+        self.assertEqual(entries[8].meanings[0].sentences[0].register, "polite")
+        good, _ = check_decisions(FlagAnswer(decisions=[FlagDecision(
+            ref="S8.0.0", action="fix", text="나는 여기 있어.", en="I am here.", reason="r")]),
+            items, entries, {}, VOCAB, KO)
+        self.assertEqual(good, {})            # 있어 (9) is after entry 8
+
+    def test_audit_additions_get_registers(self):
+        entries = {9: ko_entry(9, "여기 있어?")}
+        ok, probs = check_additions(AuditAnswer(additions=[AuditAddition(
+            order=9, meaning=0, sentences=[AuditSentence(text="나는 학교에 있어.", en="x")],
+            reason="r")]), [9], entries, VOCAB, KO)
+        self.assertEqual(probs, [])
+        self.assertEqual(ok[0][1][0].register, "casual")
+
+    def test_contributions_get_registers(self):
+        entries = {8: ko_entry(8, "여기 있어요.")}
+        add_suggestions(entries, None, [Suggestion(8, "학교에 있어요."), Suggestion(8, "저 있어.")], KO)
+        self.assertEqual([s.register for s in entries[8].meanings[0].sentences[1:]], ["polite", None])
+
+    def test_verb_examples_get_registers(self):
+        from tools.test_verbs import DE
+        from tools.verbs import GenExample as VerbExample, GenForm, GenTense, GenVerb, Ranked, to_verb
+        lang = dataclasses.replace(DE, text_register=KO.text_register)   # German's tables, Korean text
+        g = GenVerb(base="있다", translation="to be", present_participle="x", past_participle="x",
+                    tenses=[GenTense(tense="praesens", forms=[GenForm(person="ich", form="있어요")],
+                                     examples=[VerbExample(person="ich", text="여기 있어요.", en="x")])])
+        v = to_verb(g, Ranked("있다", 1, [], []), "n", lang)
+        self.assertEqual(v.tenses[0].examples["ich"].register, "polite")
+
+
+class Text(unittest.TestCase):
+    def test_normalize(self):
+        self.assertEqual(KO.normalize_text("  나는   학교에 가요 . "), "나는 학교에 가요.")
+
+    def test_translit_letters(self):
+        self.assertEqual(KO.check_translit("감사합니다", "gamsahamnida"), [])
+        self.assertEqual(KO.check_translit("는", "-neun"), [])
+        self.assertEqual(KO.check_translit("중앙", "jung-ang"), [])
+        self.assertEqual(KO.check_translit("치마", "chima"), [])
+        self.assertTrue(KO.check_translit("감사합니다", "Gamsahamnida"))
+        self.assertTrue(KO.check_translit("저", "jeo-"))
+        self.assertTrue(KO.check_translit("좋아", "zoa"))
+        self.assertTrue(KO.check_translit("커피", "keopi coffee"))
+
+    @unittest.skipIf(KO.check_ready(), "no hunspell ko_KR here")
+    def test_hunspell_review(self):
+        out = KO.review_texts(["나는 학교에 가요.", "할께요."])
+        self.assertEqual(out[0], [])
+        self.assertTrue(out[1][0].startswith(KO.SPELLING_REVIEW + " 할께요 (suggests 할게요"))
+
+
+if __name__ == "__main__":
+    unittest.main()

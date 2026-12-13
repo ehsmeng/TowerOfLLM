@@ -39,6 +39,11 @@ here is the same thing that was counted there):
   Hebrew uses it to split prefix clitics off pointed text (וּבַבַּיִת ->
   וְ + בְּ + בַּיִת) and to match tokens under its niqqud normalization
   (``hebrew/wordlist.py``).
+- Whole-sentence splitting: a language hook ``split_text(text)`` replaces
+  the token rules above (``TOKEN_RE``, ``split_clitics``, ``modernize``)
+  and returns the sentence's forms itself. Korean runs its morphological
+  analyzer (Kiwi) on the sentence, as the frequency build did on each corpus
+  line, so 학교에 counts as 학교 + 에 (``korean/wordlist.py``).
 - Extra rules: an optional language hook ``check_text(text)`` returns
   ``(token, reason)`` pairs for problems the token rules can't see (French:
   a missing elision such as ``je ai``).
@@ -112,6 +117,11 @@ class Violation:
 
 
 def tokenize(text: str, lang: ModuleType | None = None) -> Iterator[Token]:
+    split_text = getattr(lang, "split_text", None)
+    if split_text:
+        for k, form in enumerate(split_text(text)):
+            yield Token(form, k == 0)
+        return
     prev_end = None
     for m in getattr(lang, "TOKEN_RE", TOKEN_RE).finditer(text):
         gap = text[prev_end:m.start()] if prev_end is not None else ""

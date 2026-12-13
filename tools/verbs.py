@@ -176,6 +176,9 @@ class VerbLang:
     # says why it cannot run (checked before any API call), or None.
     review_texts: Optional[Callable[[list[str]], list[list[str]]]] = None
     check_ready: Optional[Callable[[], Optional[str]]] = None
+    # Text -> its speech register, for a language with `registers` in language.toml (Korean:
+    # the module's `text_register`); every example sentence gets one. None: no registers.
+    text_register: Optional[Callable[[str], Optional[str]]] = None
 
     @property
     def tense_ids(self) -> list[str]:
@@ -716,12 +719,16 @@ def to_verb(g: GenVerb, rk: Ranked, notes: str, lang: VerbLang) -> Verb:
     tenses = []
     for t in g.tenses:
         ex = {e.person: e for e in t.examples}
+        examples = {f.person: Example(unicodedata.normalize("NFC", lang.normalize_text(ex[f.person].text)),
+                                      ex[f.person].en)
+                    for f in t.forms if f.person in ex}
+        if lang.text_register is not None:
+            for x in examples.values():
+                x.register = lang.text_register(x.text)
         tenses.append(VerbTense(
             tense=t.tense, label=lang.tense_label(rk.base, t.tense) or lang.labels[t.tense],
             forms={f.person: unicodedata.normalize("NFC", f.form) for f in t.forms},
-            examples={f.person: Example(unicodedata.normalize("NFC", lang.normalize_text(ex[f.person].text)),
-                                        ex[f.person].en)
-                      for f in t.forms if f.person in ex}))
+            examples=examples))
     extra = lang.verb_note(g)
     return Verb(base=rk.base, translation=g.translation, total_count=rk.total, tenses=tenses,
                 participles=lang.parts(g), count_splits=rk.splits,

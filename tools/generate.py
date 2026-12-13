@@ -42,6 +42,12 @@ For each batch of entries (default 10, in learning order):
 8. Write ``json/entries/NNNNN <form>.json``, merge ``json/grammar.json``, and
    run the full sentence checker over everything written so far.
 
+Registers: in a language with ``registers`` in language.toml (Korean), every
+sentence and example gets its ``register`` from the optional ``text_register``
+hook (text -> register), wherever a tool writes one (``set_registers``); the
+model never writes it. A text the hook can't place is left without one and
+fails ``validate_entry`` (the language's ``check_text`` says why).
+
 Prompt caching: the system prompt is cached, and so is the first block of
 the user message (KNOWN FORMS up to the batch start, names, concepts and the
 entries before the batch). Retries send that block unchanged and add only
@@ -503,7 +509,7 @@ def batch_prompt(words: WordList, targets: list[int], concepts, context: list[En
 
 
 def partial_retry_block(words: WordList, t0: int, redo: list[int], kept_c: list[GenConcept],
-                        kept_e: list[GenEntry], code: str) -> str:
+                        kept_e: list[GenEntry], code: str, lang=None) -> str:
     """The retry-specific part of a per-entry retry, sent after attempt 1's
     cached prefix (`batch_prefix` at the batch start `t0`): the concepts and
     entries kept from attempt 1, then the entries to redo. Each redo line lists
@@ -514,7 +520,7 @@ def partial_retry_block(words: WordList, t0: int, redo: list[int], kept_c: list[
                      "title; already introduced, like those above):\n" + concepts_block(kept_c))
     if kept_e:
         parts.append("KEPT ENTRIES OF THIS BATCH (for style and consistency; do not repeat or "
-                     "return them):\n" + json.dumps([_entry_dict(to_entry(e, code)) for e in kept_e],
+                     "return them):\n" + json.dumps([_entry_dict(to_entry(e, code, lang)) for e in kept_e],
                                                      ensure_ascii=False))
     parts.append(targets_block(words, redo, t0))
     return "\n\n".join(parts)
@@ -577,9 +583,10 @@ def uses_form(text: str, form: str, lang) -> bool:
 
 
 def check_batch(batch: GenBatch, orders: list[int], words: WordList, vocab: Vocabulary,
-                existing: list, lang, code: str) -> Problems:
+                existing: list, lang, code: str, registers: list[str] | None = None) -> Problems:
     """Check `batch` against the requested entry `orders`. `existing` are the
-    concepts introduced outside the batch (anything with .id)."""
+    concepts introduced outside the batch (anything with .id); `registers`
+    are the language's (language.toml)."""
     p = Problems()
     want_set = set(orders)
     want = [(w.order, w.form) for w in words.words if w.order in want_set]
@@ -596,8 +603,8 @@ def check_batch(batch: GenBatch, orders: list[int], words: WordList, vocab: Voca
     intro: dict[str, list[tuple[int, int, int]]] = {}
 
     for e in batch.entries:
-        ent = to_entry(e, code)
-        for err in validate_entry(ent, f"entry {e.order}"):
+        ent = to_entry(e, code, lang)
+        for err in validate_entry(ent, f"entry {e.order}", registers):
             p.messages.append(err)
             p.bad_orders.add(e.order)
         for i, m in enumerate(e.meanings):
@@ -822,6 +829,7 @@ def apply_ahead(out: GenAhead, targets: list[tuple[Entry, int]], bad: set[tuple[
                 continue
             later = vocab.later(g.text, e.order, lang)
             sents.append(Sentence(text=g.text, en=g.en, ahead=bool(later), notes=stamp))
+        set_registers(sents, lang)
         if any(not s.ahead for s in sents):          # showable after all: keep only regular ones
             sents = [s for s in sents if not s.ahead]
         if sents:
@@ -877,6 +885,16 @@ def lang_ready(lang) -> None:
     msg = hook() if hook else None
     if msg:
         sys.exit(msg)
+
+
+def set_registers(targets: list, lang) -> None:
+    """Set ``register`` on sentences/examples `targets` from the language's
+    optional ``text_register`` hook (Korean: read from the endings), in place.
+    Without the hook nothing changes."""
+    hook = getattr(lang, "text_register", None)
+    if hook is not None:
+        for t in targets:
+            t.register = hook(t.text)
 
 
 def lang_review(targets: list, lang) -> int:
@@ -970,14 +988,19 @@ def _entry_dict(e: Entry) -> dict:
     return to_dict(e)
 
 
-def to_entry(g: GenEntry, code: str) -> Entry:
+def to_entry(g: GenEntry, code: str, lang=None) -> Entry:
+    """The entry, with its sentences' registers set from `lang` (`set_registers`)."""
     d = g.model_dump(exclude_none=True)
     d = {"schema_version": SCHEMA_VERSION, "language": code, **d}
-    return from_dict(Entry, d)
+    e = from_dict(Entry, d)
+    set_registers([s for m in e.meanings for s in m.sentences], lang)
+    return e
 
 
-def to_concept(g: GenConcept) -> GrammarConcept:
-    return from_dict(GrammarConcept, g.model_dump(exclude_none=True))
+def to_concept(g: GenConcept, lang=None) -> GrammarConcept:
+    c = from_dict(GrammarConcept, g.model_dump(exclude_none=True))
+    set_registers(c.examples, lang)
+    return c
 
 
 def _append_note(old: str | None, new: str) -> str:
@@ -1363,10 +1386,10 @@ def forget_failed_batch(fn):
 # ---------------------------------------------------------------------------
 
 
-def entry_ok(e: Entry, vocab: Vocabulary, lang) -> bool:
+def entry_ok(e: Entry, vocab: Vocabulary, lang, registers: list[str] | None = None) -> bool:
     """An existing entry passes the schema limits and the known-words rule
     (resume: only failing or missing entries are regenerated)."""
-    if validate_entry(e, f"entry {e.order}"):
+    if validate_entry(e, f"entry {e.order}", registers):
         return False
     return not any(vocab.check(s.text, e.order, "", lang, ahead=s.ahead)
                    for m in e.meanings for s in m.sentences)
@@ -1374,7 +1397,8 @@ def entry_ok(e: Entry, vocab: Vocabulary, lang) -> bool:
 
 def generate_entries(gen: Generator, system: str, words: WordList, vocab: Vocabulary, lang,
                      code: str, targets: list[int], prior: list, context: list[Entry],
-                     people: list[str], retries: int, label: str) -> tuple[GenBatch, Problems]:
+                     people: list[str], retries: int, label: str,
+                     registers: list[str] | None = None) -> tuple[GenBatch, Problems]:
     """Generate the entries at `targets`, then retry per entry: each retry asks
     only for the entries that failed (and the concepts they introduce),
     showing the passing ones as context, and merges the answer back."""
@@ -1382,7 +1406,7 @@ def generate_entries(gen: Generator, system: str, words: WordList, vocab: Vocabu
     # from the prompt cache that attempt 1 wrote.
     prefix, first = batch_blocks(words, targets, prior, context, people)
     batch = normalize(gen.call(system, [prefix, first], GenBatch, f"{label} attempt 1"), lang)
-    problems = check_batch(batch, targets, words, vocab, prior, lang, code)
+    problems = check_batch(batch, targets, words, vocab, prior, lang, code, registers)
     for attempt in range(2, retries + 2):
         if not problems:
             break
@@ -1397,12 +1421,12 @@ def generate_entries(gen: Generator, system: str, words: WordList, vocab: Vocabu
             print(f"    {len(problems.messages)} problem(s), retrying entries {redo}",
                   file=sys.stderr)
             sub = gen.call(system, [prefix, partial_retry_block(words, targets[0], redo, kept_c,
-                                                                kept_e, code)
+                                                                kept_e, code, lang)
                                     + "\n\n" + retry_prompt(bad_e, bad_c, problems.messages)],
                            GenBatch, f"{label} attempt {attempt} ({len(redo)} entries)")
             normalize(sub, lang)
             batch = merge_retry(batch, kept_c, sub, set(redo))
-        problems = check_batch(batch, targets, words, vocab, prior, lang, code)
+        problems = check_batch(batch, targets, words, vocab, prior, lang, code, registers)
     return batch, problems
 
 
@@ -1487,7 +1511,7 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
         have = existing_entries(paths)
         # Resume per entry: redo only entries that are missing or fail the check.
         targets = [n for n in range(b_lo, b_hi + 1)
-                   if n not in have or not entry_ok(have[n][1], vocab, lang)]
+                   if n not in have or not entry_ok(have[n][1], vocab, lang, cfg.registers)]
         kept = [n for n in range(b_lo, b_hi + 1) if n in have and n not in targets]
         n_back, dropped = backfill_translit(gen, have, kept, lang, retries, f"{b_lo}-{b_hi}")
         all_dropped += dropped
@@ -1509,13 +1533,14 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
                    if b_lo - batch_size <= n <= b_hi and n not in redo]
         batch_names = batch_people(cfg.code, b_lo, people)
         batch, problems = generate_entries(gen, system, words, vocab, lang, cfg.code, targets,
-                                           prior, context, batch_names, retries, f"{b_lo}-{b_hi}")
+                                           prior, context, batch_names, retries, f"{b_lo}-{b_hi}",
+                                           cfg.registers)
         if problems:
             if problems.wrong_entries:
                 gen.log(label=f"{b_lo}-{b_hi} fatal", problems=problems.messages)
                 sys.exit(f"batch {b_lo}-{b_hi}: model kept returning the wrong entries; aborting")
             batch, dropped = drop_failing(batch, problems, prior)
-            leftover = check_batch(batch, targets, words, vocab, prior, lang, cfg.code)
+            leftover = check_batch(batch, targets, words, vocab, prior, lang, cfg.code, cfg.registers)
             if leftover:
                 gen.log(label=f"{b_lo}-{b_hi} unfixable", problems=leftover.messages)
                 sys.exit(f"batch {b_lo}-{b_hi}: still failing after drops:\n  "
@@ -1525,8 +1550,8 @@ def run(root: Path, lo: int, hi: int, batch_size: int, model: str, effort: str,
             for d in dropped:
                 print(f"    DROPPED {d}", file=sys.stderr)
 
-        entries = [to_entry(e, cfg.code) for e in batch.entries]
-        concepts = [to_concept(c) for c in batch.new_concepts]
+        entries = [to_entry(e, cfg.code, lang) for e in batch.entries]
+        concepts = [to_concept(c, lang) for c in batch.new_concepts]
         stamp_note = (f"{PROVENANCE_PREFIX}{', '.join(sorted(gen.served))} "
                       f"(tools/generate.py, {dt.date.today().isoformat()})")
         for obj in [*entries, *concepts]:
