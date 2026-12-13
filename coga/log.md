@@ -702,3 +702,4 @@
 2026-12-13 11:04 v1 [korean/add-korean-register-and-word-splitting-support-to] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-13 11:04 v1 [korean/add-korean-register-and-word-splitting-support-to] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-13 11:04 v1 [korean/add-korean-register-and-word-splitting-support-to] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-13 11:17 v1 [korean/add-korean-register-and-word-splitting-support-to] [agent:claude] advanced to step 2 (peer-review) → codex
