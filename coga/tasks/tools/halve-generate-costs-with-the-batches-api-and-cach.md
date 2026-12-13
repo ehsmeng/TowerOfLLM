@@ -219,3 +219,13 @@ checks:
     base: aa01a11d8a66b3e34d0fcd96a757dd49d462b8af
     detail: Paid pilot on the pre-review code, $0.47, 0 dropped. Retries read 32,215 and 31,897 cached tokens; the usage line shows "batch price" and 1h writes. The review fixes changed resume and storage only, not the request, prompt or pricing code.
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `tools/halve-generate-costs-with-the-batches-api-and-cach`
+Recorded: 2026-12-13T09:56:03+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
