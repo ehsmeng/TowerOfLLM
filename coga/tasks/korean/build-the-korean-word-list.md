@@ -1,6 +1,6 @@
 ---
 title: Build the Korean word list
-status: draft
+status: active
 owner: ehsmeng
 contexts:
 - german/word-list
@@ -29,6 +29,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+agent: claude
 ---
 
 ## Description
