@@ -24,7 +24,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -202,53 +202,64 @@ Done, on branch `korean-sound-boxes` (pushed, head da6a350):
 - Placements now: voicing #3 (여기), linking #4 (있어), double-finals + silent-h #7 (괜찮아), r-to-n #18 (강릉이야), final-stops + tensing #21 (있다), tensing-modifier #38 (by hand). No box: aspiration, nasalisation, double-l, palatalisation.
 - Owner approved the pilot look (2026-12-14). Full book re-rendered and pushed to TowerOfLLM-Korean: 5f3d20d, 120 pages (was 114), 1.6 MB. That repo was 8 commits behind (audio only, no json changes); `--push` rebased before rendering.
 - Verification: German, French and Hebrew book models were rebuilt before and after (build_model, `built` dropped) and are byte-identical. The Korean model is identical apart from `script` and `sounds`. 428 tests OK.
-- Owner still to check: the wording in sounds.toml and script.toml (the ㅓ ㅡ ㅢ descriptions are approximations). Possible follow-ups the owner raised nothing on: a different stripe colour for Sound boxes; KO_SPACE widening jamo lists in explanations.
+- Owner checked the full re-rendered PDF, wording included, and is happy with everything (2026-12-14, peer-review session). Possible follow-ups the owner raised nothing on: a different stripe colour for Sound boxes; KO_SPACE widening jamo lists in explanations.
 - Rollback = revert the hub PR, then re-render the Korean book.
+
+## Peer review
+- Form: Claude `/code-review` (default effort, forked agent) on branch `korean-sound-boxes` vs `main`, head da6a350f684ab75d36445539388364c4819af9fe. It **returned** with 2 important findings, both in korean/sounds.py, and both fixed in 4e85c35:
+  1. Voicing fired on ㄹ + plain consonant, so a tensed -ㄹ ending (할게 hal-kke) could become the box word. Fix: ㄹ no longer triggers voicing (the explanation, which mentions ㄹ, is still true).
+  2. Final-stops fired before ㅎ or ㄴ ㅁ ㄹ (못해 mo-tae, 있는 in-neun). Fix: excluded those leads.
+  Regression asserts added to test_no_false_alarms.
+- Fix commit not re-reviewed by the tool; the reviewer checked it: 428 tests OK on 4e85c35; Korean book model byte-identical before and after the fix (same placements), so the pushed PDF (TowerOfLLM-Korean 5f3d20d) is still current.
+- The reviewer also rebuilt German/French/Hebrew models on main and on da6a350: byte-identical; Korean differs only by script and sounds.
+- Branch rebased on origin/main 64287cd and pushed (force-with-lease). Owner said they're happy with the PDF and asked to bump after the review.
 
 ## PR
 ```yaml
 title: Add Reading Korean overview and sound-change boxes to the Korean book
 author: claude
-author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5), attended by the owner.
-head: da6a350f684ab75d36445539388364c4819af9fe
-base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
+author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5), attended by the owner; review fixes by the peer-review session (also Claude Opus 5.5).
+head: 4e85c35b73682cefd17be92ee1374cb07082e914
+base: 64287cd6a676d227eddb79b46bbf51917bbc4205
 depth: deep
-rationale: New schema, model key and template box plus hand-written linguistic content; the owner should read the sounds.toml and script.toml wording. Code review has not run yet.
+rationale: New schema, model key and template box plus hand-written linguistic content. The owner approved the rendered book and its wording; the code review ran on the previous head, and its two findings are fixed in the last commit.
 implementation: korean/script.toml overview (existing Script schema); korean/sounds.toml rules (new Sounds schema) placed at render time by tools.pdf place_sounds using the korean sound_rules hook (jamo detectors in korean/sounds.py); book.typ sound-box; script table flush left in LTR books.
 deviations: The box line reads "On this page" rather than "In this entry". 의 readings and 에/애 are in the overview, not boxes (owner agreed in plan).
-limitations: Detection is by spelling within one written word; the -ㄹ modifier tensing is placed by hand. A sentence word is romanized only when it is itself a course headword. Explanatory wording is not yet owner-checked.
+limitations: Detection is by spelling within one written word; the -ㄹ modifier tensing is placed by hand, and ㄹ + plain consonant is never taken as voicing. A sentence word is romanized only when it is itself a course headword.
 files:
   coga/context.md: Test count 398 -> 428.
   coga/contexts/course/book-pdf/SKILL.md: Owner decisions for Reading Korean and Sound boxes; measured Korean size.
   docs/format.md: korean/ script.toml, sounds.toml, sounds.py in the layout.
   korean/script.toml: Reading Korean overview content.
   korean/sounds.toml: Sound-change rules, detect_until, one hand placement.
-  korean/sounds.py: Jamo sound-change detectors.
+  korean/sounds.py: Jamo sound-change detectors (review fixes for voicing after ㄹ and final-stops before ㅎ/ㄴ/ㅁ/ㄹ).
   korean/wordlist.py: sound_rules / SOUND_RULES hooks.
   tools/book.typ: sound-box; script table alignment by direction.
   tools/pdf.py: place_sounds and the sounds model key; docstring.
   tools/schema.py: Sounds, SoundRule, load_sounds, LanguagePaths.sounds.
-  tools/test_korean.py: Detector tests (each rule, false alarms, within-word).
+  tools/test_korean.py: Detector tests (each rule, false alarms incl. review regressions, within-word).
   tools/test_pdf.py: SoundBoxes tests (placement, cut-off, earlier-book rules, failures, compile).
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: No code review in the implement step; owner approved the rendered pilot only.
+  reviewer: claude (Claude Opus 5.5, /code-review default effort, peer-review session)
+  kind: peer-review; same model family as the implementer, so not independent of the author
+  status: returned
+  head: da6a350f684ab75d36445539388364c4819af9fe
+  base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
+  detail: 2 important findings in korean/sounds.py, both fixed in 4e85c35 (not re-reviewed by the tool; covered by tests and a model diff).
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: da6a350f684ab75d36445539388364c4819af9fe
-    base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
-    detail: Ran 428 tests, OK.
-  - command: build_model for german, french, hebrew, korean before (main) and after, `built` dropped, cmp
+    head: 4e85c35b73682cefd17be92ee1374cb07082e914
+    base: 64287cd6a676d227eddb79b46bbf51917bbc4205
+    detail: Ran 428 tests, OK (skipped=1).
+  - command: build_model for german, french, hebrew, korean on main and on the branch, `built` dropped, cmp
     status: passed
     head: da6a350f684ab75d36445539388364c4819af9fe
-    base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
-    detail: german, french, hebrew identical; korean differs only by script and sounds. Run on the pre-rebase commit; the rebase brought only coga state.
+    base: 64287cd6a676d227eddb79b46bbf51917bbc4205
+    detail: german, french, hebrew identical; korean differs only by script and sounds. The fix commit leaves the korean model byte-identical (checked at 4e85c35's tree) and touches only korean/ and tests.
   - command: python -m tools.pdf korean --repo ../TowerOfLLM-Korean --push
     status: passed
     head: da6a350f684ab75d36445539388364c4819af9fe
     base: cc4bfecac7eb2c3f1678b3c2550a338fe4ed1e97
-    detail: 100 entries, 120 pages, pushed as TowerOfLLM-Korean 5f3d20d (rendered from c2e31e6, the pre-rebase copy of ac6d9b4; tool code identical to head).
+    detail: 100 entries, 120 pages, pushed as TowerOfLLM-Korean 5f3d20d. Still current at 4e85c35: the model is unchanged by the fix. Owner approved the PDF.
 ```
