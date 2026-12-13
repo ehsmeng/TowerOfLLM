@@ -27,7 +27,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -202,50 +202,82 @@ Decisions/notes for later steps:
 - Contexts to update at retro: korean/word-list "Known gaps" (first two
   bullets now closed), course/new-language hook table (`split_text`,
   `text_register`, `VerbLang.text_register`), project brief test count
-  (275 is stale; 388 now). A korean/content-generation context should hold
+  (275 is stale; 391 now). A korean/content-generation context should hold
   the decisions above.
+
+## Peer review (2026-12-13, attended)
+
+Form: `/code-review` skill (default effort, not ultra), run by Claude Opus 5.5
+in this session. Not independent: the same model family as the implementer.
+- Run 1 was given `main` as its target by mistake, so it reviewed main's own
+  latest code (the `--batch-api` / prompt-caching work in tools/generate.py)
+  rather than this branch. It **returned** 3 findings, all outside this diff
+  and not fixed here: batch_params caches the user prefix with the default
+  5-min TTL (use SYSTEM_TTL_BATCH); a resumed run re-pays for its review and
+  ahead calls because the date stamps in notes change the request hash; and
+  the import of the private `anthropic.lib._parse._transform` with anthropic
+  unpinned in requirements.txt. They are for the owner to ticket if wanted.
+- Run 2 was given the target `korean-content-tools` (head 1941c57, rebased onto
+  base 7cb4808). It **returned** 4 findings, each checked against Kiwi:
+  1. contrib: one mixed reader sentence failed the whole mail on a "missing
+     register" error. **Fixed**: refused up front ("mixes casual and polite").
+  2. Formal propositive -ㅂ시다/-읍시다 read as casual (갑시다 → casual,
+     저도 같이 갑시다 → mixed). **Fixed** in korean/wordlist.py (`_register`).
+     kiwi.register stays unchanged because the word list is final.
+  3. A stored register was never compared with its text (a hand edit leaves
+     a stale label). **Fixed**: tools.checker reports it when the language has
+     `text_register`.
+  4. Cast names are not Kiwi user words: 지민이가 → 지민이 (NNP+XSN) → "not in
+     word list". **Deferred** to korean/generate-korean-content-for-entries-1-100
+     along with the cast choice: add the cast as Kiwi user words and decide
+     how to handle the name+이 suffix (지민이).
+- Fixes in efa082f "peer-review: apply review findings", with 3 new tests. The
+  review receipt covers 1941c57; the fixes in efa082f were checked by tests and
+  the dump script, not reviewed again.
 
 ## PR
 
 ```yaml
 title: Add Korean register, sentence splitting and romanization to the content tools
 author: claude
-author_evidence: Implement session ran as Claude Opus 5.5 (claude-opus-5-5) in an attended coga launch.
-head: 34b2bc05f2a9355cb06625657c0b519c596adc5f
-base: 1420dc625f921a34b9766b11446f819e5c5b0d6c
+author_evidence: Implement session and peer-review fixes ran as Claude Opus 5.5 (claude-opus-5-5) in attended coga launches.
+head: efa082f664d375616093d164520e0fd4127a9611
+base: 7cb4808db6d0fd1933ebd9e89d94d5bba7fa08c3
 depth: deep
-rationale: Touches shared tool paths (checker tokenizer, generate/repair/contrib/verbs write points) and adds a new language's checking; no independent review yet.
-implementation: Neutral optional hooks split_text (checker) and text_register (via set_registers in every tool that writes sentences/examples); Korean implements them with Kiwi, plus check_text, normalize_text, hunspell review flag, PROMPT and Revised Romanization TRANSLIT.
+rationale: Touches shared tool paths (checker tokenizer and register check, generate/repair/contrib/verbs write points) and adds a new language's checking; the review was a self-review by the same model family, and the final fix commit was not re-reviewed.
+implementation: Neutral optional hooks split_text (checker) and text_register (via set_registers in every tool that writes sentences/examples, plus a stale-register check in tools.checker); Korean implements them with Kiwi, plus check_text, normalize_text, hunspell review flag, PROMPT and Revised Romanization TRANSLIT.
 deviations: None from the owner's decisions recorded under Plan.
-limitations: No paid smoke run; Korean cast/places not chosen (content ticket); romanization sound changes are the model's, code checks letters only.
+limitations: No paid smoke run; Korean cast/places not chosen and not Kiwi user words (content ticket; 지민이 splits as NNP+XSN); romanization sound changes are the model's, code checks letters only.
 files:
   korean/kiwi.py: Units carry their written span; Kiwi loading and morph conversion shared with the content hooks.
-  korean/wordlist.py: Korean content hooks (split_text, text_register, check_text, normalize_text, hunspell review, PROMPT, TRANSLIT, check_translit).
-  tools/checker.py: Optional split_text hook in tokenize.
+  korean/wordlist.py: Korean content hooks (split_text, text_register incl. -ㅂ시다 as polite, check_text, normalize_text, hunspell review, PROMPT, TRANSLIT, check_translit).
+  tools/checker.py: Optional split_text hook in tokenize; stored register compared with text_register.
   tools/generate.py: set_registers helper; registers set in to_entry/to_concept/apply_ahead and passed to validate_entry.
   tools/repair.py: Registers set on fixed, added, merged and rewritten texts.
-  tools/contrib.py: Registers set on added reader sentences.
+  tools/contrib.py: Registers set on added reader sentences; a mixed sentence is refused.
   tools/verbs.py: VerbLang.text_register; example registers set in to_verb.
-  tools/test_korean.py: Tests for the Korean hooks and each tool's register path.
+  tools/test_korean.py: Tests for the Korean hooks, each tool's register path and the review fixes.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: Review belongs to the workflow's later step.
+  reviewer: Claude Opus 5.5 via /code-review (default effort)
+  kind: self-review (same model family as the implementer; not independent)
+  status: returned
+  head: 1941c57778ec7b67e591b551cb2f0cd45bcc1489
+  base: 7cb4808db6d0fd1933ebd9e89d94d5bba7fa08c3
+  detail: 4 findings; 3 fixed in efa082f, 1 deferred to the content ticket (cast as Kiwi user words). efa082f not re-reviewed. A first run that targeted main by mistake returned 3 findings on main's existing batch-api code, outside this diff.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 34b2bc05f2a9355cb06625657c0b519c596adc5f
-    base: 1420dc625f921a34b9766b11446f819e5c5b0d6c
-    detail: Ran 388 tests, OK.
-  - command: course/new-language dump script, main vs HEAD, german french hebrew
+    head: efa082f664d375616093d164520e0fd4127a9611
+    base: 7cb4808db6d0fd1933ebd9e89d94d5bba7fa08c3
+    detail: Ran 391 tests, OK.
+  - command: course/new-language dump script, main vs working tree, german french hebrew; order.txt and words.json diffs
     status: passed
-    head: 34b2bc05f2a9355cb06625657c0b519c596adc5f
-    base: 1420dc625f921a34b9766b11446f819e5c5b0d6c
-    detail: diff -r -x kaikki printed nothing (unchanged).
-  - command: python -m tools.checker korean --repo ../TowerOfLLM-Korean && python -m tools.schema validate korean --repo ../TowerOfLLM-Korean
+    head: efa082f664d375616093d164520e0fd4127a9611
+    base: 7cb4808db6d0fd1933ebd9e89d94d5bba7fa08c3
+    detail: diff -r -x kaikki printed nothing (unchanged); both word-list diffs empty.
+  - command: python -m tools.checker korean --repo ../TowerOfLLM-Korean
     status: passed
-    head: 34b2bc05f2a9355cb06625657c0b519c596adc5f
-    base: 1420dc625f921a34b9766b11446f819e5c5b0d6c
-    detail: 0 problems, 0 errors (no Korean entries exist yet).
+    head: efa082f664d375616093d164520e0fd4127a9611
+    base: 7cb4808db6d0fd1933ebd9e89d94d5bba7fa08c3
+    detail: 0 problems (no Korean entries exist yet).
 ```
