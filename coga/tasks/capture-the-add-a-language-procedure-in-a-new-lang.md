@@ -252,6 +252,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/42
 branch: new-language-context
 
 ## Decisions (owner, 2026-12-13, in session)
