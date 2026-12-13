@@ -20,7 +20,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -295,3 +295,72 @@ from the page; `main` against the branch):
 For the owner: the Korean draft still asks for the dropped rebuild comparison
 (its "Done means" line); not edited, out of scope here. `../TowerOfLLM-Hebrew`
 is 18 commits behind origin; left as is.
+
+## Peer review
+
+2026-12-13, Claude Opus 5.5, fresh session. Same agent as the implementer, so
+self-review, not independent. Verdict: accurate and in scope; two small fixes
+applied in a6d401b (branch rebased on main, pushed):
+
+- Audio known gap: said a re-record reproduces unchanged lines. Not true for
+  two-sentence German and French lines recorded before `SENTENCE_PAUSE`
+  (`course/audio`); now stated.
+- Word-list diff compares with `origin/main`, so it misses an already pushed
+  list; added to Known gaps, with the `git log` to look at.
+
+Checked: hook table against every `getattr`/`hasattr` on the language module
+(none missing), audio tables and code branches, CLI flags, `VerbLang` fields,
+section links. Script re-extracted from the page and run at the final head:
+unchanged for all three courses, checker 0 problems, `cache/` and course JSON
+untouched. Negative control (a prompt word changed in scratch) was reported.
+
+Left as nits: the check commands name the three current courses, so a finished
+new language must be added by hand; Hebrew's `reorder_exempt` forms are not in
+the stage 2 examples.
+
+## PR
+
+```yaml
+title: Add a context for adding a language to the course
+author: claude
+author_evidence: Implement commit is co-authored by Claude Opus 5.5; see the implement handoff.
+head: a6d401bbf028f12d47ab4da77bf3dbc5261b789c
+base: 225a53bbf713f394a018aa975f08cdf46907912c
+depth: skim
+rationale: Docs only. Read the stage table and its owner gates, and the wording of the final-list rule in the word-list contexts.
+implementation: New context course/new-language with the order of work, the hooks by stage, the audio settings and a script that compares the existing courses before and after a change. The word-list contexts now say that published lists and learning order are final.
+deviations: The ticket's in-memory word-list rebuild comparison was dropped by the owner on 2026-12-13; the page uses git diffs and the sentence checker instead.
+limitations: No test covers the script embedded in the page. Audio has no unchanged check. The Korean draft ticket still asks for the dropped rebuild comparison.
+files:
+  coga/context.md: Link course/new-language and course/repos in the focused-contexts list.
+  coga/contexts/course/new-language/SKILL.md: The new procedure, hook table and comparison script.
+  coga/contexts/french/word-list/SKILL.md: State that the list and learning order are final.
+  coga/contexts/german/word-list/SKILL.md: State the final-list rule and point the porting section to the new context.
+  coga/contexts/hebrew/word-list/SKILL.md: State that the list and learning order are final.
+review:
+  reviewer: claude
+  kind: self
+  status: passed
+  head: a6d401bbf028f12d47ab4da77bf3dbc5261b789c
+  base: 225a53bbf713f394a018aa975f08cdf46907912c
+  detail: Claude Opus 5.5 in a separate session, same agent as the implementer, so not independent. Two small findings, both fixed in a6d401b; no open findings.
+checks:
+  - command: dump.py from course/new-language, origin/main against the branch, for german french hebrew
+    status: passed
+    head: a6d401bbf028f12d47ab4da77bf3dbc5261b789c
+    base: 225a53bbf713f394a018aa975f08cdf46907912c
+    detail: No difference in checker results (0 problems), prompts, schemas, verb index, verb ranking or book model; cache and course JSON untouched.
+  - command: git diff on order.txt (hub) and json/words.json (course repos)
+    status: passed
+    head: a6d401bbf028f12d47ab4da77bf3dbc5261b789c
+    base: 225a53bbf713f394a018aa975f08cdf46907912c
+    detail: No difference for German, French and Hebrew.
+  - command: coga validate
+    status: passed
+    head: a6d401bbf028f12d47ab4da77bf3dbc5261b789c
+    base: 225a53bbf713f394a018aa975f08cdf46907912c
+    detail: All good, 24 tasks checked.
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: not-run
+    detail: No code or fixture changed, and the tests overwrite a cached book model.
+```
