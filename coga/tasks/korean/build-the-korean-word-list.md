@@ -1,6 +1,6 @@
 ---
 title: Build the Korean word list
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - german/word-list
