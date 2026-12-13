@@ -197,7 +197,7 @@ branch: korean-content-1-100
 
 ## Implement handoff (2026-12-13)
 
-Branch `korean-content-1-100` pushed (head 3098def). No PR yet.
+Branch `korean-content-1-100` pushed (head 3098def; rebased to 4fed830 in peer review). No PR yet.
 - 6c85ff8 korean: cast and places (names.txt, PEOPLE/CITIES/PLACES/NOT_CAST,
   Kiwi user words, check_text flags names outside the cast) + 3 tests.
 - 25997af contexts: new korean/content-generation; korean/word-list known
@@ -211,14 +211,28 @@ Open, not in this ticket (owner to schedule; no ticket created):
 - Native-speaker check of 1-100 (owner sign-off was not a language review).
 - Audio and book PDF for Korean 1-100.
 
+## Peer review
+
+- Form: Claude `/code-review` skill (default effort) on branch
+  korean-content-1-100 vs main, run by Claude Opus 5.5 in the attended
+  peer-review launch. Same model family as the implementer, so not an
+  independent reviewer (self-review).
+- Status: **returned**, 0 findings. Covered head 3098def / base 7f5cbc2.
+- Reviewer's own read: no must-fix. Nit, not applied: the course/new-language
+  Names row says people and places always pass the checker; for Korean,
+  check_text now flags names outside the cast.
+- Then rebased onto main 459a2d0 (only coga log/ticket commits moved;
+  `git range-diff` shows all 3 patches identical) -> head 4fed830, 394 tests OK,
+  force-pushed. No terminal/UI surface in the diff.
+
 ## PR
 
 ```yaml
 title: Add the Korean cast and the korean/content-generation context
 author: claude
 author_evidence: Implemented by Claude Opus 5.5 (claude-opus-5-5) in this attended coga launch.
-head: 3098def3456592538564025448e9ee402f44a589
-base: 7f5cbc26dba1e0086ff44e424ac6f79dde7014bf
+head: 4fed830147753d0e6059783d08b0fed2ee08a075
+base: 459a2d0d8960c3bb925938cd079d5aa13bcafefc
 depth: standard
 rationale: Small Korean-only code change (cast constants, Kiwi user words, one check_text rule) plus context docs; no shared tools/ code touched.
 implementation: Six vowel-final given names and six cities as names.txt person/place lines and korean/wordlist.py PEOPLE/CITIES/PLACES/NOT_CAST; analyze registers them as Kiwi NNP user words; check_text reports any other names.txt person/place. Contexts document the Korean content run and hooks.
@@ -233,14 +247,22 @@ files:
   coga/contexts/course/new-language/SKILL.md: split_text and text_register in the hook table.
   coga/context.md: Test count 394, Korean status, new context listed.
 review:
-  status: not-run
-  detail: No code review yet; the peer-review step follows.
+  status: returned
+  reviewer: Claude Opus 5.5 /code-review (default effort); self-review, not independent
+  head: 3098def3456592538564025448e9ee402f44a589
+  base: 7f5cbc26dba1e0086ff44e424ac6f79dde7014bf
+  detail: 0 findings. Rebased afterwards to 4fed830 on 459a2d0; range-diff shows identical patches, so the review covers the same change.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
     head: 3098def3456592538564025448e9ee402f44a589
     base: 7f5cbc26dba1e0086ff44e424ac6f79dde7014bf
     detail: Ran 394 tests, OK.
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 4fed830147753d0e6059783d08b0fed2ee08a075
+    base: 459a2d0d8960c3bb925938cd079d5aa13bcafefc
+    detail: Ran 394 tests, OK (after rebase).
   - command: python -m tools.checker korean --repo ../TowerOfLLM-Korean; python -m tools.schema validate korean --repo ../TowerOfLLM-Korean
     status: passed
     head: 3098def3456592538564025448e9ee402f44a589
