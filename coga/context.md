@@ -11,7 +11,8 @@ TowerOfLLM uses an LLM to build vocabulary courses for English speakers: a
 frequency-ordered "n+1" book with example sentences and grammar notes, plus one
 audio file per word entry. There are two courses so far, German (the first)
 and French, and a Hebrew proof of concept in progress (book 1 = 100 words,
-right to left, every form with niqqud). Every language mirrors the same layout and reuses the
+right to left, every form with niqqud), and Korean started (word list only;
+book 1 = 100 words, casual and polite). Every language mirrors the same layout and reuses the
 language-neutral code in `tools/`.
 
 - Two kinds of repo. This hub (TowerOfLLM) holds `tools/`, `coga/`, and each
@@ -20,9 +21,10 @@ language-neutral code in `tools/`.
   `spelling.txt` and `homophones.txt`). Each course's outputs (`json/`,
   `audio/`, book PDFs) live at the root of its own repo,
   `TowerOfLLM-<Language>` (github.com/ehsmeng/TowerOfLLM-German,
-  github.com/ehsmeng/TowerOfLLM-French and github.com/ehsmeng/TowerOfLLM-Hebrew,
+  github.com/ehsmeng/TowerOfLLM-French, github.com/ehsmeng/TowerOfLLM-Hebrew
+  and github.com/ehsmeng/TowerOfLLM-Korean,
   checked out next to the hub as `../TowerOfLLM-German`, `../TowerOfLLM-French`
-  and `../TowerOfLLM-Hebrew`). The hub no longer tracks outputs; its history
+  `../TowerOfLLM-Hebrew` and `../TowerOfLLM-Korean`). The hub no longer tracks outputs; its history
   still has the old copies.
 - Every tool takes the hub input directory plus `--repo <course checkout>`
   (required), e.g. `python -m tools.checker german --repo ../TowerOfLLM-German`.
@@ -30,7 +32,8 @@ language-neutral code in `tools/`.
 - Licenses: code MIT (`LICENSE`); course content (JSON, audio, PDFs in the
   course repos, and the language inputs) CC BY 4.0.
 - Word frequencies come from Tatoeba sentences in the target language
-  (tatoeba.org, CC BY 2.0 FR; `source` in each `language.toml`). Only word counts are used; every course sentence is newly
+  (tatoeba.org, CC BY 2.0 FR; `source` in each `language.toml`), for Korean from
+  OpenSubtitles v2024 (`korean/word-list`). Only word counts are used; every course sentence is newly
   written.
 
 ## Course scope and core rules
@@ -67,7 +70,7 @@ language-neutral code in `tools/`.
   `test_contrib`, `test_generate` and `test_repair` fail to import there. That
   failure is the wrong environment, not a pre-existing bug.
 - Focused contexts to attach under a ticket's `contexts:` when relevant:
-  `german/word-list`, `french/word-list`, `hebrew/word-list`, `german/content-generation`,
+  `german/word-list`, `french/word-list`, `hebrew/word-list`, `korean/word-list`, `german/content-generation`,
   `french/content-generation`, `hebrew/content-generation`, `course/new-language`
   (adding a language; proving the others did not change), `course/repos`,
   `course/book-pdf`, `course/audio`.

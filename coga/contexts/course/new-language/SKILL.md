@@ -65,7 +65,7 @@ grep `tools/` for `getattr(lang`, `getattr(x.lang` and `hasattr(lang`.
 
 | Stage | Hooks | Read by; explained in |
 |---|---|---|
-| Word list | `SHORT_WORDS`, `SHARED`, `SCRIPT`, `TOKEN_RE`, `preprocess`, `NOTES` | `tools.frequency`, its docstring. `TOKEN_RE` and `SHARED`, like `modernize` and `split_clitics`, are also used by `tools.checker` |
+| Word list | `SHORT_WORDS`, `SHARED`, `SCRIPT`, `TOKEN_RE`, `read_corpus`, `DEDUPE`, `preprocess`, `registers`, `NOTES` | `tools.frequency`, its docstring. `TOKEN_RE` and `SHARED`, like `modernize` and `split_clitics`, are also used by `tools.checker` |
 | Names | `NAMES` (form -> category, from `names.txt`) | `tools.checker` (people and places always pass), `tools.generate` (person names for the prompts). Optional in code, needed in practice |
 | Checking | `STRICT_SPELLING` (flag old spellings), `check_text` (text -> problems), `bind_words` (gets the word-list forms first) | `tools.checker`; `tools.repair` also reads `STRICT_SPELLING` |
 | Prompts | `PROMPT` (keys and defaults: `PROMPT_DEFAULTS` in `tools/generate.py`), `PLACES`, `NOT_CAST` | `tools.generate`; `PROMPT` also `tools.repair`, `tools.contrib` |
@@ -95,7 +95,11 @@ grep `tools/` for `getattr(lang`, `getattr(x.lang` and `hasattr(lang`.
   text lacks something the course teaches. Hebrew adds niqqud and splits
   prefixes with outside models: pinned, in their own venv, raw output cached
   under `cache/` so later changes need no GPU. Check the models' licence.
-  See `hebrew/word-list` and `hebrew/nakdan.py`.
+  See `hebrew/word-list` and `hebrew/nakdan.py`. Korean needs a morphological
+  analyzer to split particles, and a corpus that is not Tatoeba (`read_corpus`,
+  `DEDUPE`); see `korean/word-list`.
+- Speech registers: `registers` in `language.toml` makes the validator require
+  `register` on every sentence and example (Korean: casual / polite).
 - Content: splitting against the word list (`bind_words`), a second check of
   what the model writes (`review_texts`, `check_ready`), and one
   transliteration per headword (`TRANSLIT`, stored as `translit`). See

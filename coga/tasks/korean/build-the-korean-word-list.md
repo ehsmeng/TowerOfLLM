@@ -171,3 +171,15 @@ branch: korean-word-list
 - OPUS `v2024/raw/ko.zip` (1.7 GB) has the year in its paths (`raw/ko/<year>/<title>/<file>.xml`): 60,040 files, 48,016 from 2010 on (40,168 titles; some have 2-6 subtitle versions, so keep one per title). The mono file has no year. No original-language metadata, so translated and Korean-made titles can't be told apart.
 - Licence: the Hugging Face card says ODC-BY (dataset gated), takedown policy, asks for citation (Tiedemann & Luo 2026); the OPUS v2018 page asks for a link to opensubtitles.org and citation of Lison & Tiedemann 2016. opensubtitles.org's own terms pages answer 403 to automated reads: NOT read; owner to look.
 - Kiwi (kiwipiepy 0.25.1, model 0.25.0, `cache/kiwi-venv`) splits particles correctly on a sample and gives character offsets, so surface forms can be rebuilt. Quirk: sentence-final 먹을게 without punctuation is read as 먹을 + 것 + 이.
+
+## Owner decisions (2026-12-13)
+
+- Source stays OpenSubtitles (asked again after discussing that the film dialogue itself is copyrighted and ODC-BY covers only the collection): publish counts only, never commit subtitle text, delete the local copy (`cache/ko.zip`, `cache/korean/`) once the list is final (signed off). Credit OPUS and opensubtitles.org with links. The site's own terms were not read.
+- What counts as one form (owner agreed to all nine, 2026-12-13): (1) sound-dependent particle pairs are two entries (은, 는); (2) copula split off the noun, one entry per form (이에요, 예요, 야); (3) contractions stay whole (난, 그건, 뭘, 게); (4) 내가, 제가, 네가, 누가 stay whole; (5) compound endings split at the standard spaces, also when typed without (할수있어요 = 할 + 수 + 있어요); (6) plural 들 split off; (7) dependent nouns, counters, number words are ordinary entries, digits not counted; (8) swear words kept; (9) optional `register` (casual/polite) on words.json items, from the verb ending, omitted when neutral or ambiguous.
+- No deduplication of repeated lines: it drops everyday formulas (감사합니다, 여보세요).
+
+## Measurements (2026-12-13, prototype)
+
+- 31,990,170 lines / 154 M word tokens, one subtitle per title, 2010 on; full Kiwi run ~13 min on 32 threads, so no sampling.
+- Random halves (3 seeds): top 100 overlap 99-100, top 500 498-499, top 1,000 991-992, top 5,000 4,891-4,896.
+- Overlap with Tatoeba ko: 72/100, 332/500, 643/1,000. 977 of the top 1,000 are particles/copula forms or in the NIKL learner list; the rest are mostly names and swear words. Film words rank high (경찰 #193, 총 #313), home words low (김치, 가을, 교실 below 5,000).
