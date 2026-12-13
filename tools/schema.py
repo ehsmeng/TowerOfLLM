@@ -329,6 +329,8 @@ class LanguagePaths:
     @property
     def spelling(self) -> Path: return self.root / "spelling.txt"       # optional
     @property
+    def script(self) -> Path: return self.root / "script.toml"          # optional, tools/pdf.py
+    @property
     def wordlist(self) -> Path: return self.root / "wordlist.py"
     @property
     def json_dir(self) -> Path: return self.out / "json"
@@ -381,6 +383,49 @@ class LanguageConfig:
     registers: list[str] = field(default_factory=list)
     books: list[Book] = field(default_factory=list)   # [[books]] tables: one PDF each
     notes: str | None = None
+
+
+@dataclass
+class ScriptRow:
+    sign: str            # target-script letter(s) or pointed sign, e.g. "כ ך", "מַ"
+    name: str            # its name in English letters, e.g. "khaf", "patakh"
+    sound: str           # English description of the sound
+    example: str | None = None    # a target word showing it (a course word where possible)
+    translit: str | None = None   # the example's transliteration
+    notes: str | None = None
+
+
+@dataclass
+class ScriptSection:
+    title: str
+    rows: list[ScriptRow]
+    intro: str | None = None      # English paragraph above the table
+    notes: str | None = None
+
+
+@dataclass
+class Script:
+    """``<lang>/script.toml`` (optional): how to read the writing system,
+    printed by tools/pdf.py before the word pages (Hebrew)."""
+    title: str
+    sections: list[ScriptSection]
+    intro: str | None = None
+    notes: str | None = None
+
+
+def load_script(root: Path) -> Script | None:
+    p = LanguagePaths(root).script
+    if not p.exists():
+        return None
+    with p.open("rb") as fh:
+        script = from_dict(Script, tomllib.load(fh), str(p))
+    for i, sec in enumerate(script.sections):
+        for j, r in enumerate(sec.rows):
+            for k in ("sign", "example"):
+                v = getattr(r, k)
+                if v is not None and not _nfc(v):
+                    raise SchemaError(f"{p}: sections[{i}].rows[{j}].{k} {v!r} is not NFC")
+    return script
 
 
 def load_config(root: Path) -> LanguageConfig:

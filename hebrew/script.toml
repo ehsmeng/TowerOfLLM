@@ -1,0 +1,112 @@
+# How to read the script: printed by tools/pdf.py as an overview before the
+# word pages (owner, 2026-12-13). Optional; schema in tools/schema.py (Script).
+# Hand-written reference, not generated. Sounds are modern Israeli Hebrew,
+# spelled as in the headword transliterations (hebrew/wordlist.py TRANSLIT).
+# Each row: `sign` (Hebrew), `name`, `sound` (English), and optionally an
+# `example` word with its `translit`. Examples are course words where possible.
+
+title = "Reading Hebrew"
+intro = """\
+Hebrew is written from right to left, and its alphabet has only consonants. \
+Vowels are small dots and dashes (niqqud) under, over or beside the letters. \
+Everyday Hebrew is printed without them, but every word in this book is fully \
+pointed. The sounds below are those of modern Israeli Hebrew, written the way \
+the transliteration under each headword writes them: kh is the rough sound \
+in Scottish loch, and an accent marks the stressed syllable (aní)."""
+
+[[sections]]
+title = "Consonants"
+intro = """\
+Five letters have a second form that is used only at the end of a word: \
+ך ם ן ף ץ. They are shown after the ordinary form. A dot inside בּ כּ פּ \
+(dagesh) makes them b, k, p; without it they are v, kh, f."""
+rows = [
+  { sign = "א", name = "alef", sound = "silent: it only carries a vowel", example = "אֲנִי", translit = "aní" },
+  { sign = "בּ", name = "bet", sound = "b, as in boy", example = "בַּיִת", translit = "báyit" },
+  { sign = "ב", name = "vet", sound = "v, as in very", example = "אֲבָל", translit = "avál" },
+  { sign = "ג", name = "gimel", sound = "g, as in go", example = "גָּדוֹל", translit = "gadól" },
+  { sign = "ד", name = "dalet", sound = "d", example = "דָּבָר", translit = "davár" },
+  { sign = "ה", name = "he", sound = "h; silent at the end of a word", example = "הוּא", translit = "hu" },
+  { sign = "ו", name = "vav", sound = "v; also a vowel letter (see below)", example = "וְ", translit = "ve-" },
+  { sign = "ז", name = "zayin", sound = "z", example = "זְמַן", translit = "zman" },
+  { sign = "ח", name = "khet", sound = "kh, as in loch", example = "אֶחָד", translit = "ekhád" },
+  { sign = "ט", name = "tet", sound = "t", example = "טוֹב", translit = "tov" },
+  { sign = "י", name = "yod", sound = "y, as in yes; also a vowel letter", example = "יוֹם", translit = "yom" },
+  { sign = "כּ", name = "kaf", sound = "k", example = "כֵּן", translit = "ken" },
+  { sign = "כ ך", name = "khaf", sound = "kh, as in loch", example = "אֵיךְ", translit = "ekh" },
+  { sign = "ל", name = "lamed", sound = "l", example = "לֹא", translit = "lo" },
+  { sign = "מ ם", name = "mem", sound = "m", example = "שָׁם", translit = "sham" },
+  { sign = "נ ן", name = "nun", sound = "n", example = "כֵּן", translit = "ken" },
+  { sign = "ס", name = "samekh", sound = "s", example = "סֵפֶר", translit = "séfer" },
+  { sign = "ע", name = "ayin", sound = "silent, like alef: it only carries a vowel", example = "עִם", translit = "im" },
+  { sign = "פּ", name = "pe", sound = "p", example = "פֹּה", translit = "po" },
+  { sign = "פ ף", name = "fe", sound = "f", example = "אַף", translit = "af" },
+  { sign = "צ ץ", name = "tsadi", sound = "ts, as in cats", example = "צָרִיךְ", translit = "tsaríkh" },
+  { sign = "ק", name = "kuf", sound = "k", example = "רַק", translit = "rak" },
+  { sign = "ר", name = "resh", sound = "r, made in the throat as in French", example = "דָּבָר", translit = "davár" },
+  { sign = "שׁ", name = "shin", sound = "sh (dot on the right)", example = "יֵשׁ", translit = "yesh" },
+  { sign = "שׂ", name = "sin", sound = "s (dot on the left)", example = "לַעֲשׂוֹת", translit = "la'asót" },
+  { sign = "ת", name = "tav", sound = "t, with or without a dot", example = "תָּמִיד", translit = "tamíd" },
+]
+
+[[sections]]
+title = "Vowels"
+intro = """\
+Each vowel sign is shown here on the letter מ (m). A vowel is read after the \
+letter it sits under: מָ is ma. Hebrew has five vowel sounds, a e i o u, and \
+several signs share each one."""
+rows = [
+  { sign = "מַ", name = "patakh", sound = "a, as in father", example = "רַק", translit = "rak" },
+  { sign = "מָ", name = "kamats", sound = "a, the same sound", example = "מָה", translit = "ma" },
+  { sign = "מֶ", name = "segol", sound = "e, as in bed", example = "זֶה", translit = "ze" },
+  { sign = "מֵ", name = "tsere", sound = "e, the same sound", example = "כֵּן", translit = "ken" },
+  { sign = "מִ", name = "khirik", sound = "i, as in ski", example = "עִם", translit = "im" },
+  { sign = "מֹ", name = "kholam", sound = "o, as in more", example = "לֹא", translit = "lo" },
+  { sign = "מֻ", name = "kubuts", sound = "u, as in rule", example = "שֻׁלְחָן", translit = "shulkhán" },
+  { sign = "מׇ", name = "kamats katan", sound = "o: a kamats read o; this book prints it with its own sign", example = "כׇּל", translit = "kol" },
+]
+
+[[sections]]
+title = "Shva and the short vowels"
+intro = """\
+Shva, two dots one above the other, means no vowel, or a very short e. It is \
+silent inside and at the end of a word. At the start of a word it is often \
+silent too (זְמַן zman, כְּבָר kvar), but it is said e under the prefixes \
+בְּ כְּ לְ וְ and where the two first consonants would be hard to say together \
+(מְאוֹד me'ód). The transliteration under each headword always shows which. \
+Under א ה ח ע, shva joins with patakh, segol or kamats into a short vowel \
+(khataf) that sounds like that vowel."""
+rows = [
+  { sign = "מְ", name = "shva, silent", sound = "nothing: closes the syllable", example = "לִהְיוֹת", translit = "lihyót" },
+  { sign = "מְ", name = "shva, said", sound = "a short e", example = "מְאוֹד", translit = "me'ód" },
+  { sign = "אֲ", name = "khataf patakh", sound = "shva + patakh: a", example = "אֲנִי", translit = "aní" },
+  { sign = "אֱ", name = "khataf segol", sound = "shva + segol: e", example = "אֱמֶת", translit = "emét" },
+  { sign = "אֳ", name = "khataf kamats", sound = "shva + kamats: o", example = "חֳדָשִׁים", translit = "khodashím" },
+]
+
+[[sections]]
+title = "Vav and yod as vowels"
+intro = """\
+Vav and yod are consonants (v, y), but they also spell vowels. A vav with a \
+dot is a vowel, not v: the place of the dot tells you which."""
+rows = [
+  { sign = "וֹ", name = "kholam male", sound = "o: vav with a dot on top", example = "טוֹב", translit = "tov" },
+  { sign = "וּ", name = "shuruk", sound = "u: vav with a dot in the middle", example = "הוּא", translit = "hu" },
+  { sign = "ו", name = "vav", sound = "v: vav without a dot, or with its own vowel", example = "וְ", translit = "ve-" },
+  { sign = "מִי", name = "khirik male", sound = "i: the yod is silent", example = "אֲנִי", translit = "aní" },
+  { sign = "מֵי", name = "tsere male", sound = "e, in some words ei: the yod is silent", example = "בֵּית", translit = "beit" },
+  { sign = "מַי", name = "patakh + yod", sound = "ai, as in Thai", example = "דַּי", translit = "dai" },
+  { sign = "מָיו", name = "kamats + yod + vav", sound = "av, at the end of a word", example = "עַכְשָׁיו", translit = "akhsháv" },
+]
+
+[[sections]]
+title = "Other cases"
+rows = [
+  { sign = "חַ עַ", name = "furtive patakh", sound = "under a last ח or ע, the a is said before the letter", example = "יוֹדֵעַ", translit = "yodéa" },
+  { sign = "ה", name = "final he", sound = "silent at the end of a word, after a vowel", example = "מָה", translit = "ma" },
+  { sign = "הּ", name = "he with a dot", sound = "at the end of a word, usually silent in speech too", example = "אוֹתָהּ", translit = "otá" },
+  { sign = "מּ", name = "dagesh", sound = "in other letters a dot changes nothing: the letter is said once", example = "כַּמָּה", translit = "káma" },
+  { sign = "ג׳", name = "gimel + geresh", sound = "j, as in jeans (in loanwords)" },
+  { sign = "ז׳", name = "zayin + geresh", sound = "zh, as in measure (in loanwords)" },
+  { sign = "צ׳", name = "tsadi + geresh", sound = "ch, as in chips (in loanwords)" },
+]
