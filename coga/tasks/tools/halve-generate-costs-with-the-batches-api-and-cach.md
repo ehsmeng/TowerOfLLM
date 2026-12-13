@@ -197,7 +197,8 @@ files:
   tools/test_generate.py: Pin attempt-1 text, retry prefix reuse, user_content, Usage prices, batch params, answer cache (store, reuse, reroll, per-run reuse, unusable answers, refusal resend, forget on failure, keep on API error, BetaMessage restore, pruning), resubmit on expiry/missing results, transient poll errors, CLI flags.
 review:
   reviewer: Claude Opus 5.5 (/code-review, default effort)
-  kind: self-review (same model family as the implementer; not independent)
+  kind: self
+  independence: same model family as the implementer; not independent
   status: returned
   head: b2a2cad38d9a41411c9b4ab8e1c6e7af0ed2e3da
   base: 766165a7fd259581d4a3cdac7a2fa28defce65b3
@@ -229,3 +230,13 @@ Recorded: 2026-12-13T09:56:03+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: review kind must be independent, self, or none.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `tools/halve-generate-costs-with-the-batches-api-and-cach`
+Recorded: 2026-12-13T09:56:15+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: reviewer must be a compact identity.
