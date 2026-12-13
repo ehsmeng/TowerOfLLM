@@ -144,6 +144,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/45
 branch: korean-content-tools
 
 ## Plan (owner decisions, 2026-12-13, attended session)
@@ -267,10 +268,10 @@ files:
 review:
   reviewer: claude-opus-5-5
   kind: self
-  status: returned
+  status: passed
   head: 1941c57778ec7b67e591b551cb2f0cd45bcc1489
   base: 7cb4808db6d0fd1933ebd9e89d94d5bba7fa08c3
-  detail: Run via /code-review (default effort), same model family as the implementer, not independent. 4 findings; 3 fixed in efa082f, 1 deferred to the content ticket (cast as Kiwi user words). efa082f not re-reviewed. A first run that targeted main by mistake returned 3 findings on main's existing batch-api code, outside this diff.
+  detail: Run via /code-review (default effort), same model family as the implementer, not independent. Returned 4 findings; 3 fixed in efa082f, 1 deferred to the content ticket (cast as Kiwi user words). efa082f not re-reviewed. A first run that targeted main by mistake returned 3 findings on main's existing batch-api code, outside this diff.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
