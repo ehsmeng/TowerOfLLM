@@ -48,6 +48,17 @@ Depends on korean/add-korean-register-and-word-splitting-support-to (tooling mer
   `korean/content-generation` context (Korean counterpart of
   `hebrew/content-generation`).
 - Owner reviews the 1-100 output before the audio and book PDF tickets start.
+- Carried over from the tooling ticket (not done there):
+  - Choose the cast and places: Hebrew-style `PEOPLE`/`NOT_CAST` and
+    `PLACES` in `korean/wordlist.py` (today `prompts_for` offers all 364
+    `names.txt` persons, mostly foreign film names). Cast names must be in
+    `names.txt`, or hunspell flags them.
+  - Add the cast as Kiwi user words and decide how name + 이 is handled
+    (지민이가 analyses as 지민이 NNP+XSN and fails "not in word list").
+  - Update contexts: `korean/word-list` "Known gaps" (register and splitter
+    bullets are closed), the `course/new-language` hook table (`split_text`,
+    `text_register`, `VerbLang.text_register`), and the test count in
+    `coga/context.md` (275 is stale; 391 after the tooling ticket).
 
 ## Context
 

@@ -205,6 +205,13 @@ Decisions/notes for later steps:
   (275 is stale; 391 now). A korean/content-generation context should hold
   the decisions above.
 
+## Open-PR handoff (2026-12-13)
+
+Obligations the merge does not discharge (deferred finding 4, cast/places,
+context updates) are filed as requirements in the existing draft
+korean/generate-korean-content-for-entries-1-100 (commit 357009d), not as a
+new ticket.
+
 ## Peer review (2026-12-13, attended)
 
 Form: `/code-review` skill (default effort, not ultra), run by Claude Opus 5.5
@@ -281,3 +288,13 @@ checks:
     base: 7cb4808db6d0fd1933ebd9e89d94d5bba7fa08c3
     detail: 0 problems (no Korean entries exist yet).
 ```
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `korean/add-korean-register-and-word-splitting-support-to`
+Recorded: 2026-12-13T10:41:12+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: review kind must be independent, self, or none.
