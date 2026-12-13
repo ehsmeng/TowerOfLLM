@@ -359,4 +359,4 @@ The blackboard is a notepad to be written to often as the human and agent works 
   heard '수건', 00027 '내 거'/'엄마 거' heard as 내가/엄마가.
 - Female voice: 0 female-voice lines in both runs, so no mp3 in 1-100 uses voice B.
 - Hub PR #49 https://github.com/ehsmeng/TowerOfLLM/pull/49 (korean/audio, rebased on main, plus
-  the course/audio update). 411 tests OK. Waiting for the owner to merge; then `coga mark done`.
+  the course/audio update). 411 tests OK. Merged by the owner 2026-12-13 (0ccdeb8).
