@@ -12,6 +12,10 @@
 #let D = json(sys.inputs.at("data"))
 #let L = D.language.code
 #let RTL = D.language.at("dir", default: "ltr") == "rtl"
+// Right-to-left text gets wider word spaces (this share of the font's word
+// space), so readers see where one pointed word ends and the next begins
+// (owner, 2026-12-13).
+#let RTL_SPACE = 150%
 #let B = D.book
 
 // ---------------------------------------------------------------- palette
@@ -72,7 +76,7 @@
 #show: doc => if RTL {
   let rtl-letter = "[\\p{Hebrew}\\p{Arabic}]"
   show regex(rtl-letter + "+(?:(?:\\s+|\\.\\.\\.\\s*|…\\s*)" + rtl-letter + "+)*"): it => context {
-    if text.dir == rtl { it } else { box(it) }
+    if text.dir == rtl { it } else { box(text(spacing: RTL_SPACE, it)) }
   }
   doc
 } else { doc }
@@ -89,7 +93,7 @@
   doc
 } else { doc }
 
-#let target(body) = if RTL { text(lang: L, dir: rtl, body) } else { text(lang: L, body) }
+#let target(body) = if RTL { text(lang: L, dir: rtl, spacing: RTL_SPACE, body) } else { text(lang: L, body) }
 // A target word inside an English line.
 #let quoted(body) = if RTL { box(target(body)) } else { target(body) }
 // Rows of target text over (or beside) English. LTR: one paragraph, as before.
@@ -371,6 +375,48 @@
   #align(center, ornament)
   #v(1fr)
 ]
+
+// ---------------------------------------------------------------- reading the script
+// Optional (script.toml, Hebrew): tables of signs with their names, sounds and
+// an example word, before the word pages.
+#let S = D.at("script", default: none)
+#let script-table(sec) = {
+  block(above: 1.8em, below: 0.7em, sticky: true, label-caps(sec.title, size: 7.5pt))
+  if sec.intro != none { block(below: 0.9em, sticky: true, text(size: 9.6pt, sec.intro)) }
+  set par(justify: false, leading: 0.55em)
+  let cells = ()
+  for r in sec.rows {
+    cells.push(align(right, text(size: 18pt, target(r.sign))))
+    cells.push(text(size: 9.8pt, style: "italic", r.name))
+    cells.push(text(size: 9.4pt, r.sound))
+    cells.push(if r.example != none {
+      set align(right)
+      text(size: 12pt, target(r.example))
+      linebreak()
+      text(size: 8pt, fill: muted, r.translit)
+      if r.order != none {
+        text(font: sans, size: 7pt, fill: accent, weight: "semibold", number-type: "lining")[ #h(0.15em)#r.order]
+      }
+    })
+  }
+  grid(columns: (13mm, 23mm, 1fr, 25mm), column-gutter: 3.5mm, align: horizon,
+       stroke: (x, y) => if y > 0 { (top: 0.3pt + rule-c) },
+       inset: (x: 0pt, y: 0.5em), ..cells)
+}
+#if S != none {
+  page(footer: none, {
+    heading(level: 1, bookmarked: true, S.title)
+    v(2%)
+    align(center, text(size: 18pt, weight: "medium", S.title))
+    v(1.2em)
+    set par(spacing: 1em)
+    if S.intro != none { S.intro }
+    if S.sections.any(sec => sec.rows.any(r => r.order != none)) [
+      A red number after an example is that word's number in this book.
+    ]
+    for sec in S.sections { script-table(sec) }
+  })
+}
 
 // ---------------------------------------------------------------- word pages
 #pagebreak(to: "odd")

@@ -107,6 +107,19 @@ written to and committed at that repo's root (`--push` to publish); pilots
   "infinitive <form>". Present cells written "a / b" (אֲנִי, אֲנַחְנוּ) fit
   the 31 mm form column on one line (longest: מְדַבְּרִים / מְדַבְּרוֹת).
 
+- Hebrew word spaces are 150% of the font's (`RTL_SPACE` in `book.typ`:
+  every right-to-left run, set with `target()` or boxed in an English line),
+  so readers see where a pointed word ends (owner, 2026-12-13).
+- "Reading Hebrew" (owner, 2026-12-13): an overview before the word pages,
+  from the optional, hand-written `hebrew/script.toml` (schema `Script` in
+  `tools/schema.py`): consonants with final forms, vowels, shva and the
+  khataf vowels, vav and yod as vowels, and other cases (furtive patakh,
+  final he, dagesh, geresh). Sounds are spelled as in the headword
+  transliteration; an example that is a word in the book's range gets its
+  number. It is four pages, not one: the owner asked for "a page", and
+  legible tables need about four at this page size. A language without the
+  file gets no `script` key in the model.
+
 ## Korean (owner, 2026-12-13)
 
 - Fonts: Noto Serif KR and Noto Sans KR (OFL), listed after EB Garamond /

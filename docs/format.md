@@ -57,6 +57,7 @@ french/ …                      same shape
 hebrew/ …                      same shape, plus:
   nakdan.py                    niqqud + prefix segmentation with Dicta's models (own venv), run by wordlist.py
   nakdan-requirements.txt      pinned venv requirements for nakdan.py
+  script.toml                  optional: how to read the script, printed before the word pages (tools/pdf.py)
 korean/ …                      same shape, plus:
   corpus.py                    reads the OpenSubtitles release (wordlist.py read_corpus hook)
   kiwi.py                      splits lines into forms and registers with the Kiwi analyzer

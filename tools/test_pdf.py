@@ -342,5 +342,68 @@ class Registers(unittest.TestCase):
             self.assertTrue(out.read_bytes().startswith(b"%PDF"))
 
 
+class ScriptOverview(unittest.TestCase):
+    """Optional <lang>/script.toml (Hebrew): how to read the script, before the words."""
+
+    TOML = (
+        'title = "Reading German"\n'
+        'intro = "Mostly as written."\n'
+        '[[sections]]\n'
+        'title = "Letters"\n'
+        'rows = [\n'
+        '  { sign = "%s", name = "esh-tset", sound = "ss", example = "ich", translit = "ikh" },\n'
+        '  { sign = "ch", name = "ce-ha", sound = "kh", example = "Buch", translit = "bukh" },\n'
+        '  { sign = "\u00e4", name = "a-umlaut", sound = "e" },\n'
+        ']\n')
+
+    def setUp(self):
+        self.book = pick_book(load_config(EXAMPLE), None)
+
+    def variant(self, d: str, sign: str = "\u00df") -> Path:
+        import shutil
+        root = Path(d) / "german"
+        shutil.copytree(EXAMPLE, root)
+        (root / "script.toml").write_text(self.TOML % sign, encoding="utf-8")
+        return root
+
+    def test_no_script_no_key(self):
+        self.assertNotIn("script", build_model(EXAMPLE, self.book, to=2))
+
+    def test_script_in_model(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = build_model(self.variant(d), self.book, to=2)
+        s = m["script"]
+        self.assertEqual(s["title"], "Reading German")
+        rows = s["sections"][0]["rows"]
+        # a course word in range gets its number; others (or no example) get none
+        self.assertEqual([r["order"] for r in rows], [1, None, None])
+        self.assertIsNone(rows[2]["example"])
+
+    def test_non_nfc_sign_fails_loud(self):
+        from tools.schema import SchemaError
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(SchemaError, "NFC"):
+                build_model(self.variant(d, sign="a\u0308"), self.book, to=2)
+
+    def test_hebrew_script_loads(self):
+        from tools.schema import load_script
+        s = load_script(REPO / "hebrew")
+        self.assertIsNotNone(s)
+        self.assertTrue(all(r.sign and r.name and r.sound for sec in s.sections for r in sec.rows))
+        self.assertTrue(all((r.example is None) == (r.translit is None)
+                            for sec in s.sections for r in sec.rows))
+
+    def test_compile_script(self):
+        try:
+            import typst  # noqa: F401
+        except ImportError:
+            self.skipTest("typst not installed")
+        with tempfile.TemporaryDirectory() as d:
+            m = build_model(self.variant(d), self.book, to=2)
+            out = Path(d) / "t.pdf"
+            compile_pdf(m, out)
+            self.assertTrue(out.read_bytes().startswith(b"%PDF"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -47,6 +47,11 @@ target words quoted inside English lines. An entry's ``translit`` is printed
 under its headword. Both keys are left out of the model when unset, so LTR
 book models are unchanged.
 
+How to read the script: a language with ``<lang>/script.toml`` (Hebrew) gets
+it in the model as ``script``, printed before the word pages as tables of
+signs, names, sounds and example words (a course word in the book's range
+gets its number). Other books get no key.
+
 Speech registers: a language with ``registers`` in ``language.toml`` (Korean:
 casual, polite) gets them in the model as ``language.registers`` and as
 ``register`` on every sentence and grammar example; the template names any
@@ -78,7 +83,7 @@ from tools.checker import Vocabulary
 from tools.frequency import load_language_module
 from tools.repo import add_repo_args, check_push, commit, push, require_repo
 from tools.schema import (Book, Entry, Grammar, GrammarConcept, LanguageConfig, LanguagePaths,
-                          SchemaError, Verbs, WordList, load_config, load_json)
+                          SchemaError, Verbs, WordList, load_config, load_json, load_script)
 
 REPO = Path(__file__).resolve().parent.parent
 TEMPLATE = Path(__file__).resolve().parent / "book.typ"
@@ -113,7 +118,7 @@ def review_flags(notes: str | None) -> list[str]:
 
 
 SMART_KEYS = {"text", "en", "review", "explanation", "title", "subtitle", "gloss",
-              "translation", "morph", "label", "form", "base"}
+              "translation", "morph", "label", "form", "base", "intro", "sound"}
 # Strings that hold (or quote) target-language text: the language's own
 # `typeset_text` hook runs on these. Translations (`en`, `gloss`, ...) are not.
 TARGET_KEYS = {"text", "explanation", "title"}
@@ -358,6 +363,20 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
     gindex = sorted(({"title": c.title, "number": number[c.id], "entry": c.first_entry}
                      for c in in_range), key=lambda x: sort_key(x["title"]))
 
+    # --- how to read the script (optional <lang>/script.toml): before the word pages ---
+    script = load_script(root)
+    script_model = None
+    if script is not None:
+        order_of = {w.form: w.order for w in words.words}
+        script_model = {"title": script.title, "intro": script.intro, "sections": [
+            {"title": sec.title, "intro": sec.intro, "rows": [
+                {"sign": r.sign, "name": r.name, "sound": r.sound, "example": r.example,
+                 "translit": r.translit,
+                 # a course word in this book gets its number, as in the index
+                 "order": o if (o := order_of.get(r.example)) and first <= o <= last else None}
+                for r in sec.rows]}
+            for sec in script.sections]}
+
     for w_ in m.warnings:
         print(f"warning: {w_}", file=sys.stderr)
 
@@ -370,6 +389,8 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
         "book": {"id": book.id, "title": book.title, "subtitle": book.subtitle,
                  "first": first, "last": last, "planned_last": book.last, "pilot": pilot},
         "built": date.today().isoformat(),
+        # only with a script.toml (Hebrew): other book models stay as they were
+        **({"script": script_model} if script_model else {}),
         "models": sorted(models),
         # names only, most sentences first: the book thanks readers but never
         # says how to contribute (that lives on GitHub and can be switched off)
