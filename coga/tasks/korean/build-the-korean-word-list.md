@@ -7,6 +7,7 @@ contexts:
 - french/word-list
 - hebrew/word-list
 - course/repos
+- course/new-language
 workflow:
   name: code/with-review
   steps:
@@ -34,7 +35,7 @@ step: 1 (implement)
 
 Build the Korean word list (code ko): json/words.json with 5,000 ranked forms, the same size as French and German, in a new course repo TowerOfLLM-Korean next to the hub. Book 1 covers forms 1-100 only, but the course is expected to grow, so nothing may be built for 100 words only. Start after hebrew/record-hebrew-audio-for-entries-1-100 is done.
 
-Done means: words.json has 5,000 forms and passes `tools.schema validate`; the owner signed off the learning order of 1-100; German, French and Hebrew word lists build the same before and after the code change (compare in-memory `frequency.build()` results from the same `cache/`; the published words.json files are final, so never regenerate or commit them); tests pass; a korean/word-list context records the decisions; hub PR merged.
+Done means: words.json has 5,000 forms and passes `tools.schema validate`; the owner signed off the learning order of 1-100; German, French and Hebrew are unchanged, shown by the checks in `course/new-language` § "Proving the other courses did not change" (no diff in the published lists or learning order, tests pass, any difference the comparison script reports is intended and named in the PR, such as the new `register` field in the schemas; finished lists are never rebuilt, not even in memory); a korean/word-list context records the decisions; hub PR merged.
 
 ### Owner decisions (2026-12-12)
 
@@ -57,7 +58,7 @@ Tatoeba is too small: 15,979 Korean sentences, about 70,000 space-separated word
 - Decide with the owner, with examples: particle pairs that depend on the preceding sound (은/는, 이/가, 을/를: one entry or two); contracted forms (난, 내가, 그건, 뭘); the copula (이에요/예요, 이야/야); compound verb endings and auxiliaries (하고 있어요, 할 수 있어요); dependent nouns (것, 수); counters and numbers; spacing variants.
 - Register: propose how a form is known to be casual, polite or neutral (있어 / 있어요), so content generation can use it. Whether it belongs in words.json is a proposal for the owner.
 - Sentence register in the JSON (owner, 2026-12-12): every Korean sentence says whether it is casual or polite. Add it here so it exists before content: proposed an optional `register` field on `Sentence` in tools/schema.py, value "casual" or "polite", omitted for languages that do not use it. The validator requires it on every sentence of a language that opts in (e.g. `registers = ["casual", "polite"]` in language.toml) and rejects other values. German, French and Hebrew JSON stays unchanged. Grammar examples in grammar.json need the same mark. Cover it in docs/format.md and tests.
-- Language-specific behaviour goes in korean/wordlist.py hooks with neutral defaults; tools/frequency.py currently reads a Tatoeba-style TSV (EXPORT_URL), so the new source needs a neutral hook. The corpus is about 50 times Hebrew's: watch memory and run time, and sampling is acceptable if the random-half overlap check shows the ranks are stable.
+- Hooks: follow `course/new-language`. New for Korean: tools/frequency.py currently reads a Tatoeba-style TSV (EXPORT_URL), so the new source needs a neutral hook. The corpus is about 50 times Hebrew's: watch memory and run time, and sampling is acceptable if the random-half overlap check shows the ranks are stable.
 - Names and non-vocabulary go to korean/names.txt, screened over the top 5,000.
 
 ### For the later content, book and audio tickets
