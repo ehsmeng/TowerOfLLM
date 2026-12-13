@@ -1,6 +1,6 @@
 ---
 title: Generate Korean content for entries 1-100
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - korean/word-list
