@@ -1,6 +1,6 @@
 ---
 title: Record Korean audio for entries 1-100
-status: draft
+status: active
 owner: ehsmeng
 contexts:
 - course/audio
@@ -18,6 +18,7 @@ workflow:
     skills: []
     assignee: agent
 step: 1 (build)
+agent: claude
 ---
 
 ## Description
