@@ -56,6 +56,22 @@ class Splitting(unittest.TestCase):
         self.assertIn("mixes casual and polite", problems("저는 학교에 갈게.")["register"])
 
 
+class Cast(unittest.TestCase):
+    def test_cast_split_before_particles(self):
+        self.assertEqual(KO.split_text("민수가 부산에 갔어."), ["민수", "가", "부산", "에", "갔어"])
+        self.assertEqual(KO.split_text("미나야, 강릉에서 왔어?"), ["미나", "야", "강릉", "에서", "왔어"])
+
+    def test_cast_is_in_names_and_suggested(self):
+        for name in KO.PEOPLE + KO.CITIES:
+            self.assertIn(KO.NAMES[name], ("person", "place"))
+        self.assertEqual({f for f, c in KO.NAMES.items() if c == "person"} - KO.NOT_CAST,
+                         set(KO.PEOPLE))
+
+    def test_name_outside_the_cast(self):
+        self.assertEqual(KO.check_text("유나가 서울에 있어요."), [])
+        self.assertIn("name outside the cast", dict(KO.check_text("존이 왔어."))["존"])
+
+
 class Register(unittest.TestCase):
     def test_from_endings(self):
         self.assertEqual(KO.text_register("나는 학교에 가요."), "polite")
