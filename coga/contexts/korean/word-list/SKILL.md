@@ -47,7 +47,8 @@ files do not say.
   dialogue itself is copyrighted. The owner decided to use it after discussing
   this (2026-12-13): publish word counts only, never commit subtitle text,
   credit OPUS and opensubtitles.org with links, and **delete the local copy
-  (`cache/ko.zip`, `cache/korean/`) once the list is signed off**.
+  (`cache/ko.zip`, `cache/korean/`) once the list is signed off**. Done
+  2026-12-13, after `json/words.json` was built and pushed.
   opensubtitles.org's own terms block automated reading and were not read.
 - The list can't be rebuilt afterwards without downloading 1.7 GB again; a
   final list is never rebuilt anyway.

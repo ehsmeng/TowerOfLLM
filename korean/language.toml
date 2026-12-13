@@ -1,0 +1,18 @@
+# Per-language config. Read by tools/schema.py (LanguageConfig).
+code = "ko"
+name = "Korean"
+native_name = "한국어"
+word_count = 5000                    # ranked forms kept in words.json; book 1 covers the first 100
+max_reorder = 50                     # learning order may differ from frequency rank by at most this
+registers = ["casual", "polite"]     # every sentence and example must say which it is (owner, 2026-12-12)
+source = "OpenSubtitles v2024 Korean subtitles from 2010 on, via OPUS (opus.nlpl.eu; subtitles from opensubtitles.org); word counts only, course sentences are newly written"
+source_url = "https://opus.nlpl.eu"
+
+# One PDF per book: python -m tools.pdf <lang> --repo <course repo> --book <id>  ->  <repo>/<file>.pdf
+[[books]]
+id = "1-100"
+title = "The First 100 Korean Words"
+subtitle = "in learning order, with example sentences and grammar"
+file = "first 100 korean words"
+first = 1
+last = 100

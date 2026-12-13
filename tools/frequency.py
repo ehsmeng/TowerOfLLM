@@ -2,7 +2,8 @@
 repo given as ``--repo``) from a sentence corpus. Language-neutral; the language plugs in through a small module
 ``<lang>/wordlist.py`` (see ``german/wordlist.py``) that defines:
 
-    EXPORT_URL: str                       # Tatoeba-style TSV export (id \\t lang \\t text), .bz2
+    EXPORT_URL: str                       # corpus download; by default a Tatoeba-style TSV
+                                          # export (id \\t lang \\t text), .bz2
     modernize(token: str) -> str          # spelling normalization (e.g. daß -> dass)
     split_clitics(token: str) -> list[str]  # e.g. "geht's" -> ["geht", "es"]
     is_excluded(form: str) -> bool        # proper names and other non-vocabulary
@@ -14,9 +15,19 @@ and may define (all optional; the defaults fit a cased Latin-script language):
                                           # e.g. French "l'" -> ("le", "la"); see step 4b
     SCRIPT: str = "LATIN"                 # Unicode script name every letter of a form must carry
     TOKEN_RE: re.Pattern                  # tokenizer (default: letters with internal - ' ’)
-    preprocess(texts: list[str]) -> list[str]
-                                          # rewrite the deduplicated sentences before
-                                          # tokenizing (Hebrew: add niqqud, mark prefixes)
+    read_corpus(path: Path) -> Iterator[tuple[int, str]]
+                                          # (id, NFC text) pairs from the download, for a
+                                          # corpus that is not a Tatoeba TSV (Korean: subtitles)
+    DEDUPE: bool = True                   # False keeps repeated sentences (step 2)
+    preprocess(texts: Iterable[str]) -> Iterable[str]
+                                          # rewrite the sentences kept by step 2 before
+                                          # tokenizing (Hebrew: add niqqud, mark prefixes;
+                                          # Korean: put spaces between forms). A list, or
+                                          # an iterator with DEDUPE = False
+    registers(counts: dict[str, int]) -> dict[str, str]
+                                          # form -> register for the ranked forms that have
+                                          # one (values from language.toml `registers`);
+                                          # called after counting
     NOTES: str                            # extra sentence(s) for the words.json `notes`
     DIRECTION: str = "ltr"                # writing direction ("rtl" for Hebrew); read by
                                           # the book/audio tools, not here
@@ -25,7 +36,8 @@ Pipeline (each step is documented in the words.json `notes` it writes):
 
 1. Download the export into ``cache/`` (gitignored); record date + sha256.
 2. NFC-normalize; drop near-duplicate sentences (same text after lowercasing and
-   removing everything except letters), keeping the first by sentence id.
+   removing everything except letters), keeping the first by sentence id
+   (``DEDUPE = False`` skips this: in dialogue a repeated line is real use).
    Then ``preprocess`` (if defined) rewrites the kept sentences.
 3. Tokenize with ``TOKEN_RE``: by default runs of letters with internal
    hyphens/apostrophes. Digits and punctuation are never part of a token.
@@ -301,7 +313,12 @@ def build(root: Path, refresh: bool = False) -> WordList:
     cfg = load_config(root)
     lang = load_language_module(root)
     dl = fetch(lang.EXPORT_URL, refresh)
-    texts, dropped = dedupe(read_tatoeba(dl.path))
+    sentences = getattr(lang, "read_corpus", read_tatoeba)(dl.path)
+    texts: Iterable[str]
+    if getattr(lang, "DEDUPE", True):
+        texts, dropped = dedupe(sentences)
+    else:
+        texts, dropped = (text for _, text in sentences), 0
     if hasattr(lang, "preprocess"):
         texts = lang.preprocess(texts)
     counts = count_forms(texts, lang)
@@ -310,7 +327,9 @@ def build(root: Path, refresh: bool = False) -> WordList:
     order_file = LanguagePaths(root).order
     pins = read_order(order_file) if order_file.exists() else []
     learning = apply_order([f for f, _ in ranked], pins, str(order_file))
-    words = [WordListItem(order=i, form=f, frequency_rank=freq[f][0], count=freq[f][1], base=None)
+    registers = lang.registers(dict(ranked)) if hasattr(lang, "registers") else {}
+    words = [WordListItem(order=i, form=f, frequency_rank=freq[f][0], count=freq[f][1], base=None,
+                          register=registers.get(f))
              for i, f in enumerate(learning, 1)]
     moved = sum(1 for w in words if w.order != w.frequency_rank)
     top_excl = ", ".join(f"{f} {c}" for f, c in counts.excluded.most_common(10))
@@ -318,8 +337,10 @@ def build(root: Path, refresh: bool = False) -> WordList:
         f"Built by `python -m tools.frequency {root.name}` in the TowerOfLLM hub "
         f"(paths below are relative to it). "
         f"Export {dl.url} downloaded {dl.date}, sha256 {dl.sha256}. "
-        f"{counts.sentences + dropped} sentences, {dropped} near-duplicates dropped "
-        f"(same letters after lowercasing), {counts.sentences} counted, {counts.tokens} tokens, "
+        + (f"{counts.sentences + dropped} sentences, {dropped} near-duplicates dropped "
+           f"(same letters after lowercasing), {counts.sentences} counted, "
+           if getattr(lang, "DEDUPE", True) else f"{counts.sentences} lines counted, repeats included, ")
+        + f"{counts.tokens} tokens, "
         f"{len(counts.forms)} candidate forms; top {cfg.word_count} kept. "
         + (getattr(lang, "NOTES", "").strip() + " " if getattr(lang, "NOTES", "").strip() else "")
         + (f"Case: {counts.ambiguous} capitalized tokens at sentence start or after . ! ? : ; quotes "

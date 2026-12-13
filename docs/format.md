@@ -47,7 +47,7 @@ cache/                         raw corpus downloads, PDF book models, logs (giti
 docs/format.md                 this file
 docs/example/german/           illustrative data set: inputs and outputs in one directory (test fixture)
 german/
-  language.toml                code, names, word_count, max_reorder, reorder_exempt, source, [[books]]
+  language.toml                code, names, word_count, max_reorder, reorder_exempt, registers, source, [[books]]
   wordlist.py                  German hooks for tools/frequency.py (spelling, clitics, exclusions)
   names.txt                    proper names excluded from the word list
   homophones.txt               optional (French): same-sounding words, accepted for a headword by tools/audio.py
@@ -57,6 +57,9 @@ french/ …                      same shape
 hebrew/ …                      same shape, plus:
   nakdan.py                    niqqud + prefix segmentation with Dicta's models (own venv), run by wordlist.py
   nakdan-requirements.txt      pinned venv requirements for nakdan.py
+korean/ …                      same shape, plus:
+  corpus.py                    reads the OpenSubtitles release (wordlist.py read_corpus hook)
+  kiwi.py                      splits lines into forms and registers with the Kiwi analyzer
 ```
 
 Course repo (TowerOfLLM-German), outputs at the root:
@@ -97,7 +100,7 @@ frequency list). `language.toml` `max_reorder` (50 for German) limits how far
 a word may move: `|order − frequency_rank| ≤ max_reorder`. The exception is
 the forms listed in `language.toml` `reorder_exempt`, which may move earlier
 without limit. Each language decides its own list: German exempts `ja` and
-`nein`; French exempts none (`reorder_exempt = []`); Hebrew exempts `כֵּן` and `לֹא`.
+`nein`; French and Korean exempt none (`reorder_exempt = []`); Hebrew exempts `כֵּן` and `לֹא`.
 
 The reorders live in `<lang>/order.txt`, a short, reviewable list of forms in
 learning order (with `@N` to jump to position N), applied by
@@ -176,6 +179,13 @@ contributor's own English, if given, is kept in `notes` as
 `contributor's English: ...`. Grammar examples take the same optional `review`. The keys are fixed
 (`text`/`en`), not language codes, so the same code reads every language.
 
+**Register.** A language whose `language.toml` lists `registers` (Korean:
+`["casual", "polite"]`) marks every sentence with one of them, as
+`"register": "polite"`. The same field is required on grammar examples and on
+the example sentences in `verbs.json`. The validator rejects a missing or
+unlisted value, and rejects the field in a language without `registers`
+(German, French, Hebrew), where it is simply left out.
+
 **Ahead sentences.** Some meanings can't be shown with the known words (an
 article before any noun is taught). Such a meaning gets 1–2 sentences marked
 `"ahead": true` (written by the ahead pass in `tools/generate.py`). They may
@@ -199,6 +209,10 @@ validator checks that:
 - forms are unique, and `frequency_rank` values are unique;
 - `|order − frequency_rank| ≤ max_reorder`, except that `reorder_exempt`
   forms may be any distance earlier.
+
+An item may also have `register`, for a form that carries one by itself
+(Korean `있어요` is polite, `있어` casual); it is left out when the form is
+neutral or ambiguous, and must be one of `language.toml` `registers`.
 
 `base` may be `null` while the list is being built, or when the form's
 meanings have different lemmas (`sie`). When `base` is set, it must equal the

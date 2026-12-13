@@ -1,0 +1,64 @@
+# Korean learning order: the forms whose position differs from frequency order.
+# Applied by `python -m tools.frequency korean`; do not hand-edit words.json.
+#
+# Format: one form per line, in learning order, starting at position 1.
+# `@N` makes the next form go to position N. Every position not listed here is
+# filled by the remaining forms in frequency order. The validator limits each
+# form to max_reorder (50) positions from its frequency rank; Korean has no
+# reorder_exempt forms. Frequency ranks in comments are from the 2026-12-13
+# build.
+
+# --- first sentences: 나야. 여기야. 여기에 있어. 뭐야? 왜? ---
+나         # 14
+야         # 11
+여기       # 39
+에         # 3
+있어       # 41
+너         # 37
+뭐         # 22
+왜         # 38
+우리       # 16
+
+# --- first polite ones: 저예요. 네, 여기예요. 뭐예요? ---
+예요       # 36
+저         # 47
+네         # 23
+
+# --- particles and people: 뭐가 있어? 저는 ... 이 사람이야. 그 사람이에요. 나도. ---
+가         # 4
+는         # 5
+안         # 15
+사람       # 26
+이         # 1
+이야       # 28
+도         # 8
+이에요     # 70 (earliest allowed: 20)
+그         # 13
+은         # 9
+해         # 33
+엄마       # 74 (earliest allowed: 24)
+어디       # 75 (earliest allowed: 25)
+내         # 27
+거         # 7
+을         # 2
+
+# --- 있어요, home, no: 엄마는 집에 있어요. 아니, 없어. ---
+있어요     # 79 (earliest allowed: 29)
+들         # 12
+집         # 81 (earliest allowed: 31)
+아니       # 82 (earliest allowed: 32)
+를         # 6
+없어       # 84 (earliest allowed: 34)
+그래       # 42
+에서       # 18
+
+# --- single words moved up into the first hundred ---
+@43
+친구       # 93 (earliest allowed: 43)
+@46
+좋아       # 96 (earliest allowed: 46)
+@58
+제가       # 108 (earliest allowed: 58)
+오늘       # 107 (earliest allowed: 57)
+@78
+해요       # 128 (earliest allowed: 78)

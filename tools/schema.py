@@ -3,7 +3,7 @@
 A language has two roots (see LanguagePaths). Its inputs live in this hub repo,
 in one top-level directory (``german/``, ``french/`` ...):
 
-    <lang>/language.toml              language config (code, names, source, word count, max_reorder, reorder_exempt, books)
+    <lang>/language.toml              language config (code, names, source, word count, max_reorder, reorder_exempt, registers, books)
     <lang>/order.txt, wordlist.py, names.txt   word-list inputs (tools.frequency)
 
 Its outputs live at the root of a separate language repo (``TowerOfLLM-German``),
@@ -79,6 +79,8 @@ class SchemaError(ValueError):
 class Sentence:
     text: str                                  # target-language sentence
     en: str                                    # English translation
+    # "casual" / "polite", one of language.toml `registers`: required in a language that lists them, else omitted
+    register: str | None = field(default=None, kw_only=True)
     grammar_notes: list[str] = field(default_factory=list)  # grammar.json ids introduced here
     review: str | None = None                  # reviewer comment, rendered after the sentence
     ahead: bool = False                        # uses later words (meaning not showable yet); omitted when false
@@ -123,6 +125,8 @@ class WordListItem:
     frequency_rank: int                        # position in the source frequency list
     count: int                                 # occurrences in the source corpus
     base: str | None = None                    # filled once known; may be null at list-build time
+    # language.toml `registers` value the form itself carries (Korean 있어요: "polite"); omitted when neutral or ambiguous
+    register: str | None = field(default=None, kw_only=True)
     notes: str | None = None
 
 
@@ -139,6 +143,7 @@ class WordList:
 class Example:
     text: str                                  # target-language sentence using the concept
     en: str                                    # English translation
+    register: str | None = field(default=None, kw_only=True)  # as on Sentence
     review: str | None = None                  # reviewer comment, rendered after the example
     notes: str | None = None
 
@@ -371,6 +376,9 @@ class LanguageConfig:
     # Forms that may move earlier than max_reorder allows (the words for "yes"
     # and "no" in every language). Moving them later is still limited.
     reorder_exempt: list[str] = field(default_factory=list)
+    # Speech registers, e.g. ["casual", "polite"] (Korean). When set, every
+    # sentence and example must carry one of them as `register`.
+    registers: list[str] = field(default_factory=list)
     books: list[Book] = field(default_factory=list)   # [[books]] tables: one PDF each
     notes: str | None = None
 
@@ -390,7 +398,17 @@ def _nfc(s: str) -> bool:
     return unicodedata.normalize("NFC", s) == s
 
 
-def validate_entry(e: Entry, where: str) -> list[str]:
+def _check_register(register: str | None, allowed: list[str], where: str) -> list[str]:
+    """A sentence's or example's register: required when the language has
+    registers (language.toml), forbidden when it has none."""
+    if allowed and register is None:
+        return [f"{where}: missing register (one of {allowed})"]
+    if register is not None and register not in allowed:
+        return [f"{where}: register {register!r} not in language.toml registers {allowed}"]
+    return []
+
+
+def validate_entry(e: Entry, where: str, registers: list[str] | None = None) -> list[str]:
     errs = []
     if e.schema_version != SCHEMA_VERSION:
         errs.append(f"{where}: schema_version {e.schema_version} != {SCHEMA_VERSION}")
@@ -409,6 +427,7 @@ def validate_entry(e: Entry, where: str) -> list[str]:
         for j, s in enumerate(m.sentences):
             sw = f"{mw}.sentences[{j}]"
             errs += _check_text_en(s.text, s.en, sw)
+            errs += _check_register(s.register, registers or [], sw)
             for g in s.grammar_notes:
                 if not GRAMMAR_ID_RE.match(g):
                     errs.append(f"{sw}.grammar_notes: bad id '{g}'")
@@ -461,6 +480,7 @@ def validate_language(root: Path, repo: Path | None = None) -> list[str]:
     else:
         errs.append(f"{paths.config}: missing")
     lang = cfg.code if cfg else None
+    registers = cfg.registers if cfg else []
     if cfg:
         seen_ids = set()
         for b in cfg.books:
@@ -482,6 +502,8 @@ def validate_language(root: Path, repo: Path | None = None) -> list[str]:
                 errs.append(f"{paths.words}: words[{i-1}] has order {w.order}, expected {i}")
             if not _nfc(w.form):
                 errs.append(f"{paths.words}: order {w.order} form not NFC")
+            if w.register is not None:
+                errs += _check_register(w.register, registers, f"{paths.words}: '{w.form}'")
             if w.frequency_rank < 1:
                 errs.append(f"{paths.words}: order {w.order} frequency_rank must be >= 1")
             early_ok = cfg and w.form in cfg.reorder_exempt and w.order < w.frequency_rank
@@ -508,7 +530,7 @@ def validate_language(root: Path, repo: Path | None = None) -> list[str]:
             if e is None:
                 continue
             where = str(p)
-            errs += validate_entry(e, where)
+            errs += validate_entry(e, where, registers)
             if lang and e.language != lang:
                 errs.append(f"{where}: language '{e.language}' != config '{lang}'")
             if p.name != f"{stem(e.order, e.form)}.json" or not _nfc(p.name):
@@ -549,6 +571,7 @@ def validate_language(root: Path, repo: Path | None = None) -> list[str]:
                     errs.append(f"{cw}: {len(c.examples)} examples > {MAX_GRAMMAR_EXAMPLES}")
                 for j, ex in enumerate(c.examples):
                     errs += _check_text_en(ex.text, ex.en, f"{cw}.examples[{j}]")
+                    errs += _check_register(ex.register, registers, f"{cw}.examples[{j}]")
                 orders = introduced.get(c.id, [])
                 if c.first_entry in entries and orders != [c.first_entry]:
                     errs.append(
@@ -611,6 +634,7 @@ def validate_language(root: Path, repo: Path | None = None) -> list[str]:
                         if person not in t.forms:
                             errs.append(f"{vw}.{t.tense}.examples: {person!r} is not a person in forms")
                         errs += _check_text_en(ex.text, ex.en, f"{vw}.{t.tense}.examples.{person}")
+                        errs += _check_register(ex.register, registers, f"{vw}.{t.tense}.examples.{person}")
                 for kind, form in x.participles.items():
                     if not form.strip() or not _nfc(form):
                         errs.append(f"{vw}.participles.{kind}: must be non-empty, NFC")
