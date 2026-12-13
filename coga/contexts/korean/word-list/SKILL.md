@@ -36,7 +36,7 @@ files do not say.
   frequency order moved at most 50 places (`order.txt`), no exemptions. 안녕,
   고마워, 감사합니다 and 아뇨 stay outside book 1, where frequency puts them.
 - One romanization per headword (`translit`, as Hebrew), filled by content
-  generation; not built yet.
+  generation; style in `korean/content-generation`.
 
 ## Corpus and licence
 
@@ -93,13 +93,6 @@ files do not say.
 
 ## Known gaps
 
-- The content tools don't write `register` yet, and the calls to
-  `validate_entry` in `tools/generate.py` don't pass the language's registers,
-  so a sentence that has one is rejected there. The content ticket must do
-  both, and cover `tools.repair`, `tools.contrib` and `tools.verbs`.
-- `tools.checker` can't split Korean text yet: `split_clitics` returns the
-  token unchanged because `preprocess` already split the corpus. Content needs
-  a splitter against the word list (as Hebrew's `bind_words`) or Kiwi itself.
 - One spelling is one entry, so homographs share it (이: particle, "this",
   "two"; 네: "yes", "your").
 - Kiwi cuts unknown foreign names into syllables; the frequent ones are in

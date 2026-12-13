@@ -67,12 +67,13 @@ grep `tools/` for `getattr(lang`, `getattr(x.lang` and `hasattr(lang`.
 |---|---|---|
 | Word list | `SHORT_WORDS`, `SHARED`, `SCRIPT`, `TOKEN_RE`, `read_corpus`, `DEDUPE`, `preprocess`, `registers`, `NOTES` | `tools.frequency`, its docstring. `TOKEN_RE` and `SHARED`, like `modernize` and `split_clitics`, are also used by `tools.checker` |
 | Names | `NAMES` (form -> category, from `names.txt`) | `tools.checker` (people and places always pass), `tools.generate` (person names for the prompts). Optional in code, needed in practice |
-| Checking | `STRICT_SPELLING` (flag old spellings), `check_text` (text -> problems), `bind_words` (gets the word-list forms first) | `tools.checker`; `tools.repair` also reads `STRICT_SPELLING` |
+| Checking | `STRICT_SPELLING` (flag old spellings), `check_text` (text -> problems), `bind_words` (gets the word-list forms first), `split_text` (text -> forms, replaces `TOKEN_RE`/`split_clitics` in `tokenize`) | `tools.checker`; `tools.repair` also reads `STRICT_SPELLING` |
+| Registers | `text_register` (text -> register or None); with `registers` in `language.toml` | `tools.generate.set_registers`, used by generate, repair, contrib; `tools.checker` reports a stale stored register |
 | Prompts | `PROMPT` (keys and defaults: `PROMPT_DEFAULTS` in `tools/generate.py`), `PLACES`, `NOT_CAST` | `tools.generate`; `PROMPT` also `tools.repair`, `tools.contrib` |
 | Generated text | `normalize_text` | `tools.generate`, `tools.repair`, `tools.contrib` |
 | Outside review | `review_texts`, `check_ready` | `tools.generate` (docstring step 6), `tools.repair` |
 | Transliteration | `TRANSLIT`, `check_translit` | `tools.generate` (docstring step 7) |
-| Verbs | `VERBS`, a dict of `verbs.VerbLang` fields. Required: those without a default, except `key`, `name`, `code` (filled in); and either `kaikki_cell` or `paradigm` | `tools.verbs`. It does not fall back to the module-level hooks: pass `normalize_text`, `bind_words`, `review_texts` and `check_ready` in the dict too |
+| Verbs | `VERBS`, a dict of `verbs.VerbLang` fields. Required: those without a default, except `key`, `name`, `code` (filled in); and either `kaikki_cell` or `paradigm` | `tools.verbs`. It does not fall back to the module-level hooks: pass `normalize_text`, `bind_words`, `review_texts`, `check_ready` and `text_register` in the dict too |
 | Book | `typeset_text`, `DIRECTION` (`"ltr"`/`"rtl"`) | `tools.pdf`, its docstring |
 
 ## Audio settings (not hooks)
