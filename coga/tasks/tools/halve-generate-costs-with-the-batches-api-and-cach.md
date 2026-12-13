@@ -196,13 +196,14 @@ files:
   tools/generate.py: Prompt blocks, cached retries, Generator batch mode, answer cache and resume, transient-error polling, Usage pricing, --batch-api/--reroll flags and docstring.
   tools/test_generate.py: Pin attempt-1 text, retry prefix reuse, user_content, Usage prices, batch params, answer cache (store, reuse, reroll, per-run reuse, unusable answers, refusal resend, forget on failure, keep on API error, BetaMessage restore, pruning), resubmit on expiry/missing results, transient poll errors, CLI flags.
 review:
-  reviewer: Claude Opus 5.5 (/code-review, default effort)
+  reviewer: claude
+  tool: /code-review at default effort, Claude Opus 5.5
   kind: self
   independence: same model family as the implementer; not independent
-  status: returned
+  status: failed
   head: b2a2cad38d9a41411c9b4ab8e1c6e7af0ed2e3da
   base: 766165a7fd259581d4a3cdac7a2fa28defce65b3
-  detail: Four review rounds returned; every finding was fixed or answered (see Peer review). The final head f78111f adds only the review-4 fix (reuse at most once per run) and its test, which no review has read.
+  detail: Four review rounds returned; every finding was fixed or answered (see Peer review). Round 4 at this head found one bug (a stored answer could be reused twice in one run), fixed in f78111f with a test; no review has read f78111f.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
@@ -240,3 +241,13 @@ Recorded: 2026-12-13T09:56:15+00:00
 
     [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
     PR presentation: reviewer must be a compact identity.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `tools/halve-generate-costs-with-the-batches-api-and-cach`
+Recorded: 2026-12-13T09:56:33+00:00
+
+    [open-pr] origin/main advanced only through non-overlapping Coga task/log state; branch is safe to publish
+    PR presentation: depth must be merge, skim, or deep.
