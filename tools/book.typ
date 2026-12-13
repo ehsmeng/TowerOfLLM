@@ -78,8 +78,14 @@
 } else { doc }
 // Hangul: box every space-delimited run that contains Hangul (with its
 // punctuation and particle hyphens), so a line can only break at a space.
+// The space between two Korean words is widened (KO_SPACE of the font's word
+// space): the Latin fonts' space is thin next to full-width Hangul syllables,
+// and readers could hardly see where a word ends (owner, 2026-12-13).
+#let KO_SPACE = 250%
 #show: doc => if HANGUL {
   show regex("[^\\s]*\\p{Hangul}[^\\s]*"): box
+  // after the box rule, so it runs first: on the text, before the words are boxed
+  show regex("[^\\s]*\\p{Hangul}[^\\s]*(?: +[^\\s]*\\p{Hangul}[^\\s]*)+"): it => text(spacing: KO_SPACE, it)
   doc
 } else { doc }
 
