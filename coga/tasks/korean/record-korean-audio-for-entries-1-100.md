@@ -17,7 +17,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 agent: claude
 ---
 
@@ -199,3 +199,128 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build progress
+
+### Step 1: voice candidates (2026-12-13). Waiting for the owner to pick
+- Chatterbox 0.1.7 lists `ko`. Its tokenizer splits Hangul syllables into jamo itself
+  (`korean_normalize`, plain arithmetic), so no Korean dependency is missing from `.venv`.
+- Licences, read from the official sources:
+  - Google FLEURS: HF card README (`huggingface.co/datasets/google/fleurs/raw/main/README.md`)
+    YAML `license: cc-by-4.0`; text: "All datasets are licensed under the Creative Commons
+    license (CC-BY)". Credit "Google FLEURS".
+  - Zeroth-Korean, openslr.org/40: "License: Attribution 4.0 International (CC BY 4.0)".
+    Not tried: one 10 GB tarball (105 speakers). Held back for a second round.
+  - Common Voice Korean: not tried (needs a Mozilla Data Collective account).
+  - Chatterbox default voice: MIT (the package's built-in `conds.pt`).
+- How the clips were made: `cache/voice-ko/candidates.py`, using the FLEURS `ko_kr` dev split
+  (226 clips, downloaded to `cache/voice-ko/fleurs-dl`). Kept clips with 6.5-11 s of speech
+  after trimming silence (top_db 35). Ranked them by noise floor and grouped speakers by
+  Chatterbox voice-encoder cosine > 0.85 (9 speakers), then took the cleanest clip of the
+  two cleanest female and two cleanest male speakers. Each clip is trimmed, resampled to
+  24 kHz and peak-normalised to 0.9.
+  - A-default: Chatterbox built-in voice
+  - B-fleurs-f1: dev `13739283558221213629.wav`, 9.5 s, noise -42 dB
+  - C-fleurs-f2: dev `2035815945356407947.wav`, 7.6 s, noise -33 dB (only 1 clip by this speaker)
+  - D-fleurs-m1: dev `14312951511006146211.wav`, 7.6 s, noise -52 dB
+  - E-fleurs-m2: dev `14672125264380305625.wav`, 9.4 s, noise -49 dB
+- Test (one seed each, T 0.6 / cfg 0.5 / exag 0.4): 단어: 있어요. / 단어: 가. / 단어: 는. /
+  내가 한 말이야. / 안에 사람이 있어요. / 네 시에 봐요. / 사람이 한 만 명 있어요.
+  Output: `cache/voice-ko/out/<cand>-test.mp3`, the reference itself as `<cand>-ref.mp3`,
+  and the Whisper large-v3-turbo transcripts in `out/heard.txt`.
+- First look from Whisper, one take each, so only indicative: "단어: 가." is the weak line
+  (A "파-노-카", C "탄오가", D garbled). 단어 was sometimes heard as 간어/관어/탄어. Whisper
+  writes numbers as digits (네 시 → "4시", 한 만 → "1만"). number_words has to cover this.
+- Owner, 2026-12-13: B and E are both OK. Asked to hear B on lines only a woman would say.
+  Entries 1-100 have none (no 오빠/언니/누나/형, and the grammar doesn't mark the speaker's
+  gender), so `cache/voice-ko/female_lines.py` renders 7 written test lines, 2 takes each
+  (오빠/언니 address, 엄마 여기 있어, 아내, 우리 아들, 남자친구, 임신했어요), to
+  `out/B-female-lines.mp3`. Whisper: 12/14 takes exact; misses are 민소 for 민수 and 네 for 내,
+  one each.
+- **Voice decision (owner, 2026-12-13):** lines only a woman would say use voice B
+  (FLEURS dev `13739283558221213629.wav`), every other Korean line uses voice E
+  (FLEURS dev `14672125264380305625.wav`). English lines keep Chatterbox's default voice.
+  Entries 1-100 contain no woman-only lines, so all of 1-100 is voice E.
+  How lines get marked for B: proposed to the owner, not decided yet.
+- Owner chose option 1: a hub list `korean/female.txt` (exact texts), empty for 1-100.
+
+### Step 2: tools/audio.py for ko (branch `korean/audio`, not committed yet)
+- `tools/ref_ko.wav` = E, `tools/ref_ko_female.wav` = B (copied from `cache/voice-ko/out`).
+  `voice_ref(code, voice)`; `load_voice_lines` reads `<lang>/female.txt`; `run` refuses to
+  start if a listed line is in no entry (`missing_voice_lines`) or the female ref is missing.
+  `Engine.line(..., voice=)` picks the conds, so English keeps the default voice.
+- `CARRIER["ko"] = "단어: "`, `TARGET_DBFS` / `PAUSE` = German values until judged by ear,
+  `TEMPO["ko"] = (100, 0.9)`, `WHISPER_MODEL["ko"] = large-v3-turbo` (one job on the GPU),
+  `SCORE_WITHOUT_CARRIER` + ko.
+- `GLUED_CARRIER` (ko): Whisper often writes "단어: 가." as one word "단어가" (noun + particle).
+  `glued_carrier()` accepts it, the cut then needs a real pause inside that word (inner
+  pause_cut from the word start), and the "carrier still in the clip" check also catches
+  a glued "단어…" heard alone. cut_into_headword is skipped for it (the span holds the carrier).
+- Numbers: `number_words(n, "ko")`: native 1-99 in every form (하나/한, 넷/네/넉/너,
+  스물/스무) and then Sino-Korean up to 99,999,999. `spell_symbols` (ko) splits "4시" into "4 시"
+  and drops thousands commas.
+- Spacing: already ignored by `match_ratio` (joined compare); syllables stay strict.
+- `syllables()` counts Hangul blocks.
+- Names: `load_names` adds the Hangul cast with particles (`KOREAN_SUFFIXES`: 민수가, 서울에서).
+  Hangul names are compared by jamo at >= 0.8 (`HANGUL_NAME_RATIO`), so 민소 passes for 민수,
+  but 미나가 fails for 민수가. Other languages keep the character ratio of 0.6.
+  `korean/names.txt` gets the Latin cast and cities (Hyeonu too: some English lines spell
+  현우 that way; content left as it is). Latin forms can't reach words.json (forms are Hangul).
+- `korean/homophones.txt`: 내/네, 내가/네가, 게/개, 에/애, 돼/되 (merged ㅐ/ㅔ, ㅙ/ㅚ).
+- Tests: `tools/test_audio.py` class Korean (9 tests). Full suite: 407 tests OK.
+- No new dependency: Chatterbox splits Hangul into jamo itself.
+
+### Step 3: 25-word trial (started 2026-12-13)
+- Worktree `../TowerOfLLM-Korean-audio` (detached, origin/main ab46835), logs in
+  `../TowerOfLLM-Korean-audio-logs/` (run.out, run.log, progress.jsonl, REVIEW.md).
+- Run 1 (PID 2869784) died at entry 5 ("준호야, 여기 있어.", try 1): CUDA device-side assert in
+  S3Gen. Cause: Chatterbox's multilingual generate() doesn't drop speech tokens >= 6561 (the
+  English tts.py does). Fix: a second runtime patch (`TOKEN_PATCH_*`, `PATCHES`) adds that
+  filter. The same seed then gave a 2.96 s take. German, French and Hebrew can't change: such a
+  take always crashed. 2 tests. Entries 1-4 were done before the crash; entry 5 reruns on fresh
+  seeds (failed.jsonl).
+- Run 2: PID 2873030 (setsid forks: `$!` is the wrapper, find the job with `pgrep -af "python tools/audio.py"`). Status: `.venv/bin/python tools/audio.py status korean --repo ../TowerOfLLM-Korean-audio --range 1-25`
+- Run 2 ended 18:46: `RUN end: 21 written (8 with fallback lines to review), 3580s`.
+  `status` shows 25/25 mp3s; pushed, TowerOfLLM-Korean main = 465c2fd (3 checkpoint commits).
+
+#### Trial results (1-25)
+- 445 lines, 750 tries: **1.69 tries per line** (Hebrew 2.1). **155 s per word**, one job
+  (Hebrew 246). About 4.3 h for 26-100 at this rate, more because later entries are longer.
+- **10 fallback lines (2.2%)** in 8 words, 5 Korean and 5 English. **No headword fallbacks.**
+  - 00002 야 '나야?': heard "나야" + invented Korean junk (junk cut off). Listen.
+  - 00006 너 '너야?' and '너야!': heard '오야' both times. Listen: 너 or 오?
+  - 00011 저 '저 여기예요!': heard + junk "뿜데 0 대 1을 2에" (cut off). Listen.
+  - 00014 는 '저는 여기예요.': heard 여기에요, the same sound. **Fixed in the check since**
+    (`korean_yeyo`).
+  - EN 00005 'Hyunwoo, stay here.': heard "Hyun Woo". **Fixed since** (match_ratio joins words
+    before the name tolerance).
+  - EN 00007 "Eh, it's fine." heard "Hey"; 00018/00020 "...in Incheon" heard "an Incheon";
+    00019 'Are you going too?' heard "to" (an English homophone; not added: it would change
+    the English check for every language).
+- **Headwords:** the carrier "단어: X." passed only 9 of 34 tries (French "Le mot :" 53/62).
+  Chatterbox runs 단어 and the headword together ("no pause before the headword", 8), or says
+  the carrier wrong (관어, 한오, 히타노). The rotation took over: of the 25 headwords, 9 passed
+  with the carrier, 7 doubled ("왜, 왜." cut to one), and 9 bare ("여기."). Average 3 tries.
+  Whisper never wrote carrier + particle as one word, so `GLUED_CARRIER` never fired.
+  A carrier test like French's (another carrier, e.g. "다음 단어: ") would cost a run; it's
+  for the owner to decide.
+- 00017 이 passed as Whisper "2.": Sino-Korean 이 = 2, so the number check counts it. Correct.
+
+#### Owner: what to judge by ear
+- Voice E overall, Korean vs English loudness (both still German's levels: head -14,
+  target -17, en -20 dBFS), and the 0.9x tempo.
+- Headword cuts, especially **00018 이야** and **00020 이에요**: their cut clip alone was
+  heard as "야" / "예요", so the 이 at the start may be clipped. Also 00008 왜, 00013 가 and
+  00021 그 (cut out of a doubled take).
+- Casual vs polite endings: 00005 있어 (casual) against 00010 예요 and 00020 이에요 (polite).
+- Numbers: 00012 네 has "네 시에 봐요." (four o'clock).
+- The fallback list: `/home/ehsmeng/TowerOfLLM-Korean-audio-logs/REVIEW.md`; mp3s in
+  `/home/ehsmeng/TowerOfLLM-Korean-audio/audio/`.
+
+#### State of the hub branch
+- `korean/audio`, **not committed** (build step: commit in finalize): tools/audio.py,
+  tools/test_audio.py, korean/names.txt, korean/homophones.txt, korean/female.txt,
+  tools/ref_ko.wav, tools/ref_ko_female.wav. 411 tests OK.
+- The two check fixes (korean_yeyo, joined-before-names) came after the trial. They only
+  change which takes pass, and only on lines that failed before. The trial mp3s were not
+  regenerated.

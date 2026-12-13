@@ -756,3 +756,4 @@
 2026-12-13 16:42 v1 [korean/record-korean-audio-for-entries-1-100] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-13 16:42 v1 [korean/record-korean-audio-for-entries-1-100] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-13 16:42 v1 [korean/record-korean-audio-for-entries-1-100] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-13 18:48 v1 [korean/record-korean-audio-for-entries-1-100] [agent:claude] advanced to step 2 (review) → ehsmeng — 25-word Korean trial ready: voice E, 1.69 tries/line, 155 s/word, 10 fallback lines (no headwords). Listening list on the blackboard.
