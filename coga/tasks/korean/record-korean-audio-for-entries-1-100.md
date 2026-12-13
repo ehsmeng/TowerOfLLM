@@ -339,3 +339,11 @@ The blackboard is a notepad to be written to often as the human and agent works 
   250% (owner; 200% first): hub PR #48 (https://github.com/ehsmeng/TowerOfLLM/pull/48, branch
   korean/pdf-spacing), rebuilt book pushed to TowerOfLLM-Korean a41845a. Merge the PR together
   with the audio PR. **Merged by the owner 2026-12-13.**
+
+## Finalize
+- 26-100 run started 2026-12-13 19:20 from hub worktree `cache/hub-korean-audio` (branch
+  korean/audio, 561d85b); course worktree moved to origin/main a41845a first. Job PID 2897091,
+  log `/home/ehsmeng/TowerOfLLM-Korean-audio-logs/run.out` (same log dir as the trial).
+  Status: `.venv/bin/python tools/audio.py status korean --repo ../TowerOfLLM-Korean-audio`
+  (run from `cache/hub-korean-audio`). Expected ~3.5-4.5 h.
+- run.log 19:21:44: "0 female-voice lines", so no mp3 in 26-100 uses voice B (owner's question).
