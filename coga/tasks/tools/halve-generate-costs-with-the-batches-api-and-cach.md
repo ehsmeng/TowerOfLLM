@@ -147,34 +147,3 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
-
-## Evaluator review
-
-**Clarity / done**
-- Motivation clear (measured costs, attempt-1/retry/review split useful). Part 1 (Batches) is startable.
-- Part 2 premise is shaky. A partial retry does **not** resend attempt 1's prompt: `generate_entries` (tools/generate.py:1068) calls `batch_prompt(words, redo, [*prior, *kept_c], ctx, ...)` — KNOWN FORMS is rebuilt up to `redo[0]-1`, the concepts list gains `kept_c`, OTHER ENTRIES gains the kept entries, and the target lines change. Only the `wrong_entries` path (line 1058) resends the exact attempt-1 prefix. So "the part shared with attempt 1" is small or empty in the common case; real cache hits need reordering/rewriting the retry prompt, which conflicts with "prompt text unchanged apart from block boundaries". Owner decision needed before launch.
-- Review prompt uses `known_block(b_hi)` vs attempt 1's `known_block(t0-1)` — nothing shared with attempt 1, so "cache the shared block for review" has no obvious target.
-- Done check is partly vacuous: the "Proving" dump explicitly "doesn't cover per-batch user messages", so the block split will never appear there. Done should name a real check, e.g. a unit test asserting `"".join(block texts) == old batch_prompt + retry_prompt` (test_generate.py:120 already exercises `batch_prompt`).
-- "and the other users of its Generator: repair, contrib, verbs" vs Done only covering generate — either state what those must support (likely just "don't break `Generator.call`'s signature") or drop it.
-
-**Workflow**
-- code/with-review fits (code change + paid pilot; owner gate on PR appropriate).
-
-**Contexts**
-- course/new-language: only the "Proving" section matters; fine to keep or cite.
-- german/content-generation: mostly editorial rules; the useful bits are `.venv-tools`/resume notes. Cite, don't attach.
-- hebrew/content-generation: not relevant. Drop.
-- french/content-generation: useful for the pilot (cost baseline). Keep or cite its Cost section.
-- Dropping german+hebrew saves ~4k of 18.6k tokens. No layer >40% (largest course/new-language ~19%).
-- Missing: nothing material; claude-api skill pointer is present.
-
-**Scope**
-- Recommend splitting: Batches is self-contained and is most of the savings (~half of $51); cached retries saves ≤ ~$5 and needs a prompt-design decision first. Alternatively keep one ticket but make part 2 "decide and record" before implementing.
-
-**Assumptions to verify before launch**
-- Batches: does it accept `output_format` and the server-side fallback beta? The SDK's pydantic `output_format` helper likely won't serialise inside batch params → raw JSON schema + manual parse. Also adaptive thinking, effort, and no streaming (non-streaming with `max_tokens=64000` may be refused or need batch-specific limits).
-- Latency: one-request batches run strictly in sequence; if each takes minutes–an hour, a 4 h French run could take days. Need polling interval and 24 h expiry handling.
-- Caching inside batches is best-effort; 5 min TTL may lapse between sequential batches — consider 1 h TTL (2× write cost). Current system-prompt cache hits may drop too.
-- Minimum cacheable length per model.
-- Cost line: `PRICES` has no batch multiplier; cache-write is hard-coded 1.25×. Both need changing. Read `served` model / fallbacks from batch results.
-- Resume: an in-flight batch at interruption is paid for but lost — decide whether to persist batch IDs and re-collect.
