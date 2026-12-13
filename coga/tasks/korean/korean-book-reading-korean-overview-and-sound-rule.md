@@ -181,3 +181,13 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+branch: korean-sound-boxes
+
+## Plan (owner approved 2026-12-13)
+- `korean/script.toml` overview (Script schema): syllable blocks, consonants (ㅇ silent/ng, ㄹ r/l), vowels (에=애, readings of 의). Script table sign/example columns right-aligned only for RTL.
+- `korean/sounds.toml` (new `Sounds` schema): `detect_until = 50`, ~11 rules (id, title, explanation, fixed example + translit, optional `entry` override). One override: tensing after -ㄹ modifier (할 수) on #38 수.
+- Detectors `korean/sounds.py`, hook `sound_rules(word)` in `korean/wordlist.py`; tools.pdf scans headword then sentences, attaches `sounds` only to entries with a box; prints placements and never-fired rules.
+- book.typ "Sound" box like the grammar box; "In this entry: <word>" with translit when the word is a course headword.
+- Prototype placements: voicing #3 여기, linking #4 있어, double final + silent ㅎ #7 괜찮아, ㄹ→n #18 강릉이야, tensing + neutralisation #21 있다; none before 50: aspiration, nasalisation, ㄴㄹ→ll, palatalisation.
