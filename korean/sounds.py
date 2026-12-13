@@ -55,7 +55,9 @@ def pair_rules(a: tuple[str, int, str], b: tuple[str, int, str]) -> set[str]:
     """Rules shown where syllable ``a`` meets the next syllable ``b`` in a word."""
     tail, lead = a[2], b[0]
     out: set[str] = set()
-    if lead in PLAIN and (not tail or tail in "ㄴㄹㅁㅇ"):
+    # not after ㄹ: the -ㄹ endings tense instead (할게 hal-kke), and spelling
+    # can't tell them from a voiced ㄹ + consonant (갈비 gal-bi)
+    if lead in PLAIN and (not tail or tail in "ㄴㅁㅇ"):
         out.add("voicing")                     # 여기 yeo-gi, 친구 chin-gu
     if ((tail in ("ㄷ", "ㅌ", "ㄾ") and b[:2] == ("ㅇ", VOWEL_I))
             or (tail == "ㄷ" and lead == "ㅎ" and b[1] in (VOWEL_I, VOWEL_YEO))):
@@ -66,7 +68,8 @@ def pair_rules(a: tuple[str, int, str], b: tuple[str, int, str]) -> set[str]:
         out.add("silent-h")                    # 좋아 jo-a, 괜찮아 gwaen-cha-na
     if tail in DOUBLE_FINALS:
         out.add("double-finals")               # 없어 eop-seo, 괜찮아
-    if tail in CHANGED_FINALS and lead != "ㅇ":
+    # not before a vowel (linking), ㅎ (aspiration) or ㄴ ㅁ ㄹ (nasalisation)
+    if tail in CHANGED_FINALS and lead not in "ㅇㅎㄴㅁㄹ":
         out.add("final-stops")                 # 있다 it-tta, 못 해
     if (tail in STOPS and lead == "ㅎ") or (tail in H_FINALS and lead in "ㄱㄷㅈ"):
         out.add("aspiration")                  # 못해 mo-tae, 좋다 jo-ta

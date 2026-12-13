@@ -233,6 +233,9 @@ class SoundRules(unittest.TestCase):
         self.assertNotIn("final-stops", self.rules("있어"))         # before a vowel: linking
         self.assertNotIn("tensing", self.rules("좋다"))             # aspiration instead
         self.assertNotIn("voicing", self.rules("가"))               # only inside a word
+        self.assertNotIn("voicing", self.rules("할게요"))           # -ㄹ ending: hal-kke-yo
+        self.assertNotIn("final-stops", self.rules("있는"))         # nasal: in-neun
+        self.assertNotIn("final-stops", self.rules("못해"))         # aspirated: mo-tae
 
     def test_within_one_written_word(self):
         # 못 해 has a space: no aspiration across it, but 못 alone ends in t
