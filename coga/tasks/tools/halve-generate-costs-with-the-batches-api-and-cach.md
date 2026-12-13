@@ -1,6 +1,6 @@
 ---
 title: Halve generate costs with the Batches API and cached retries
-status: draft
+status: active
 owner: ehsmeng
 contexts:
 - course/new-language
