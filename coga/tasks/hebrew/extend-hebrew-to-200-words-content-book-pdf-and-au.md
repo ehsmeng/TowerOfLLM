@@ -267,3 +267,4 @@ branch: hebrew-200-words
   Course repo 1e64076; PDF re-rendered a0314d1 (local, not pushed).
 - Verb appendix: leave as is (top 20; עָזַר not added).
 - Remaining niqqud flags in 101-200: the 22 known nakdan errors listed above, kept.
+- Owner asked to push the PDF (2026-12-14): TowerOfLLM-Hebrew main pushed to a0314d1 (all 101-200 content + first 200 hebrew words.pdf). Still to do in finalize: git rm first 100 hebrew words.pdf, README (200 words), audio, hub PR.
