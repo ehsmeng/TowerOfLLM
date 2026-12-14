@@ -403,6 +403,9 @@ class ScriptSection:
     rows: list[ScriptRow]
     intro: str | None = None      # English paragraph above the table
     notes: str | None = None
+    # font family (vendored in fonts/) for a handwritten column: each sign
+    # again in that font, its points (dagesh, shin dot, niqqud) left out
+    handwriting: str | None = None
 
 
 @dataclass

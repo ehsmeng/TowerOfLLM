@@ -119,6 +119,16 @@ written to and committed at that repo's root (`--push` to publish); pilots
   number. It is four pages, not one: the owner asked for "a page", and
   legible tables need about four at this page size. A language without the
   file gets no `script` key in the model.
+- Handwritten letters (owner, 2026-12-14): the consonant table has a second
+  column with each letter in Hebrew cursive, set in Gveret Levin
+  (AlefAlefAlef, OFL 1.1, vendored with `fonts/OFL-GveretLevin.txt`, credited
+  in the colophon). Turned on per section by `handwriting = "<font family>"`
+  in `script.toml`; each row then gets `hand`, the sign without combining
+  marks (`handwritten()` in `tools/pdf.py`: dagesh and shin/sin dots are not
+  written by hand). Pairs (כ ך) are parted by a fixed gap because the font's
+  word space is too narrow. Rejected: Ktav Yad CLM (Culmus), plain GPL-2
+  without the font-embedding exception; Dana Yad, no stated license and
+  "not to be distributed".
 
 ## Korean (owner, 2026-12-13)
 
