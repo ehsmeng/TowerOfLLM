@@ -256,3 +256,7 @@ it"); 173 הָיִיתָ (conditional "would"); 138 כִּי (formal "that");
 **Hub (uncommitted on main's working tree, PR in finalize):**
 hebrew/language.toml (book 1-200), tools/audio.py TEMPO he (200, 0.9),
 tools/test_audio.py; 428 tests OK.
+
+## Dev
+branch: hebrew-200-words
+(local only, not pushed: hebrew/language.toml, tools/audio.py TEMPO, tools/test_audio.py; moved off main after the build session ended with them uncommitted. PR in finalize.)
