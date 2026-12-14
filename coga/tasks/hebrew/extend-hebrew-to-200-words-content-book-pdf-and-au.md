@@ -285,3 +285,11 @@ branch: hebrew-200-words
 - Still to do: audio finishes (status 200, check-push clean); README status line
   ("audio for 101-200 is being recorded" -> complete); fallback list to the owner; then bump;
   remove worktree cache/hub-hebrew-200 after the run.
+
+## Finalize result (2026-12-14 16:50)
+- Audio 101-200 done 16:04: 100 mp3s in 26,852 s (~269 s/word), last push 1a4685e. status 200/200,
+  check-push clean. README "entries, audio and book" pushed (88a9845).
+- Fallbacks: 60 lines in 36 words (55 Hebrew, 5 English); 3 headwords (מִדַּי 101, עִיר 172, הָיִיתָ 173).
+  List for the owner: `../TowerOfLLM-Hebrew-audio-logs/run-101-200/REVIEW.md` (takes under rejected/).
+- Not checked by ear: words that differ only in niqqud (Whisper can't tell them apart).
+- Worktree cache/hub-hebrew-200 and local branch hebrew-200-words removed.
