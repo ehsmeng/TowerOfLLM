@@ -260,3 +260,10 @@ tools/test_audio.py; 428 tests OK.
 ## Dev
 branch: hebrew-200-words
 (local only, not pushed: hebrew/language.toml, tools/audio.py TEMPO, tools/test_audio.py; moved off main after the build session ended with them uncommitted. PR in finalize.)
+
+## Owner decisions (review, 2026-12-14)
+- Entry 120: הַיְלָדִים -> הַיְּלָדִים in its 3 sentences + the plural.vowel_change
+  example (hand fix, no API). Checker 0, schema 0, nakdan now agrees on 120.
+  Course repo 1e64076; PDF re-rendered a0314d1 (local, not pushed).
+- Verb appendix: leave as is (top 20; עָזַר not added).
+- Remaining niqqud flags in 101-200: the 22 known nakdan errors listed above, kept.
