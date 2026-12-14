@@ -58,7 +58,7 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
 - Hebrew reference voice `tools/ref_he.wav` (owner choice by ear, 2026-12-11,
   confirmed for all of book 1 on 2026-12-12): one anonymous female speaker from
   Google FLEURS, `he_il` train `8968800125961437474.wav`, CC BY 4.0, so credit
-  "Google FLEURS". Book 1 (1-100) is slowed to 0.9x like French. Another voice
+  "Google FLEURS". Book 1 (1-200 since 2026-12-14) is slowed to 0.9x like French. Another voice
   means re-recording all the Hebrew audio.
 - Hebrew voices ruled out on licence: Piper `he_IL-saspeech-medium`
   (non-commercial, and the voice of an identifiable journalist) and Meta MMS-TTS

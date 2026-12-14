@@ -135,15 +135,41 @@ about $1.1 per 10 words (French ~$0.48).
 Result: 100 entries, 917 sentences (25 ahead), 73 concepts, translit on all
 100, no review comments and no REVIEW notes left.
 
+101-200 (Opus 5.5, 2026-12-14): $10.62 in all, the same per word as 1-100.
+
+| Pass | Cost | Result |
+|---|---|---|
+| generate 101-200 | $8.27 | 0 dropped |
+| repair grain | $0.42 | 60 concepts, nothing to apply |
+| repair flags | $0.79 | fix 16, reject 25, 1 re-flagged |
+| repair flags again | $0.02 | 1 rejected |
+| repair audit | $0.74 | 14 additions (5 new meanings) |
+| repair notes | $0.38 | fix 4 |
+
+Result: 100 entries, 1,013 sentences (5 ahead), 60 concepts (178 examples),
+translit on all 100. Book 1-200: 1,928 sentences (28 ahead), 133 concepts.
+Niqqud rerun over 101-200: 26 flagged texts (21 sentences + 5 examples),
+all the known nakdan classes above (רוֹצֶה/רוֹצָה ×13, plus definiteness
+guesses such as לַמְּכוֹנִית, לִילָדִים) except one real inconsistency: entry
+120 wrote הַיְלָדִים without the article dagesh, fixed by hand to הַיְּלָדִים
+as everywhere else (owner, 2026-12-14).
+
 ## Course repo practice
 
 Commit locally and push only after the owner has reviewed the range (1-100:
 pushed 2026-12-10 after review, HEAD 6301f06; the cast switch followed as
-238fc67).
+238fc67. 101-200: pushed 2026-12-14 after review, a0314d1).
 
-## Open (2026-12-11)
+## Book and verb appendix
 
-- Verb appendix: draft hebrew/hebrew-verb-appendix.
-- Book PDF and audio for 1-100: drafts
-  hebrew/render-the-hebrew-1-100-book-pdf-right-to-left and
-  hebrew/record-hebrew-audio-for-entries-1-100.
+- Book 1 is "The First 200 Hebrew Words" (`[[books]]` id `1-200`); it
+  replaced the 1-100 PDF (owner, 2026-12-14).
+- The verb appendix prints the top 20 verbs by corpus count, independent of
+  the book range, so it was not regenerated for 101-200. עָזַר (143 לַעֲזוֹר)
+  is taught but not in the appendix; the owner chose to leave it
+  (2026-12-14).
+
+## Open (2026-12-14)
+
+- Nothing open for 1-200. A 1,000-word book needs the owner's call on the
+  spelling variants below rank 1,000 first (`hebrew/word-list`, Known gaps).
