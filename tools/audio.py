@@ -108,7 +108,7 @@ FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k
 LEGACY = {"de"}
 # Target-language lines slowed for beginners (owner, 2026-12-07): (last entry order, tempo).
 # Entries after that order play at normal speed.
-TEMPO = {"fr": (1000, 0.9), "he": (100, 0.9), "ko": (100, 0.9)}
+TEMPO = {"fr": (1000, 0.9), "he": (200, 0.9), "ko": (100, 0.9)}
 CARRIER_MIN_PAUSE = 0.06          # s of quiet that counts as the pause between carrier and headword
 HEAD_MAX_DROP_DB = 20.0           # a cut headword quieter than the take's peak by more is noise, not the word
 # A headword cut before its repeat must have died away at the cut. If the two copies run together,
