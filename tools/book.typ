@@ -36,6 +36,9 @@
   (script: regex("[\u{0590}-\u{05FF}]"), fonts: "Noto Serif Hebrew and Noto Sans Hebrew"),
   (script: regex("[\u{1100}-\u{11FF}\u{3130}-\u{318F}\u{AC00}-\u{D7AF}]"), fonts: "Noto Serif KR and Noto Sans KR"),
 ).filter(f => D.language.native_name.contains(f.script)).map(f => f.fonts)
+// handwriting fonts of the script overview (Hebrew: Gveret Levin), also credited
+#let hand-fonts = (D.at("script", default: (sections: ())).sections
+  .map(sec => sec.at("handwriting", default: none)).filter(f => f != none).dedup())
 // Korean breaks lines between words (at spaces), never between two syllables,
 // but Unicode line breaking allows a break between any two Hangul syllables.
 #let HANGUL = D.language.native_name.contains(regex("\p{Hangul}"))
@@ -347,7 +350,8 @@
   ]
 
   #if script-fonts.len() == 0 [Set in EB Garamond and Source Sans 3 (SIL Open Font License).] else [Set in
-  EB Garamond and Source Sans 3, with #script-fonts.join(" and ") for the #D.language.name
+  EB Garamond and Source Sans 3, with #script-fonts.join(" and ") for the #D.language.name#if hand-fonts.len() > 0 [
+  and #hand-fonts.join(" and ") for the handwritten letters]
   (all SIL Open Font License).] Typeset with Typst.
 
   Built #D.built · #D.stats.entries words · #D.stats.sentences sentences ·
@@ -412,10 +416,16 @@
   block(above: 1.8em, below: 0.7em, sticky: true, label-caps(sec.title, size: 7.5pt))
   if sec.intro != none { block(below: 0.9em, sticky: true, text(size: 9.6pt, sec.intro)) }
   set par(justify: false, leading: 0.55em)
+  let hand = sec.at("handwriting", default: none)   // font of a handwritten column
   let cells = ()
   for r in sec.rows {
     // right-to-left signs and examples flush right, others flush left
     cells.push(align(if RTL { right } else { left }, text(size: 18pt, target(r.sign))))
+    if hand != none {
+      // the font's own word space is too narrow to part a pair such as נ ן
+      cells.push(align(if RTL { right } else { left },
+        text(font: hand, size: 19pt, target(r.hand.split(" ").join(h(0.7em))))))
+    }
     cells.push(text(size: 9.8pt, style: "italic", r.name))
     cells.push(text(size: 9.4pt, r.sound))
     cells.push(if r.example != none {
@@ -428,7 +438,8 @@
       }
     })
   }
-  grid(columns: (13mm, 23mm, 1fr, 25mm), column-gutter: 3.5mm, align: horizon,
+  grid(columns: if hand != none { (13mm, 16mm, 17mm, 1fr, 25mm) } else { (13mm, 23mm, 1fr, 25mm) },
+       column-gutter: 3.5mm, align: horizon,
        stroke: (x, y) => if y > 0 { (top: 0.3pt + rule-c) },
        inset: (x: 0pt, y: 0.5em), ..cells)
 }

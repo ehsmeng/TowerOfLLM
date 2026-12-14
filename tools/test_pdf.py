@@ -379,6 +379,28 @@ class ScriptOverview(unittest.TestCase):
         self.assertEqual([r["order"] for r in rows], [1, None, None])
         self.assertIsNone(rows[2]["example"])
 
+    def test_handwriting_column(self):
+        # only a section with a handwriting font gets it, and rows the sign without points
+        with tempfile.TemporaryDirectory() as d:
+            root = self.variant(d)
+            p = root / "script.toml"
+            p.write_text(p.read_text(encoding="utf-8").replace(
+                'title = "Letters"\n', 'title = "Letters"\nhandwriting = "Gveret Levin"\n'),
+                encoding="utf-8")
+            sec = build_model(root, self.book, to=2)["script"]["sections"][0]
+            self.assertEqual(sec["handwriting"], "Gveret Levin")
+            self.assertEqual([r["hand"] for r in sec["rows"]], ["\u00df", "ch", "a"])
+        with tempfile.TemporaryDirectory() as d:
+            sec = build_model(self.variant(d), self.book, to=2)["script"]["sections"][0]
+            self.assertNotIn("handwriting", sec)
+            self.assertNotIn("hand", sec["rows"][0])
+
+    def test_handwritten_drops_points(self):
+        from tools.pdf import handwritten
+        self.assertEqual(handwritten("\u05d1\u05bc"), "\u05d1")          # bet -> ב
+        self.assertEqual(handwritten("\u05e9\u05c1"), "\u05e9")          # shin -> ש
+        self.assertEqual(handwritten("\u05db \u05da"), "\u05db \u05da")  # כ ך unchanged
+
     def test_non_nfc_sign_fails_loud(self):
         from tools.schema import SchemaError
         with tempfile.TemporaryDirectory() as d:

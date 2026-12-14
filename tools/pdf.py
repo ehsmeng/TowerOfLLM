@@ -50,7 +50,9 @@ book models are unchanged.
 How to read the script: a language with ``<lang>/script.toml`` (Hebrew, Korean) gets
 it in the model as ``script``, printed before the word pages as tables of
 signs, names, sounds and example words (a course word in the book's range
-gets its number). Other books get no key.
+gets its number). Other books get no key. A section with ``handwriting``
+(a font family in ``fonts/``; Hebrew consonants) adds ``hand`` to each row:
+the sign without its points, printed in that font beside the printed sign.
 
 Sound-change boxes: a language with ``<lang>/sounds.toml`` (Korean) and a
 ``sound_rules(text)`` hook in ``wordlist.py`` gets each rule as a box on the
@@ -178,6 +180,13 @@ def sort_key(form: str) -> tuple[str, str]:
     folded = "".join(c for c in folded if not unicodedata.combining(c))
     letters = "".join(c for c in folded if c.isalnum() or c == " ").strip()
     return (letters.casefold(), form)
+
+
+def handwritten(sign: str) -> str:
+    """A script sign as written by hand: combining marks (Hebrew dagesh, shin
+    dot, niqqud) left out, since handwriting omits them: בּ and ב are written alike."""
+    return "".join(c for c in unicodedata.normalize("NFD", sign)
+                   if unicodedata.category(c) != "Mn")
 
 
 def pick_book(cfg: LanguageConfig, book_id: str | None) -> Book:
@@ -456,9 +465,13 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
     if script is not None:
         order_of = {w.form: w.order for w in words.words}
         script_model = {"title": script.title, "intro": script.intro, "sections": [
-            {"title": sec.title, "intro": sec.intro, "rows": [
+            {"title": sec.title, "intro": sec.intro,
+             # only with a handwriting font: other sections stay as they were
+             **({"handwriting": sec.handwriting} if sec.handwriting else {}),
+             "rows": [
                 {"sign": r.sign, "name": r.name, "sound": r.sound, "example": r.example,
                  "translit": r.translit,
+                 **({"hand": handwritten(r.sign)} if sec.handwriting else {}),
                  # a course word in this book gets its number, as in the index
                  "order": o if (o := order_of.get(r.example)) and first <= o <= last else None}
                 for r in sec.rows]}

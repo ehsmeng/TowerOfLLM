@@ -19,7 +19,10 @@ title = "Consonants"
 intro = """\
 Five letters have a second form that is used only at the end of a word: \
 ך ם ן ף ץ. They are shown after the ordinary form. A dot inside בּ כּ פּ \
-(dagesh) makes them b, k, p; without it they are v, kh, f."""
+(dagesh) makes them b, k, p; without it they are v, kh, f. Beside each \
+printed letter is its handwritten form, the script Israelis write by hand; \
+handwriting leaves out the dots."""
+handwriting = "Gveret Levin"
 rows = [
   { sign = "א", name = "alef", sound = "silent: it only carries a vowel", example = "אֲנִי", translit = "aní" },
   { sign = "בּ", name = "bet", sound = "b, as in boy", example = "בַּיִת", translit = "báyit" },
