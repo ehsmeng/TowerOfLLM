@@ -1,6 +1,6 @@
 ---
 title: 'Extend Hebrew to 200 words: content, book PDF and audio for 101-200'
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - hebrew/word-list
@@ -21,7 +21,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 agent: claude
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
