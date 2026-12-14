@@ -268,3 +268,19 @@ branch: hebrew-200-words
 - Verb appendix: leave as is (top 20; עָזַר not added).
 - Remaining niqqud flags in 101-200: the 22 known nakdan errors listed above, kept.
 - Owner asked to push the PDF (2026-12-14): TowerOfLLM-Hebrew main pushed to a0314d1 (all 101-200 content + first 200 hebrew words.pdf). Still to do in finalize: git rm first 100 hebrew words.pdf, README (200 words), audio, hub PR.
+
+## Finalize (2026-12-14)
+- Course repo: README -> 200 words (status: audio 101-200 being recorded),
+  `git rm first 100 hebrew words.pdf`; pushed d7a5db1.
+- Hub branch hebrew-200-words rebased onto main (6859ee9); code worktree
+  `cache/hub-hebrew-200` (TEMPO he (200, 0.9)). Don't edit tools/audio.py there while the run is up.
+- Audio 101-200 started 08:36, python PID 2992735, from `cache/hub-hebrew-200`:
+  `tools/audio.py run hebrew --repo ../TowerOfLLM-Hebrew-audio --range 101-200 --device cuda --asr torch --push --log-dir ../TowerOfLLM-Hebrew-audio-logs/run-101-200`
+  (run.log, run.out, REVIEW.md; push every 10 words). Expect ~7 h (246 s/word on 1-100).
+- Status: `.venv/bin/python tools/audio.py status hebrew --repo ../TowerOfLLM-Hebrew-audio`
+- If it dies: rerun the same command (skips finished mp3s).
+- Hub PR #52 (https://github.com/ehsmeng/TowerOfLLM/pull/52): language.toml, TEMPO, test, contexts
+  (content-generation 101-200 cost/counts, word-list, book-pdf, audio, repo brief). 428 tests OK.
+- Still to do: owner merges #52; audio finishes (status 200, check-push clean); README status line
+  ("audio for 101-200 is being recorded" -> complete); fallback list to the owner; then bump;
+  remove worktree cache/hub-hebrew-200 after the run.
