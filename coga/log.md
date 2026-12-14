@@ -787,3 +787,4 @@
 2026-12-14 00:22 v1 [hebrew/extend-hebrew-to-200-words-content-book-pdf-and-au] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-14 00:22 v1 [hebrew/extend-hebrew-to-200-words-content-book-pdf-and-au] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-14 00:22 v1 [hebrew/extend-hebrew-to-200-words-content-book-pdf-and-au] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-14 01:11 v1 [hebrew/extend-hebrew-to-200-words-content-book-pdf-and-au] [agent:claude] advanced to step 2 (review) → ehsmeng — 1-200 content + PDF ready locally ($10.62); one dagesh decision (הַיְלָדִים) in the brief

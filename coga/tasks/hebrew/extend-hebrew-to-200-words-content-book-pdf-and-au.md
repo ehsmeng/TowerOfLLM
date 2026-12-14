@@ -21,7 +21,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 agent: claude
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
@@ -177,3 +177,82 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build progress
+
+- 2026-12-14: generate 101-200 started detached, PID 2983810, Opus 5.5,
+  log `cache/run/hebrew-101-200-generate.out` (+ `cache/generate/hebrew-*.jsonl`).
+  Checkpoint commits are local in ../TowerOfLLM-Hebrew (no --push). Resume:
+  rerun the same command; kept entries are skipped.
+- Hub (uncommitted, main working tree): `hebrew/language.toml` book -> id 1-200,
+  "The First 200 Hebrew Words", file `first 200 hebrew words`, last 200.
+  `tools/audio.py` TEMPO he -> (200, 0.9): owner chose 0.9x for all of book 1
+  (2026-12-14); 1-100 is not re-recorded.
+- Verb appendix: the PDF prints the top 20 verbs by corpus count
+  (`APPENDIX_VERBS`), independent of the book range, so 101-200 does not
+  change it by itself; check after generation which verbs 101-200 teach.
+- generate 101-200 done: $8.27, 0 dropped; commits e4e92e2..2a4bc1f (local).
+
+## Cost per pass (101-200, Opus 5.5, 2026-12-14)
+
+| Pass | Cost | Result |
+|---|---|---|
+| generate 101-200 | $8.27 | 0 dropped |
+| repair grain | $0.42 | 60 concepts, nothing to apply |
+| repair flags | $0.79 | fix 16, drop 0, reject 25, re-flagged 1 |
+| repair flags again | $0.02 | 1 rejected; none left |
+| repair audit | $0.74 | 14 additions (5 new meanings) |
+| repair flags (after audit) | $0 | no flags |
+| repair notes | $0.38 | fix 4 |
+| **total** | **$10.62** | (1-100: ~$10.9) |
+
+Logs: cache/run/hebrew-*.out, cache/generate/hebrew-20261214-002257-*.jsonl, cache/repair/hebrew-*-20261214-*.jsonl.
+Course repo commits (local only, not pushed): e4e92e2..3cf8848, ending with
+"Book: The First 200 Hebrew Words (200 entries)". Entries 1-100 untouched
+(diff vs 3bad5f3: only new entry files; grammar.json insertions only).
+
+## Owner-review brief (build, 2026-12-14)
+
+**Counts.** Book 1-200: 200 entries, 1,928 sentences (28 ahead), 133 concepts.
+New in 101-200: 100 entries, 159 meanings, 1,013 sentences (5 ahead),
+60 concepts with 178 examples, translit on all 100. No review comments
+and no REVIEW notes left. Checker 0 problems, schema 0 errors.
+
+**PDF:** `../TowerOfLLM-Hebrew/first 200 hebrew words.pdf`, 286 pages, 4.1 MB,
+~4 s (1-100 book: 172 pages). Committed locally; the old
+`first 100 hebrew words.pdf` is still there (git rm in finalize).
+
+**Niqqud rerun over 101-200** (all 1,191 texts = 1,013 sentences + 178
+grammar examples): 26 flagged texts, one word each (21 sentences + 5
+grammar examples that repeat them).
+- Known nakdan errors, keep (agent): רוֹצֶה/רוֹצָה after אֲנִי ×13
+  (111, 114, 125, 126, 138, 149, 154, 161, 170, 173, 186 + 2 examples);
+  עוֹשֶׂה read as עוֹשָׂה after הָיִיתָ ×2 (173); נִרְאֶה/נִרְאָה (141, present
+  "he looks"); לְחַיִּים → לַחַיִּים (119 + example; the toast is לְחַיִּים);
+  לִמְכוֹנִית → לַמְּכוֹנִית (139, "for a car" is indefinite, text right);
+  לַיְּלָדִים → לִילָדִים (142 "for the kids", 150 + example; English is
+  definite, text right).
+- **Decision for the owner: הַיְלָדִים vs הַיְּלָדִים.** Entry 120 (יְלָדִים)
+  writes הַיְלָדִים without the article dagesh in 3 sentences + 1 grammar
+  example (plural.vowel_change); everywhere else in 1-200 the course writes
+  הַיְּלָדִים / לַיְּלָדִים / מֵהַיְּלָדִים (~25 times), as the nakdan does.
+  Both are attested (yod with shva may drop the dagesh, Gen 33:5), but the
+  book is inconsistent. Agent recommends a hand fix of those 4 texts to
+  הַיְּלָדִים (no API, no regeneration).
+
+**Verb appendix:** not regenerated. The PDF prints the top 20 verbs by
+corpus count, independent of the book range; every verb taught in 101-200
+is already among them except עָזַר (143 לַעֲזוֹר) and צָרִיךְ (127, 131;
+a modal adjective, like 1-100). Adding עָזַר would mean widening the appendix
+(a hub change) — owner call; agent suggests leaving it.
+
+**Worth reading** (audit additions are not checked by the reviewer, only the
+nakdan): 120 יְלָדִים (the dagesh point; PDF p. 133); 147 אַחֲרֵי (new
+spatial meaning "follow"); 149 בְּלִי (new "without + infinitive"); 155
+עָלַיי and 159 עָלֶיךָ (new "on me/you, worn" meaning); 171 בּוֹ (new "with
+it"); 173 הָיִיתָ (conditional "would"); 138 כִּי (formal "that");
+135 אֵיזֶה (colloquial "some").
+
+**Hub (uncommitted on main's working tree, PR in finalize):**
+hebrew/language.toml (book 1-200), tools/audio.py TEMPO he (200, 0.9),
+tools/test_audio.py; 428 tests OK.
