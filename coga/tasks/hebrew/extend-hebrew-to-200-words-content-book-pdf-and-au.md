@@ -281,6 +281,7 @@ branch: hebrew-200-words
 - If it dies: rerun the same command (skips finished mp3s).
 - Hub PR #52 (https://github.com/ehsmeng/TowerOfLLM/pull/52): language.toml, TEMPO, test, contexts
   (content-generation 101-200 cost/counts, word-list, book-pdf, audio, repo brief). 428 tests OK.
-- Still to do: owner merges #52; audio finishes (status 200, check-push clean); README status line
+- #52 merged by the owner (90667f0).
+- Still to do: audio finishes (status 200, check-push clean); README status line
   ("audio for 101-200 is being recorded" -> complete); fallback list to the owner; then bump;
   remove worktree cache/hub-hebrew-200 after the run.
