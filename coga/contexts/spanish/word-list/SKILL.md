@@ -60,3 +60,9 @@ it. The spelling map, the folded capitals and the exclusions are in
   are in the top 1,000 of the OpenSubtitles 2018 list (hermitdave/
   FrequencyWords). The misses are written against spoken register: subtitles
   rank hola, oh, vale higher; Tatoeba ranks francés, inglés, idioma higher.
+- This host has the hunspell `es_ES` dictionary (Debian hunspell-es, noted by
+  the owner 2026-12-15) for a spelling check of generated sentences, as a
+  review flag like Korean's. It flags 7 of the 5,000 forms, none in 1-200:
+  gatito, cojones, picnic, vámonos, sushi, Halloween, cabilo. The list is
+  final, so these stay. It accepts `sólo`, so it does not replace
+  `STRICT_SPELLING`.
