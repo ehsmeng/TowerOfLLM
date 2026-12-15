@@ -1,6 +1,6 @@
 ---
 title: Generate the Spanish verb appendix
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - spanish/content-generation
