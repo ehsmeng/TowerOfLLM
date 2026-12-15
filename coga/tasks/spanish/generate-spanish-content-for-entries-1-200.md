@@ -234,3 +234,13 @@ branch: spanish-content-hooks
   the Spanish dash (—¿Está Nuria? —No.), owner to confirm.
 
 Cost: pilot 1-10 $0.48
+Generate 11-200 $11.88 | grain $0.43 | flags $0.85 | audit $0.84 | flags again $0 | notes $0.31 | total $14.79
+
+## State after the full run (2026-12-15)
+
+- Owner approved 11-200 and the dialogue dash. All passes done; checker and validator clean; no
+  review flags, REVIEW notes or hunspell hits. 200 entries, 2,128 sentences (59 ahead), 239 concepts.
+- Agent read all sentences and concepts; hand edits to él, al, del, mis, uno (committed locally).
+- spanish/content-generation context, coga/context.md and README updated on the branch.
+- WAITING: owner reads 1-200. Then: push ../TowerOfLLM-Spanish, rebase + push the hub branch,
+  write ## PR, coga bump. Course repo is NOT pushed yet.
