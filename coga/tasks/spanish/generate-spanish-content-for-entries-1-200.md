@@ -26,7 +26,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 agent: claude
@@ -251,19 +251,34 @@ Review the hub branch: hooks in spanish/wordlist.py, tools/test_spanish.py, the 
 The generated JSON lives in the course repo and is already pushed with the owner's approval.
 Remaining for the ticket after review: PR and merge. Stages 4-6 (verbs, PDF, audio) are out of scope.
 
+## Peer review
+
+Claude `/code-review` (default effort), run twice in a fresh session; both runs RETURNED. Same agent
+type as the implementer (Claude Opus 5.5), so this is self-review, not independent.
+
+- Run 1, head 3410bf3, base af4b83c: 3 findings in `spanish/wordlist.py`, all fixed with tests in 48aaf22:
+  an unclosed ¿/¡ followed by another one passed; misspelled parts of hyphenated words were not flagged;
+  nested quotation marks were garbled by `normalize_text`.
+- Run 2, head 48aaf22, base af4b83c: 1 finding. A wrongly capitalized common word in mid-sentence
+  ("Pero ¿Qué es?") passes the checker. Not fixed in code: it is the shared checker's behaviour, as for
+  French, and names such as El Escorial would need exceptions. Documented in `spanish/content-generation`
+  (b404538, one sentence, the only change after run 2).
+- The fixed hooks were run over all course texts of 1-200: no violations, no hunspell flags, nothing
+  `normalize_text` would change, no mid-sentence capitals on common words. The course repo needs no change.
+
 ## PR
 
 ```yaml
 title: Add Spanish content hooks and document entries 1-200
 author: claude
-author_evidence: Implement session ran in Claude Code (Claude Opus 5.5).
-head: 2c10da3281beec3512f9d55d506650e5a8181b87
-base: 111f65c40d9613d457ca775e4b6934bb9698d692
+author_evidence: Implement and peer-review sessions both ran in Claude Code (Claude Opus 5.5).
+head: b404538c16a97bcfb122a5d764775531033879af
+base: af4b83c4b6bb51a650c1a6a09d4961ce74468be3
 depth: deep
-rationale: No code review has run yet; the hooks decide what generated Spanish text the checker accepts.
-implementation: Adds the Spanish content hooks (strict RAE 2010 spelling, inverted marks, al/del, y/e and o/u checks, typography, hunspell es_ES review flag, fixed cast, prompts) with tests, and documents the 1-200 run.
+rationale: The hooks decide what generated Spanish text the checker accepts, and the only code review was by the same agent type that wrote them.
+implementation: Adds the Spanish content hooks (strict RAE 2010 spelling, inverted marks, al/del, y/e and o/u checks, typography, hunspell es_ES review flag, fixed cast, prompts) with tests, and documents the 1-200 run. Peer review fixed three edge cases in the marks, quotation and hunspell hooks.
 deviations: None from the ticket. Five entries were edited by hand after the repair passes (in the course repo).
-limitations: Leismo, a missing personal a and Latin American usage are left to the reviewer pass, not code. No native-speaker check of the content.
+limitations: Leismo, a missing personal a, Latin American usage and a wrong capital in mid-sentence are left to the reviewer pass, not code. No native-speaker check of the content.
 files:
   README.md: Spanish status line now says entries 1-200 are written.
   coga/context.md: Spanish status, test count and the new context in the list.
@@ -271,25 +286,27 @@ files:
   spanish/wordlist.py: The content hooks, cast and prompts.
   tools/test_spanish.py: Tests for those hooks.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: Peer review is the next workflow step.
+  reviewer: claude
+  kind: self
+  status: passed
+  head: 48aaf22dd3eb5d4ad9f62193e5ed1aca9216a4bf
+  base: af4b83c4b6bb51a650c1a6a09d4961ce74468be3
+  detail: Second /code-review run returned with one finding, accepted as a documented gap. The head moved afterwards by one documentation sentence, which no review run covered.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 2c10da3281beec3512f9d55d506650e5a8181b87
-    base: 111f65c40d9613d457ca775e4b6934bb9698d692
+    head: b404538c16a97bcfb122a5d764775531033879af
+    base: af4b83c4b6bb51a650c1a6a09d4961ce74468be3
     detail: 446 tests, all OK.
   - command: .venv-tools/bin/python -m tools.checker spanish --repo ../TowerOfLLM-Spanish --from 1 --to 200
     status: passed
-    head: 2c10da3281beec3512f9d55d506650e5a8181b87
-    base: 111f65c40d9613d457ca775e4b6934bb9698d692
+    head: b404538c16a97bcfb122a5d764775531033879af
+    base: af4b83c4b6bb51a650c1a6a09d4961ce74468be3
     detail: 0 problems, course repo at 27b5eec.
   - command: .venv-tools/bin/python -m tools.schema validate spanish --repo ../TowerOfLLM-Spanish
     status: passed
-    head: 2c10da3281beec3512f9d55d506650e5a8181b87
-    base: 111f65c40d9613d457ca775e4b6934bb9698d692
+    head: b404538c16a97bcfb122a5d764775531033879af
+    base: af4b83c4b6bb51a650c1a6a09d4961ce74468be3
     detail: 0 errors, course repo at 27b5eec.
   - command: main-versus-branch dump from course/new-language
     status: not-run
