@@ -98,7 +98,13 @@ def _load_names() -> dict[str, str]:
 
 
 NAMES = _load_names()
-EXCLUDED = {f for f, c in NAMES.items() if c in EXCLUDED_CATEGORIES}
+
+# Capitals that are parts of names (Nueva York, Año Nuevo, Gran Bretaña, Buenos Aires)
+# but whose lowercase form is a common word of the course. Not in names.txt: the audio
+# check lowercases that file and would accept a near miss ("nueva" for "nuevo"). Not a
+# `place` either: the checker would then pass "Buenos días" before buenos is taught.
+NAME_PARTS = {"Nueva", "Nuevo", "Gran", "Buenos"}
+EXCLUDED = {f for f, c in NAMES.items() if c in EXCLUDED_CATEGORIES} | NAME_PARTS
 
 
 def is_excluded(form: str) -> bool:

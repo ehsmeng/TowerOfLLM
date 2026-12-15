@@ -45,6 +45,13 @@ it. The spelling map, the folded capitals and the exclusions are in
   searches found tens of cases against thousands of correct ones.
 - Names are screened down to rank ~7,600 of the first build. Raising
   `word_count` needs more screening first, as for German.
+- The checker rejects Nueva York, Buenos Aires, Gran Bretaña and Nueva Zelanda:
+  `Nueva`, `Buenos` and `Gran` are excluded capitals but not names
+  (`NAME_PARTS` in `spanish/wordlist.py` says why). The content stage must
+  avoid these places or add a multi-word rule.
+- A few names in `names.txt` are also list words (`julio`, `marco`, `linda`,
+  `china`). The audio check accepts near spellings for those, as for French
+  `pierre`, so listen to them.
 - Cross-check (sanity only, never a source: CC BY-SA): 744 of the top 1,000
   are in the top 1,000 of the OpenSubtitles 2018 list (hermitdave/
   FrequencyWords). The misses are written against spoken register: subtitles

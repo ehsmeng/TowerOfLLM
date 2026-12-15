@@ -258,12 +258,8 @@ Twitter brand
 Wikipedia brand
 YouTube brand
 
-# --- other non-vocabulary ---
-Nueva other    # part of names: Nueva York, Nueva Zelanda
-Nuevo other    # Año Nuevo, Nuevo Testamento
-Gran other    # Gran Bretaña
+# --- other non-vocabulary (Nueva, Nuevo, Gran, Buenos: NAME_PARTS in wordlist.py) ---
 San other    # San Pablo, San Valentín
-Buenos other    # Buenos Aires
 Yahvé other    # a Bible translation series; excluded like Jesús
 Tatoeba other
 Nobel other    # always premio Nobel

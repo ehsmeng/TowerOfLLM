@@ -279,6 +279,14 @@ class SpanishHooks(unittest.TestCase):
         for form in ["España", "vosotros", "ordenador", "carro"]:
             self.assertFalse(self.es.is_excluded(form), form)
 
+    def test_name_parts_are_excluded_but_not_names(self):
+        # names.txt is lowercased by the audio check, so a common word must not be in it.
+        listed = {form.lower() for form in self.es.NAMES}
+        for form in ["Nueva", "Nuevo", "Gran", "Buenos"]:
+            self.assertTrue(self.es.is_excluded(form), form)
+            self.assertFalse(self.es.is_excluded(form.lower()), form)
+            self.assertNotIn(form.lower(), listed)
+
 
 class BuildHooks(unittest.TestCase):
     """read_corpus, DEDUPE and registers, through frequency.build."""
