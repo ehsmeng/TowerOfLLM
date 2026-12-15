@@ -1,0 +1,31 @@
+# Spanish words that sound the same (tools/audio.py, load_homophones), one group
+# per line: Whisper picks a spelling by guessing. Written by hand for the 200
+# headwords of book 1 and the words of their sentences.
+# Left out on purpose: pairs that differ in stress (esta / está) and, since the
+# course voice is Castilian, pairs that differ in s and c/z (casa / caza, ves / vez).
+# "haber" / "a ver" cannot be listed: a group holds single words only.
+él el
+sí si
+tú tu
+qué que
+cómo como
+más mas
+sé se
+mí mi
+té te
+dé de
+dónde donde
+cuándo cuando
+quién quien
+cuál cual
+a ha ah
+he e eh
+has as
+hay ay
+o oh
+y i
+va ba
+hasta asta
+hecho echo
+hola ola
+hora ora

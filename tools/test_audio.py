@@ -15,7 +15,7 @@ from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks
                          syllables, cut_into_headword, headword_and_more, load_spelling, EN_SPELLING,
                          strip_marks, WHISPER_MODEL, CARRIER, after_carrier,
                          sentence_tokens, sentence_starts, sentence_gap, runs_into_repeat,
-                         glued_carrier, korean_yeyo, load_voice_lines, missing_voice_lines, voice_ref, TEMPO)
+                         glued_carrier, without_article, korean_yeyo, load_voice_lines, missing_voice_lines, voice_ref, TEMPO)
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
@@ -291,6 +291,72 @@ class Patch(unittest.TestCase):
     def test_unknown_source_fails_loudly(self):
         with self.assertRaises(RuntimeError):
             apply_patch("something else")
+
+
+class Spanish(unittest.TestCase):
+    """Spanish (2026-12-15): carrier, numbers, dialogue dashes, syllables, homophones, spelling."""
+    HUB = REPO / "spanish"
+
+    def heard(self, text, target):
+        return spell_numbers(norm(spell_symbols(text, "es")), "es", norm(target))
+
+    def test_recipe(self):
+        self.assertEqual(headword_spellings("él", "es"), ["La palabra: él.", "él, él.", "Él."])
+        self.assertEqual((tempo("es", 200), tempo("es", 201)), (0.9, 1.0))
+        self.assertEqual(WHISPER_MODEL["es"], "large-v3-turbo")
+        for table in (TARGET_DBFS, PAUSE):
+            self.assertEqual(table["es"], table["de"])
+        self.assertTrue(voice_ref("es").exists())
+
+    def test_number_words(self):
+        for n, words in [(0, ["cero"]), (1, ["uno", "una", "un"]), (10, ["diez"]), (16, ["dieciséis"]),
+                         (21, ["veintiuno", "veintiuna", "veintiún"]), (31, ["treintayuno", "treintayuna", "treintayun"]),
+                         (100, ["cien"]), (101, ["cientouno", "cientouna", "cientoun"]),
+                         (200, ["doscientos", "doscientas"]), (500, ["quinientos", "quinientas"]),
+                         (1000, ["mil"]), (2026, ["dosmilveintiséis"]), (21000, ["veintiúnmil"]), (10**6, [])]:
+            self.assertEqual(number_words(n, "es"), words, n)
+
+    def test_digits_match_number_words(self):
+        for text, heard in [("Son las cinco y diez.", "Son las 5 y 10."), ("¿Es a la una?", "¿Es a la 1:00?"),
+                            ("Tengo un libro.", "Tengo 1 libro."), ("Son treinta y uno.", "Son 31."),
+                            ("Hay treinta mil personas.", "Hay 30.000 personas."),
+                            ("Son diez euros.", "Son 10 €."), ("Es un dólar.", "Es $1.")]:
+            self.assertEqual(match_ratio(norm(text), self.heard(heard, text)), 1.0, heard)
+        self.assertLess(match_ratio(norm("Tengo dos."), self.heard("Tengo 3.", "Tengo dos.")), 1.0)
+        self.assertEqual(spell_symbols("1:00", "fr"), "1:00")
+
+    def test_carrier_article_need_not_be_heard(self):
+        full = norm("La palabra: de.")
+        self.assertEqual(without_article(full, ["palabra", "de"], "es"), ["palabra", "de"])
+        self.assertEqual(without_article(full, ["la", "palabra", "de"], "es"), full)
+        self.assertEqual(without_article(full, ["de"], "es"), full)  # the carrier itself must be heard
+        self.assertEqual(without_article(norm("Le mot : de."), ["mot", "de"], "fr"), ["le", "mot", "de"])
+        self.assertEqual(after_carrier(["palabra", "la"], "es"), ["la"])
+        self.assertEqual(after_carrier(["la", "palabra", "la"], "es"), ["la"])
+        self.assertEqual(after_carrier(["המילה", "זה"], "he"), ["זה"])
+
+    def test_dialogue_dashes(self):
+        self.assertEqual(norm("—¿Está Nuria? —No."), ["está", "nuria", "no"])
+        self.assertEqual(sentence_tokens("—¿Está Nuria? —No."), [2, 1])
+        self.assertEqual(sentence_tokens("—¿Cómo estás? —Muy bien, ¿y tú?"), [2, 4])
+        self.assertEqual(sentence_tokens("—No es de aquí. —¡Que sí!"), [4, 2])
+
+    def test_syllables(self):
+        for word, n in [("este", 2), ("hace", 2), ("día", 2), ("aquí", 2), ("años", 2), ("todavía", 4), ("ciudad", 2),
+                        ("ahora", 3), ("bien", 1), ("muy", 1), ("quién", 1), ("y", 1), ("él", 1), ("fue", 1)]:
+            self.assertEqual(syllables(word, "es"), n, word)
+        self.assertEqual(syllables("toute"), 1)  # the French rule is unchanged
+        self.assertIsNotNone(cut_into_headword("este", 0.9, (0.0, 1.0), "es"))
+        self.assertIsNone(cut_into_headword("bien", 0.9, (0.0, 1.0), "es"))
+
+    def test_homophones_and_spelling(self):
+        h = load_homophones(self.HUB / "homophones.txt")
+        self.assertTrue(same_sounding("Él ha ido.", "El a ido.", h))
+        self.assertFalse(same_sounding("Está aquí.", "Esta aquí.", h))  # stress
+        self.assertFalse(same_sounding("Otra vez.", "Otra ves.", h))    # s and z differ in Spain
+        respell = load_spelling(self.HUB / "spelling.txt")
+        self.assertEqual(respell["sólo"], "solo")
+        self.assertTrue(same_sounding("—¿Está Zach? —Sí.", "¿Está sac? Sí.", h, respell))
 
 
 if __name__ == "__main__":

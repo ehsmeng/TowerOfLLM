@@ -1,0 +1,19 @@
+# <other spelling> <course spelling>: heard words are respelled before the check
+# (tools/audio.py, load_spelling). The course follows the RAE's 2010 spelling,
+# and Whisper often writes the older accents.
+sólo solo
+éste este
+ésta esta
+éstos estos
+éstas estas
+ése ese
+ésa esa
+ésos esos
+ésas esas
+aquél aquel
+aquélla aquella
+aquéllos aquellos
+aquéllas aquellas
+# The cast name Zach as the Spanish voice says it ("sac" is not a Spanish word).
+sac zach
+zac zach
