@@ -214,3 +214,34 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+branch: spanish-verb-appendix
+
+## Owner decisions (2026-12-15)
+
+- 20 verbs (not the proposed 10: the top 10 are all irregular).
+- The 8 proposed tenses; nothing added.
+- Layout as proposed: six person rows; imperative tú, usted, nosotros, vosotros,
+  ustedes, affirmative only; bare forms, no "que"; Spanish label with English in
+  brackets; gerund and past participle above the table. tools/book.typ gets a
+  one-line change so it prints "gerund", not "gerund participle".
+- Exceptions: haber present él = "ha / hay", perfecto and indefinido only the él
+  row (ha habido, hubo), no imperative. poder, gustar: no imperative. gustar
+  keeps six persons ("¿Te gusto?", "Me gustas").
+
+## Findings
+
+- kaikki extract downloaded to cache/kaikki/spanish (1.1 GB). Voseo is tagged
+  vos-form / with-vos, attached pronouns combined-form. Reflexive sub-tables
+  (me voy, vete) follow the reflexive infinitive inside the same record. There
+  is no compound perfect: build it from haber's present + participle.
+- kaikki has junk homograph verbs (her: he/has/ha; seer; hechar; podrir), so the
+  share call must settle them.
+- A stage 5 note: APPENDIX_VERBS = 20 in tools/pdf.py already fits.
+
+## Plan
+
+Hooks + tests -> --rank-only -> pilot of 2 verbs -> owner reads -> the rest ->
+owner reads report -> push course repo -> contexts. Course commits stay local
+until the owner approves.
