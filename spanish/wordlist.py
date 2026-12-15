@@ -364,6 +364,8 @@ _INDICATIVE = {"present": "presente", "preterite": "preterito_indefinido",
                "imperfect": "imperfecto", "future": "futuro"}
 _SKIP_TAGS = {"table-tags", "inflection-template", "class", "romanization", "vos-form", "with-vos",
               "alternative", "archaic", "obsolete", "dialectal", "colloquial", "error-unrecognized-form"}
+# kaikki also puts this tag on good forms with a pronoun (dame, dale), which count for the verb.
+_UNRECOGNIZED = "error-unrecognized-form"
 _VERB_WORD = re.compile(r"^[^\W\d_]+$")
 _REFLEXIVE = re.compile(r"(?<=[aeií]r)se$")
 
@@ -438,7 +440,8 @@ def verb_paradigm(word: str, forms: list[dict]) -> dict:
     active = True
     for f in forms:
         form, tags = unicodedata.normalize("NFC", (f.get("form") or "").strip()), set(f.get("tags") or [])
-        if not form or form == "-" or tags & _SKIP_TAGS or {"future", "subjunctive"} <= tags:
+        skip = tags & _SKIP_TAGS - ({_UNRECOGNIZED} if "combined-form" in tags else set())
+        if not form or form == "-" or skip or {"future", "subjunctive"} <= tags:
             continue
         if "infinitive" in tags and "combined-form" not in tags:
             active = form == word
@@ -506,10 +509,9 @@ def verb_expected_cells(p: dict, verbs: dict) -> dict[str, dict[str, list[str]]]
 
 
 def verb_form_words(form: str) -> list[set[str]]:
-    """Words an example must contain; "ha / hay" and "está / estate" mean either word."""
-    if " / " in form:
-        return [{w.strip().lower() for w in form.split(" / ")}]
-    return [{w.lower()} for w in form.split()]
+    """Words an example must contain; of "ha / hay" and "está / estate" the last one
+    (hay, estate), as _VERB_EXCEPTIONS asks."""
+    return [{w.lower()} for w in form.split(" / ")[-1].split()]
 
 
 _NOT_IN_CELL = {"que", "yo", "tú", "él", "ella", "usted", "nosotros", "nosotras", "vosotros",
@@ -658,8 +660,11 @@ Act on every issue:
   sentence as a word of its own (no attached pronoun; nothing between haber and
   the participle), the perfect for today and the simple past for finished time,
   the 2010 spelling, numbers as words, lo for a male person as direct object,
-  the personal a, ¿ and ¡, no quotation marks, and a natural English
-  translation that matches the Spanish exactly.
+  the personal a, al and del contracted, ¿ and ¡, no quotation marks, and a
+  natural English translation that matches the Spanish exactly, with "you
+  (formal)" for usted, "you all" for vosotros and "you all (formal)" for ustedes
+  when it matters. For names use only these people: PEOPLE; and these places:
+  PLACES.
   Change a *form* only if it is wrong for standard modern Spanish; the table is
   checked against Wiktionary afterwards. Forms stay bare: no pronoun, no "que".
 - If it is not a real error (a correct but rare form, the table layout, the
@@ -697,7 +702,8 @@ VERBS = {
     "nonverb_example": "'como' = like, 'trabajo' = work, 'poder' = power",
     "prompts": {"shares": _VERB_SHARES,
                 "gen": _VERB_GEN.replace("PEOPLE", ", ".join(PEOPLE)).replace("PLACES", PLACES),
-                "review": _VERB_REVIEW, "repair": _VERB_REPAIR},
+                "review": _VERB_REVIEW,
+                "repair": _VERB_REPAIR.replace("PEOPLE", ", ".join(PEOPLE)).replace("PLACES", PLACES)},
     "notes": (
         "Spanish (owner, 2026-12-15): Peninsular, with vosotros and without voseo. The form "
         "column has the bare verb form (hablo, he hablado, hable), without subject pronoun or "

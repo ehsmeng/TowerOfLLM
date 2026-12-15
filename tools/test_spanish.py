@@ -137,6 +137,8 @@ IR = ([kk("no-table-tags", "table-tags"), kk("ir", "infinitive"), kk("yendo", "g
          kk("me voy", "first-person", "indicative", "present", "singular"),
          kk("vete", "imperative", "informal", "second-person", "singular"),
          kk("irte", "combined-form", "infinitive", "object-second-person", "object-singular"),
+         kk("idle", "combined-form", "error-unrecognized-form", "imperative", "second-person", "singular"),
+         kk("idx", "error-unrecognized-form", "indicative", "present"),
          kk("-", "combined-form", "imperative", "second-person", "singular")])
 HABER = ([kk("haber", "infinitive"), kk("habido", "participle", "past")]
          + table(["indicative", "present"], "he has ha hemos habéis han")
@@ -166,8 +168,8 @@ class Verbs(unittest.TestCase):
             "tú": ["ve"], "usted": ["vaya"], "nosotros/nosotras": ["vamos"],
             "vosotros/vosotras": ["id"], "ustedes": ["vayan"]})
         self.assertEqual(p["participles"], {"gerund": ["yendo"], "past": ["ido"]})
-        self.assertLessEqual({"vete", "irte", "ida", "fuera", "irse"}, set(p["forms"]))
-        self.assertFalse({"vás", "andá", "fuere", "me voy", "-"} & set(p["forms"]))
+        self.assertLessEqual({"vete", "irte", "idle", "ida", "fuera", "irse"}, set(p["forms"]))
+        self.assertFalse({"vás", "andá", "fuere", "idx", "me voy", "-"} & set(p["forms"]))
 
     def test_perfect_is_built_from_haber(self):
         cells = VL.expected(INDEX["ir"], INDEX)["preterito_perfecto"]
@@ -181,7 +183,7 @@ class Verbs(unittest.TestCase):
         self.assertEqual(cells["preterito_indefinido"], {"él/ella/usted": ["hubo"]})
         self.assertNotIn("imperativo", cells)
         self.assertTrue(uses_form("Hay pan en casa.", "ha / hay", "haber", "habido", VL))
-        self.assertFalse(uses_form("He comido.", "ha / hay", "haber", "habido", VL))
+        self.assertFalse(uses_form("Ella ha comido.", "ha / hay", "haber", "habido", VL))
         for verb in ("haber", "poder", "deber", "gustar"):
             self.assertIn("Leave out the imperativo", VL.verb_hint(verb))
         self.assertEqual(VL.verb_hint("ir"), "")
@@ -195,6 +197,7 @@ class Verbs(unittest.TestCase):
                          ({"tú": ["está / estate"], "vosotros/vosotras": ["x"]}, {}))
         self.assertEqual(imperative("saber", "sabe"), ({"vosotros/vosotras": ["x"]}, {"imperativo": ["tú"]}))
         self.assertTrue(uses_form("Estate quieto, Pablo.", "está / estate", "estar", "estado", VL))
+        self.assertFalse(uses_form("Está quieto, Pablo.", "está / estate", "estar", "estado", VL))
 
     def test_keep_and_entry_base(self):
         p = INDEX["ir"]
@@ -228,8 +231,11 @@ class Verbs(unittest.TestCase):
         self.assertFalse(uses_form("Vete a casa.", "ve", "ir", "ido", VL))
 
     def test_prompts(self):
-        self.assertIn(", ".join(ES.PEOPLE), VL.prompts["gen"])
-        self.assertNotIn("PEOPLE", VL.prompts["gen"])
+        for key in ("gen", "repair"):
+            self.assertIn(", ".join(ES.PEOPLE), VL.prompts[key])
+            self.assertIn(ES.PLACES, VL.prompts[key])
+            self.assertNotIn("PEOPLE", VL.prompts[key])
+            self.assertNotIn("PLACES", VL.prompts[key])
         for t in VL.tense_ids:
             self.assertIn(t, VL.prompts["gen"])
 
