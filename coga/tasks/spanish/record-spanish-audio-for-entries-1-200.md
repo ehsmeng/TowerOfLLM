@@ -196,20 +196,33 @@ The blackboard is a notepad to be written to often as the human and agent works 
 ## Progress
 
 - Step 1 done: the owner picked **C, sharvard-f** (2026-12-15); installed as `tools/ref_es.wav`.
-- Step 2 done on hub branch `spanish-audio`, **uncommitted**: `es` in `tools/audio.py`, tests,
-  `spanish/homophones.txt`, `spanish/spelling.txt`. 464 tests OK.
-- Step 3 done (2026-12-15): entries 1-10 recorded, **not pushed, not committed**, in
-  `~/TowerOfLLM-Spanish-audio/audio/` (worktree, detached HEAD); logs in `~/TowerOfLLM-Spanish-audio-logs`.
-  **Waiting for the owner to listen and approve.**
-- Finalize, once approved: commit the hub branch; commit the 10 mp3s; run 11-200 detached with `--push`
-  (same command as below without `--range`). Expect about 10-11 h (8.8 s per line, 4,324 lines). One job only.
+- Step 2 done: `es` in `tools/audio.py`, tests, `spanish/homophones.txt`, `spanish/spelling.txt`, committed and
+  pushed on hub branch `spanish-audio` (main merged in; 464 tests OK). No PR yet.
+- Step 3 done: the owner **approved the 1-10 trial unchanged** (2026-12-15, asked in the finalize session):
+  voice, 0.9x, levels and pauses stay. Pushed to TowerOfLLM-Spanish as be7048e.
+- Finalize, **11-200 recording now** (started 2026-12-15 23:36, detached, `--push` every 10 words). PID 3222478.
+  Expect about 10.6 h (8.8 s per line, 4,324 lines), so done around 10:15 on 2026-12-16.
+  - Runs from the hub worktree `~/TowerOfLLM-spanish-hub` (branch `spanish-audio`): do not edit `tools/audio.py`
+    there or switch its branch while it runs. mp3s go to `~/TowerOfLLM-Spanish-audio` (detached HEAD).
+  - Log: `~/TowerOfLLM-Spanish-audio-logs/run.log` (also `run.out`, `REVIEW.md`).
+  - Status and resume, both from `~/TowerOfLLM-spanish-hub` (resume skips finished mp3s):
 
-      LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8 setsid nohup .venv/bin/python tools/audio.py run \
-        spanish --repo ~/TowerOfLLM-Spanish-audio --range 1-10 --device cuda --asr torch >> ~/TowerOfLLM-Spanish-audio-logs/run.out 2>&1 &
+        ~/TowerOfLLM/.venv/bin/python tools/audio.py status spanish --repo ~/TowerOfLLM-Spanish-audio
+        LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8 setsid nohup ~/TowerOfLLM/.venv/bin/python tools/audio.py run \
+          ~/TowerOfLLM-spanish-hub/spanish --repo ~/TowerOfLLM-Spanish-audio --device cuda --asr torch --push \
+          >> ~/TowerOfLLM-Spanish-audio-logs/run.out 2>&1 < /dev/null &
+
+- Still to do after the run:
+  1. `status` shows 200, `check-push` clean.
+  2. The owner listens to `REVIEW.md`; re-record what they flag (`run --entries N --redo`).
+  3. Spanish voice and lessons into `course/audio`; "no audio yet" in the repo context; "audio follows" in the
+     TowerOfLLM-Spanish README.
+  4. Hub PR, merged; remove both worktrees; `coga mark done`.
 
 ## Dev
 
 branch: spanish-audio
+worktree: ~/TowerOfLLM-spanish-hub
 
 ## Trial results (1-10, 132 lines)
 
