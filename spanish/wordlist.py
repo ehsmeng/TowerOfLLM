@@ -386,6 +386,7 @@ _VERB_EXCEPTIONS = {
             "always singular: hay, había, habrá dos coches."),
     },
     "poder": {"imperative": False, "hint": _NO_IMPERATIVE},
+    "deber": {"imperative": False, "hint": _NO_IMPERATIVE},
     "gustar": {
         "imperative": False,
         "hint": _NO_IMPERATIVE + (
@@ -688,8 +689,8 @@ VERBS = {
         "Spanish (owner, 2026-12-15): Peninsular, with vosotros and without voseo. The form "
         "column has the bare verb form (hablo, he hablado, hable), without subject pronoun or "
         "que; the imperative is affirmative only. `participles` holds the gerund and the past "
-        "participle. Rows without a natural use are left out: poder and gustar have no "
-        "imperative; haber has none either, has only the third person singular in the perfect "
+        "participle. Rows without a natural use are left out: poder, deber and gustar have "
+        "no imperative; haber has none either, has only the third person singular in the perfect "
         "(ha habido) and the simple past (hubo), and shows 'ha / hay' in the present. kaikki "
         "has no compound tenses, so the perfect is checked against haber's present plus the "
         "participle."),

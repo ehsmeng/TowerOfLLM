@@ -182,7 +182,8 @@ class Verbs(unittest.TestCase):
         self.assertNotIn("imperativo", cells)
         self.assertTrue(uses_form("Hay pan en casa.", "ha / hay", "haber", "habido", VL))
         self.assertFalse(uses_form("He comido.", "ha / hay", "haber", "habido", VL))
-        self.assertIn("Leave out the imperativo", VL.verb_hint("poder"))
+        for verb in ("haber", "poder", "deber", "gustar"):
+            self.assertIn("Leave out the imperativo", VL.verb_hint(verb))
         self.assertEqual(VL.verb_hint("ir"), "")
 
     def test_keep_and_entry_base(self):
