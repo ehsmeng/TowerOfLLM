@@ -78,7 +78,7 @@ comments left.
 `json/verbs.json`; all Spanish behaviour is in `VERBS` in `spanish/wordlist.py`.
 
 - 20 verbs, like German and French: the top 10 are all irregular. The first
-  regular ones are deber (#13) and hablar (#14); there is no regular -ir verb
+  regular ones are deber (#14) and hablar (#15); there is no regular -ir verb
   (vivir is #24).
 - Tenses, 8: presente, pretérito perfecto, pretérito indefinido, imperfecto,
   futuro, condicional, presente de subjuntivo, imperativo. Labels are Spanish
@@ -103,10 +103,12 @@ comments left.
   `combined-form`; a reflexive table (me voy, vete) follows its own infinitive
   inside the verb's record; there is no compound perfect, so it is checked as
   haber's present plus the participle; old or misspelt pages (her, seer, hechar,
-  podrir) claim forms of common verbs and are not indexed (`verb_keep`).
+  podrir) claim forms of common verbs and are not indexed (`verb_keep`). dame and
+  dale are tagged `error-unrecognized-form` but are good forms, and count for dar.
 - Cost (Opus 5.5 high): ranking $0.39, pilot of haber and hablar $0.34, the other
-  18 verbs $3.36; $4.09 in all. 0 kaikki mismatches in 909 forms. One flag stayed
+  18 verbs $3.36, re-rank after the code review $0.02; $4.11 in all. 0 kaikki mismatches in 909 forms. One flag stayed
   open (estar, above) and was settled by hand.
+- For "ha / hay" and "está / estate" the check wants hay and estate in the example.
 - After the run the estar and saber cells and 13 translations were edited by hand,
   in `cache/verbs/spanish/` too, so a re-run from that cache reproduces
   `verbs.json`. `--force` would lose the translation edits.
