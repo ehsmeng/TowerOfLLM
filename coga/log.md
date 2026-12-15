@@ -820,3 +820,4 @@
 2026-12-15 07:29 v1 [spanish/generate-spanish-content-for-entries-1-200] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-15 07:29 v1 [spanish/generate-spanish-content-for-entries-1-200] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-15 07:29 v1 [spanish/generate-spanish-content-for-entries-1-200] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-15 12:07 v1 [spanish/generate-spanish-content-for-entries-1-200] [agent:claude] advanced to step 2 (peer-review) → codex

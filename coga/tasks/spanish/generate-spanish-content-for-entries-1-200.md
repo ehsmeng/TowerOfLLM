@@ -26,7 +26,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 agent: claude
@@ -242,5 +242,56 @@ Generate 11-200 $11.88 | grain $0.43 | flags $0.85 | audit $0.84 | flags again $
   review flags, REVIEW notes or hunspell hits. 200 entries, 2,128 sentences (59 ahead), 239 concepts.
 - Agent read all sentences and concepts; hand edits to él, al, del, mis, uno (committed locally).
 - spanish/content-generation context, coga/context.md and README updated on the branch.
-- WAITING: owner reads 1-200. Then: push ../TowerOfLLM-Spanish, rebase + push the hub branch,
-  write ## PR, coga bump. Course repo is NOT pushed yet.
+- Owner approved 1-200 on 2026-12-15; ../TowerOfLLM-Spanish pushed (main at 27b5eec).
+- Hub branch rebased and pushed. No production change under tools/.
+
+## Handoff for peer review
+
+Review the hub branch: hooks in spanish/wordlist.py, tools/test_spanish.py, the new context.
+The generated JSON lives in the course repo and is already pushed with the owner's approval.
+Remaining for the ticket after review: PR and merge. Stages 4-6 (verbs, PDF, audio) are out of scope.
+
+## PR
+
+```yaml
+title: Add Spanish content hooks and document entries 1-200
+author: claude
+author_evidence: Implement session ran in Claude Code (Claude Opus 5.5).
+head: 2c10da3281beec3512f9d55d506650e5a8181b87
+base: 111f65c40d9613d457ca775e4b6934bb9698d692
+depth: deep
+rationale: No code review has run yet; the hooks decide what generated Spanish text the checker accepts.
+implementation: Adds the Spanish content hooks (strict RAE 2010 spelling, inverted marks, al/del, y/e and o/u checks, typography, hunspell es_ES review flag, fixed cast, prompts) with tests, and documents the 1-200 run.
+deviations: None from the ticket. Five entries were edited by hand after the repair passes (in the course repo).
+limitations: Leismo, a missing personal a and Latin American usage are left to the reviewer pass, not code. No native-speaker check of the content.
+files:
+  README.md: Spanish status line now says entries 1-200 are written.
+  coga/context.md: Spanish status, test count and the new context in the list.
+  coga/contexts/spanish/content-generation/SKILL.md: New context with decisions, hooks, cost and known gaps.
+  spanish/wordlist.py: The content hooks, cast and prompts.
+  tools/test_spanish.py: Tests for those hooks.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: Peer review is the next workflow step.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 2c10da3281beec3512f9d55d506650e5a8181b87
+    base: 111f65c40d9613d457ca775e4b6934bb9698d692
+    detail: 446 tests, all OK.
+  - command: .venv-tools/bin/python -m tools.checker spanish --repo ../TowerOfLLM-Spanish --from 1 --to 200
+    status: passed
+    head: 2c10da3281beec3512f9d55d506650e5a8181b87
+    base: 111f65c40d9613d457ca775e4b6934bb9698d692
+    detail: 0 problems, course repo at 27b5eec.
+  - command: .venv-tools/bin/python -m tools.schema validate spanish --repo ../TowerOfLLM-Spanish
+    status: passed
+    head: 2c10da3281beec3512f9d55d506650e5a8181b87
+    base: 111f65c40d9613d457ca775e4b6934bb9698d692
+    detail: 0 errors, course repo at 27b5eec.
+  - command: main-versus-branch dump from course/new-language
+    status: not-run
+    detail: Nothing under tools/ changed except a new test file, so other courses cannot change.
+```
