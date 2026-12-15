@@ -51,7 +51,9 @@ Nothing under `tools/` changed except that test file.
   violation; names are skipped. It flagged nothing in 1-200.
 - `PROMPT`, `PEOPLE`, `CITIES`, `PLACES`, `NOT_CAST`. No `VERBS` yet (stage 4).
 - Not caught by code, so the reviewer's job: leísmo, a missing personal a,
-  Latin American usage, and a wrong accent pair (tu/tú, si/sí) when both known.
+  Latin American usage, a wrong accent pair (tu/tú, si/sí) when both known, and
+  a capital on a common word in mid-sentence ("Pero ¿Qué es?"): as for French,
+  the checker does not flag a case-only change.
 
 ## Cost and run (1-200, 2026-12-15, Opus 5.5 high)
 
