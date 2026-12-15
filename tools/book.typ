@@ -528,9 +528,9 @@
   })
   if vb.participles.len() > 0 {
     set text(font: sans, size: 7.8pt, fill: muted)
-    // participles (German "past", French "present") and, as Hebrew has none, the infinitive
+    // participles (German "past", French "present"), the Spanish gerund and, as Hebrew has none, the infinitive
     vb.participles.pairs().map(((k, f)) => {
-      if k == "infinitive" [infinitive] else [#k participle]
+      if k in ("infinitive", "gerund") [#k] else [#k participle]
       [ #text(font: serif, size: 10pt, fill: ink, quoted(f))]
     }).join(h(1.5em))
   }
