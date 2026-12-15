@@ -12,8 +12,8 @@ frequency-ordered "n+1" book with example sentences and grammar notes, plus one
 audio file per word entry. There are two courses so far, German (the first)
 and French, and a Hebrew proof of concept (book 1 = 200 words,
 right to left, every form with niqqud), and Korean started (entries 1-100 generated and pushed;
-book 1 = 100 words, casual and polite), and Spanish started (Spain Spanish; word list
-signed off, no entries yet; book 1 = 200 words). Every language mirrors the same layout and reuses the
+book 1 = 100 words, casual and polite), and Spanish started (Spain Spanish; entries 1-200
+generated; book 1 = 200 words, no PDF or audio yet). Every language mirrors the same layout and reuses the
 language-neutral code in `tools/`.
 
 - Two kinds of repo. This hub (TowerOfLLM) holds `tools/`, `coga/`, and each
@@ -63,7 +63,7 @@ language-neutral code in `tools/`.
   `tools.schema` (`validate`), `tools.checker`, `tools.contrib`
   (reader-contributed sentences), `tools.pdf`, `tools/audio.py`.
 - Tests: `.venv-tools/bin/python -m unittest discover tools` (fixture
-  `docs/example/german`; no course repo needed; 437 tests, all OK). They need
+  `docs/example/german`; no course repo needed; 446 tests, all OK). They need
   their own venv built from `requirements.txt`, one-time:
   `uv venv -p 3.11 .venv-tools && uv pip install -p .venv-tools/bin/python -r requirements.txt`.
   Don't run them in `.venv`: that is the pinned audio venv
@@ -72,7 +72,7 @@ language-neutral code in `tools/`.
   failure is the wrong environment, not a pre-existing bug.
 - Focused contexts to attach under a ticket's `contexts:` when relevant:
   `german/word-list`, `french/word-list`, `hebrew/word-list`, `korean/word-list`, `spanish/word-list`, `german/content-generation`,
-  `french/content-generation`, `hebrew/content-generation`, `korean/content-generation`, `course/new-language`
+  `french/content-generation`, `hebrew/content-generation`, `korean/content-generation`, `spanish/content-generation`, `course/new-language`
   (adding a language; proving the others did not change), `course/repos`,
   `course/book-pdf`, `course/audio`.
 
