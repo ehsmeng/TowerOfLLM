@@ -14,6 +14,11 @@ EXPORT_URL = "https://downloads.tatoeba.org/exports/per_language/spa/spa_sentenc
 
 HERE = Path(__file__).resolve().parent
 
+# The book (tools/pdf.py), owner decisions 2026-12-15: ñ is a letter after n in
+# the indexes (antes, año), and no word in a sentence is split at a line end.
+INDEX_LETTERS = {"ñ": "n"}
+HYPHENATE = False
+
 # One-letter forms that are words; "e" and "u" are "y" and "o" before i- / o-.
 SHORT_WORDS = {"a", "e", "o", "u", "y"}
 

@@ -31,6 +31,11 @@ and may define (all optional; the defaults fit a cased Latin-script language):
     NOTES: str                            # extra sentence(s) for the words.json `notes`
     DIRECTION: str = "ltr"                # writing direction ("rtl" for Hebrew); read by
                                           # the book/audio tools, not here
+    INDEX_LETTERS: dict[str, str] = {}    # letters the book's indexes file on their own,
+                                          # after the given letter (Spanish {"ñ": "n"});
+                                          # read by tools.pdf
+    HYPHENATE: bool = True                # False: the book never splits a word in a
+                                          # sentence or its translation; read by tools.pdf
 
 Pipeline (each step is documented in the words.json `notes` it writes):
 

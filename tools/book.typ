@@ -16,6 +16,9 @@
 // space), so readers see where one pointed word ends and the next begins
 // (owner, 2026-12-13).
 #let RTL_SPACE = 150%
+// false: sentences and their translations break only between words (owner,
+// 2026-12-15, for Spanish: "ca-sa", "Ma-drid" are hard on a beginner).
+#let HYPHENATE = D.language.at("hyphenate", default: true)
 #let B = D.book
 
 // ---------------------------------------------------------------- palette
@@ -193,6 +196,7 @@
     }
   }
   set par(justify: false)
+  set text(hyphenate: HYPHENATE)
   grid(columns: (1fr, 1fr), column-gutter: 5mm, row-gutter: row-gap, ..cells)
 }
 
@@ -269,15 +273,19 @@
   context {
     let num = text(size: 34pt, fill: accent, number-type: "lining", str(e.order))
     let indent = measure(num).width + 4mm
-    // niqqud hangs below the line, and a Hangul headword sits low: both need more room
-    set par(justify: false, leading: if RTL { 0.9em } else if HANGUL { 0.7em } else { 0.5em }, hanging-indent: indent)
+    // room for what hangs below the headword: niqqud, low Hangul, Latin descenders (y, qué)
+    set par(justify: false, leading: if RTL { 0.9em } else if HANGUL { 0.7em } else { 1em }, hanging-indent: indent)
     num; h(4mm); text(size: 30pt, weight: "semibold", target(e.form))
     linebreak()
     let translit = e.at("translit", default: none)
     if translit != none { text(size: 12.5pt, fill: muted, translit); text(size: 12.5pt, fill: faint)[ · ] }
-    text(size: 12.5pt, style: "italic", fill: muted, e.translation)
+    let translation = text(size: 12.5pt, style: "italic", fill: muted, e.translation)
+    if RTL or HANGUL { translation } else {
+      // a translation of two lines keeps normal spacing (German etwa): the 1em is for the headword
+      box(width: 100% - indent, { set par(leading: 0.5em, hanging-indent: 0pt); translation })
+    }
   }
-  v(0.6em)
+  v(if RTL or HANGUL { 0.6em } else { 0.4em })   // Latin: given back for the 1em above, so fewer pages spill
   line(length: 100%, stroke: 0.5pt + rule-c)
   v(-0.55em)
   {
@@ -483,6 +491,7 @@
 #let tense-table(t) = block(breakable: false, width: 100%, above: 1.5em, below: 0.4em, {
   block(below: 0.7em, sticky: true, label-caps(t.label, size: 6.8pt))
   set par(justify: false, leading: 0.45em)
+  set text(hyphenate: HYPHENATE)
   let cells = ()
   for r in t.forms {
     let row = ()
@@ -547,7 +556,9 @@
 })
 
 // Index headings: an accented or ligature initial files under its base letter,
-// matching the sort order from tools/pdf.py (sort_key).
+// matching the sort order from tools/pdf.py (sort_key), unless the language
+// counts it as a letter of its own (Spanish Ñ).
+#let own-initials = D.language.at("index_letters", default: ())
 #let initial-fold = (
   "À": "A", "Á": "A", "Â": "A", "Ã": "A", "Ä": "A", "Å": "A", "Æ": "A", "Ç": "C",
   "È": "E", "É": "E", "Ê": "E", "Ë": "E", "Ì": "I", "Í": "I", "Î": "I", "Ï": "I",
@@ -568,7 +579,7 @@
     for x in D.index {
       let c = x.form.codepoints().first()
       let first = upper(c)   // a letter without its niqqud
-      let first = initial-fold.at(first, default: first)
+      if first not in own-initials { first = initial-fold.at(first, default: first) }
       // before upper(): upper("ß") is two characters, and to-unicode takes one
       let cp = str.to-unicode(c)
       if cp >= 0xAC00 and cp <= 0xD7A3 {   // a Hangul syllable files under its initial consonant
