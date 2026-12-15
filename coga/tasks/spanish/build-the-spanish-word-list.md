@@ -2,6 +2,11 @@
 title: Build the Spanish word list
 status: draft
 owner: ehsmeng
+contexts:
+- german/word-list
+- french/word-list
+- course/repos
+- course/new-language
 workflow:
   name: code/with-review
   steps:
@@ -27,7 +32,33 @@ step: 1 (implement)
 
 ## Description
 
-Build the Spanish word list (code es) and stand up the course repo TowerOfLLM-Spanish. Model it on French, not Hebrew or Korean.
+Build the Spanish word list (code es): json/words.json with 5,000 ranked forms, the same size as French and German, in the course repo TowerOfLLM-Spanish next to the hub. Book 1 covers forms 1-200 (`[[books]]` id `1-200`), but the course is expected to grow, so nothing may be built for 200 words only.
+
+Spanish has much more in common with French than with Hebrew or Korean (owner, 2026-12-14): Latin script, Tatoeba corpus, inflected forms written as separate words. Model `spanish/` on `french/` (`language.toml`, `wordlist.py`, `names.txt`, `order.txt`), not on the Hebrew or Korean machinery. No new hooks or `tools/` changes should be needed; if one is, it gets a neutral default and the proof in `course/new-language`.
+
+Done means: the course repo is stood up (stage 1 below); words.json has 5,000 forms and passes `tools.schema validate`; names screened; the owner signed off the learning order of 1-200; German, French, Hebrew and Korean are unchanged, shown by the checks in `course/new-language` § "Proving the other courses did not change" (no diff in published lists or learning order, tests pass; finished lists are never rebuilt, not even in memory); a spanish/word-list context records the decisions and is listed in `coga/context.md`; hub PR merged.
+
+### Stage 1: course repo
+
+The owner created github.com/ehsmeng/TowerOfLLM-Spanish and cloned it to `../TowerOfLLM-Spanish` (empty, no commits, 2026-12-14). Follow the `course/repos` checklist from step 3: README (adapted from German's, "Status: in progress") and verbatim LICENSE, first push with `git -C ../TowerOfLLM-Spanish push -u origin main`, GitHub description/homepage/topics, and the hub `README.md` § Repos and `coga/context.md` mentions (including the Spanish contexts once they exist).
+
+### Owner decisions (2026-12-14)
+
+- Variety: Peninsular (Spain) Spanish. vosotros forms are taught; Spain vocabulary (coche, ordenador, móvil); a Castilian voice later. Do not filter out vosotros forms.
+- Enclitic pronouns stay whole: dámelo, decirte, hacerlo are entries of their own, like written Spanish. No clitic splitting of attached pronouns.
+- word_count 5000, book 1 = 1-200. Expect expansion.
+
+### Requirements
+
+- Source: Tatoeba `spa` export (CC BY 2.0 FR), counts only, `source` in language.toml as for French. Cross-check the top 1,000 against an independent frequency list (sanity only, never a source if its licence is not compatible) and report the misses.
+- Tokenizing: inverted marks ¿ ¡, «», and accented letters (á é í ó ú ü ñ) must tokenize cleanly. Case folding of sentence-initial capitals as in French.
+- Bring to the owner, with corpus examples and counts, before the order is final:
+  - contractions `al` and `del`: whole forms (proposed) or split into a + el, de + el;
+  - accent-only pairs where Tatoeba has missing-accent misspellings (esta/está, el/él, tu/tú, si/sí, que/qué, como/cómo, solo/sólo): what is genuine homography and what is noise; the RAE 2010 rule drops the accent on solo and demonstratives, so propose which spelling counts;
+  - reorder_exempt: German has ja/nein, French none; propose for sí/no;
+  - usted/ustedes and Latin American-only forms (voseo vos/tenés, regional vocabulary) that turn up in Tatoeba: kept by frequency or excluded given the Peninsular choice;
+  - numbers (veintiún, dieciséis are single words; compound numbers written with y);
+  - the opening order of 1-200.
 
 ## Context
 
