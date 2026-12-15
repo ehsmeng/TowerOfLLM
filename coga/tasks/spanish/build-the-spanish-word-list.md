@@ -1,6 +1,6 @@
 ---
 title: Build the Spanish word list
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - german/word-list
@@ -27,7 +27,6 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 4 (review)
 agent: claude
 ---
 
