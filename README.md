@@ -20,7 +20,7 @@ information section talking about it.
 
 This repo (the hub) holds the language-neutral tools (`tools/`), the task
 coordination (`coga/`), and each language's inputs in `<lang>/` (e.g.
-`german/`, `french/`, `hebrew/`, `korean/`: `language.toml`, `order.txt`, `wordlist.py`,
+`german/`, `french/`, `hebrew/`, `korean/`, `spanish/`: `language.toml`, `order.txt`, `wordlist.py`,
 `names.txt`, plus optional per-language files). Each course is published in its own
 repo, with its outputs at the root (`json/`, `audio/`, the book PDFs):
 
@@ -28,6 +28,7 @@ repo, with its outputs at the root (`json/`, `audio/`, the book PDFs):
 - French: [TowerOfLLM-French](https://github.com/ehsmeng/TowerOfLLM-French)
 - Hebrew (in progress; a 100-word right-to-left proof of concept): [TowerOfLLM-Hebrew](https://github.com/ehsmeng/TowerOfLLM-Hebrew)
 - Korean (in progress; word list done, first book 100 words): [TowerOfLLM-Korean](https://github.com/ehsmeng/TowerOfLLM-Korean)
+- Spanish (in progress; word list done, first book 200 words): [TowerOfLLM-Spanish](https://github.com/ehsmeng/TowerOfLLM-Spanish)
 
 Every tool takes the language's input directory and `--repo`, a checkout of
 the course repo, e.g.

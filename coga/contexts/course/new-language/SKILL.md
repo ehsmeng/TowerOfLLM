@@ -37,7 +37,7 @@ Run everything from the hub with `.venv-tools/bin/python`, except audio (`.venv`
 - Stage 2 sets entry and mp3 filenames, so nothing after it may start before
   the sign-off. Decisions to bring to the owner: what counts as one form
   (clitics, particles, spelling variants), what is excluded, which forms are
-  `reorder_exempt` (German ja/nein, French none), and the opening order.
+  `reorder_exempt` (German ja/nein, French none, Spanish sí), and the opening order.
   Read `german/word-list`, `french/word-list` and `hebrew/word-list` for what
   was decided and why; `docs/format.md` for the file rules.
 - Stage 2 trap: auto-excluding a name's genitive-s form must apply only to

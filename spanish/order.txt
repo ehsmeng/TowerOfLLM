@@ -1,0 +1,98 @@
+# Spanish learning order: the forms whose position differs from frequency order.
+# Applied by `python -m tools.frequency spanish`; do not hand-edit words.json.
+#
+# Format: one form per line, in learning order, starting at position 1.
+# `@N` makes the next form go to position N. Every position not listed here is
+# filled by the remaining forms in frequency order. The validator limits each
+# form to max_reorder (50) positions from its frequency rank, except the
+# reorder_exempt form in language.toml ("sí"), which may move earlier without limit.
+#
+# Frequency ranks in comments are from the 2026-12-15 build.
+
+# --- first sentences: ¿Está él? Sí. / No, no está. Ella está aquí. Yo estoy en casa. ---
+él         # 22
+está       # 24
+no         # 5
+sí         # 174 (exempt)
+ella       # 30
+aquí       # 56 (earliest allowed: 6)
+yo         # 33
+estoy      # 45
+en         # 7
+casa       # 51
+
+# --- ser, articles, possessives: Él es ... Es una casa. Ella está muy bien. Mi casa ... ---
+es         # 8
+un         # 9
+una        # 14
+y          # 13
+bien       # 65 (earliest allowed: 15)
+muy        # 36
+mi         # 20
+el         # 4
+la         # 2
+
+# --- questions and demonstratives: ¿Qué es esto? Eso no es nada. Esta es tu casa. ---
+qué        # 23
+esto       # 71 (earliest allowed: 21)
+eso        # 44
+este       # 31
+esta       # 37
+tu         # 39
+son        # 38
+de         # 1
+tiempo     # 61
+nada       # 63
+pero       # 40
+que        # 3
+
+# --- soy, tener, querer, hoy; ¿Quién ...? ¿Dónde ...? ---
+soy        # 82 (earliest allowed: 32)
+día        # 83 (earliest allowed: 33)
+tengo      # 47
+tiene      # 34
+los        # 11
+las        # 17
+con        # 18
+hoy        # 89 (earliest allowed: 39)
+a          # 6
+quiero     # 59
+al         # 27
+del        # 29
+quién      # 94 (earliest allowed: 44)
+se         # 10
+me         # 12
+dónde      # 97 (earliest allowed: 47)
+
+# --- the frequent function words pushed back above; tú, ¿Cómo estás?, ¿Tienes ...? ---
+por        # 15
+para       # 21
+lo         # 16
+su         # 19
+tú         # 102 (earliest allowed: 52)
+más        # 25
+te         # 26
+le         # 28
+si         # 32
+como       # 35
+estás      # 108 (earliest allowed: 58)
+cómo       # 76
+tienes     # 105
+
+# --- as early as allowed (frequency order fills the gaps) ---
+@68
+libro      # 118 (earliest allowed: 68)
+@75
+usted      # 125 (earliest allowed: 75)
+eres       # 126 (earliest allowed: 76)
+@79
+hombre     # 129 (earliest allowed: 79)
+@103
+agua       # 153 (earliest allowed: 103)
+@108
+nosotros   # 158 (earliest allowed: 108)
+@116
+coche      # 166 (earliest allowed: 116)
+@137
+mujer      # 187 (earliest allowed: 137)
+# from here on, frequency order (the forms pushed back above come first)

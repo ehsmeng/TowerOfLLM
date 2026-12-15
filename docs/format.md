@@ -105,7 +105,7 @@ frequency list). `language.toml` `max_reorder` (50 for German) limits how far
 a word may move: `|order − frequency_rank| ≤ max_reorder`. The exception is
 the forms listed in `language.toml` `reorder_exempt`, which may move earlier
 without limit. Each language decides its own list: German exempts `ja` and
-`nein`; French and Korean exempt none (`reorder_exempt = []`); Hebrew exempts `כֵּן` and `לֹא`.
+`nein`; French and Korean exempt none (`reorder_exempt = []`); Hebrew exempts `כֵּן` and `לֹא`; Spanish exempts `sí`.
 
 The reorders live in `<lang>/order.txt`, a short, reviewable list of forms in
 learning order (with `@N` to jump to position N), applied by

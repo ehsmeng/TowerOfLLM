@@ -1,7 +1,8 @@
 """Tests for the optional tools/frequency.py hooks (SHORT_WORDS, SHARED, SCRIPT,
 TOKEN_RE, preprocess, read_corpus, DEDUPE, registers), the French hooks in french/wordlist.py (elision,
 inversion, numbers, 1990 spelling) and the Hebrew hooks in hebrew/wordlist.py
-(niqqud from nakdan output, prefixes, names) and the Korean hooks in korean/
+(niqqud from nakdan output, prefixes, names), the Spanish hooks in spanish/wordlist.py
+(spelling, capitals, exclusions) and the Korean hooks in korean/
 (subtitle reading, forms and registers from Kiwi's morphemes); neither the
 nakdan nor Kiwi is run."""
 
@@ -234,6 +235,49 @@ class FrenchHooks(unittest.TestCase):
         self.assertEqual(self.fr.modernize("Dieu"), "Dieu")
         self.assertTrue(self.fr.is_excluded("Tom"))
         self.assertFalse(self.fr.is_excluded("France"))
+
+
+class SpanishHooks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.es = load_language_module(REPO / "spanish")
+
+    def words(self, text: str) -> list[str]:
+        return [t for t, _ in tokens(text, self.es)]
+
+    def test_inverted_marks_quotes_and_accents(self):
+        self.assertEqual(self.words("¿Está «él» aquí? ¡Sí, mañana!"),
+                         ["Está", "él", "aquí", "Sí", "mañana"])
+        self.assertEqual(self.words("Un pingüino u otro"), ["Un", "pingüino", "u", "otro"])
+
+    def test_sentence_capital_folds_after_inverted_mark(self):
+        c = count_forms(["¿Qué es?", "No sé qué es.", "Pero ¡qué día!"], self.es)
+        self.assertEqual(c.forms["qué"], 3)
+        self.assertNotIn("Qué", c.forms)
+
+    def test_attached_pronouns_and_contractions_stay_whole(self):
+        self.assertEqual(self.words("dámelo al decirte del hacerlo"),
+                         ["dámelo", "al", "decirte", "del", "hacerlo"])
+
+    def test_spelling(self):
+        cases = {"sólo": "solo", "Éste": "Este", "aquéllas": "aquellas", "guión": "guion",
+                 "ó": "o", "fué": "fue", "video": "vídeo", "navidad": "Navidad"}
+        for old, new in cases.items():
+            self.assertEqual(self.es.modernize(old), new, old)
+        for kept in ["tú", "sí", "él", "está", "qué", "cómo", "aún", "mí", "té", "sé", "dé", "más"]:
+            self.assertEqual(self.es.modernize(kept), kept, kept)
+
+    def test_spelling_map_is_one_way(self):
+        for old, new in self.es.MODERN.items():
+            self.assertNotIn(new, self.es.MODERN, f"{old} -> {new}")
+
+    def test_fold_lower_and_names(self):
+        self.assertEqual(self.es.modernize("Estados"), "estados")
+        self.assertEqual(self.es.modernize("Dios"), "Dios")
+        for form in ["Tom", "vos", "computadora"]:
+            self.assertTrue(self.es.is_excluded(form), form)
+        for form in ["España", "vosotros", "ordenador", "carro"]:
+            self.assertFalse(self.es.is_excluded(form), form)
 
 
 class BuildHooks(unittest.TestCase):
