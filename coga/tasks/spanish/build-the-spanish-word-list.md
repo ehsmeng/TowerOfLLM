@@ -153,6 +153,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/54
 branch: spanish-word-list
 
 ## Owner decisions (2026-12-15, in session)
