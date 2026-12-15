@@ -1,6 +1,6 @@
 ---
 title: Render the Spanish 1-200 book PDF
-status: draft
+status: active
 owner: ehsmeng
 contexts:
 - course/book-pdf
@@ -26,6 +26,7 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+agent: claude
 ---
 
 ## Description
