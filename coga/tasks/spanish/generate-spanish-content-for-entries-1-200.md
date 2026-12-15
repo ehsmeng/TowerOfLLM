@@ -226,3 +226,11 @@ branch: spanish-content-hooks
 
 - Owner approved the 1-10 pilot only. Stop after it: the owner reads it before 11-200 is paid for.
 - Course repo commits stay local (no --push) until the owner approves 1-200.
+- Hooks and tools/test_spanish.py pushed on the branch (446 tests OK). No production change under tools/.
+- Pilot 1-10 done 2026-12-15 (Opus 5.5 high, direct): $0.48, 60 sentences (3 ahead), 8 concepts,
+  0 dropped, checker and validator clean. 5 reviewer warnings open (4 sentences/1 concept), left for
+  `repair flags`/`notes`. Local commit in ../TowerOfLLM-Spanish, not pushed. WAITING: owner reads the pilot.
+- Noted for `audit`: `en` (#9) lists "on" in its translation but has no "on" meaning; dialogue lines use
+  the Spanish dash (—¿Está Nuria? —No.), owner to confirm.
+
+Cost: pilot 1-10 $0.48
