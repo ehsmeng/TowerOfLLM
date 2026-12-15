@@ -1,6 +1,6 @@
 ---
 title: Record Spanish audio for entries 1-200
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - course/audio
