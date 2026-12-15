@@ -26,7 +26,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 agent: claude
@@ -229,6 +229,11 @@ branch: spanish-verb-appendix
 - Exceptions: haber present él = "ha / hay", perfecto and indefinido only the él
   row (ha habido, hubo), no imperative. poder, gustar: no imperative. gustar
   keeps six persons ("¿Te gusto?", "Me gustas").
+- Ranking approved; deber has no imperative either. Pilot: haber + hablar, read
+  and approved.
+- After reading the result: estar tú imperative is "está / estate" ("Estate
+  quieto, Pablo, por favor."); saber has no tú imperative; "you all (formal)"
+  for ustedes throughout. Then approved the push of the course repo.
 
 ## Findings
 
@@ -236,12 +241,65 @@ branch: spanish-verb-appendix
   vos-form / with-vos, attached pronouns combined-form. Reflexive sub-tables
   (me voy, vete) follow the reflexive infinitive inside the same record. There
   is no compound perfect: build it from haber's present + participle.
-- kaikki has junk homograph verbs (her: he/has/ha; seer; hechar; podrir), so the
-  share call must settle them.
+- kaikki has junk homograph verbs (her: he/has/ha; seer; hechar; podrir);
+  verb_keep leaves them out of the index.
 - A stage 5 note: APPENDIX_VERBS = 20 in tools/pdf.py already fits.
 
-## Plan
+## Result (implement step, 2026-12-15)
 
-Hooks + tests -> --rank-only -> pilot of 2 verbs -> owner reads -> the rest ->
-owner reads report -> push course repo -> contexts. Course commits stay local
-until the owner approves.
+- `verbs.json` with 20 verbs (909 forms, one example each) is pushed to
+  TowerOfLLM-Spanish main (aef2caf). Validate: 0 errors; kaikki: 0 mismatches.
+- Cost: ranking $0.39, pilot $0.34, other 18 verbs $3.36; total $4.09.
+- Reviewer: one flag stayed open (estar tú imperative), settled by the owner.
+  The agent read every sentence. The last edits (estar, saber, 13 translations)
+  were by hand, also in cache/verbs/spanish/, and no reviewer saw them.
+- Hub branch pushed: hooks, 8 tests, book.typ label, contexts. Owner still has
+  to merge the PR; no PR yet.
+- Nothing left open for a follow-up here; PDF and audio are stages 5-6.
+
+## PR
+
+```yaml
+title: Spanish verb appendix hooks for 20 verbs in eight tenses
+author: claude
+author_evidence: Implement session ran Claude Opus 5.5 in Claude Code.
+head: 28a2b7e444edd5e56a529e4bfb1c293f91db8307
+base: a806d204358e787287e31b83849336979990d386
+depth: skim
+rationale: New Spanish-only hooks plus a one-line template change; the owner read and approved the generated tables. Read the description for the per-verb exceptions.
+implementation: Adds the VERBS hook dict to spanish/wordlist.py (kaikki paradigm, perfect built from haber, per-verb exceptions, form and example checks, prompts) and prints "gerund" without "participle" in the book. verbs.json itself is already pushed to TowerOfLLM-Spanish.
+deviations: 20 verbs instead of the proposed 10 (owner). deber, poder, gustar and haber have no imperative, saber no tú imperative, and estar shows "está / estate" (owner).
+limitations: Thirteen translations and two cells were edited by hand after the model review. No independent code review yet.
+files:
+  coga/context.md: Status of the Spanish course and the test count.
+  coga/contexts/spanish/content-generation/SKILL.md: Owner decisions, kaikki traps and cost of the appendix.
+  spanish/wordlist.py: The VERBS hooks and prompts.
+  tools/book.typ: Label the gerund as "gerund", not "gerund participle".
+  tools/test_spanish.py: Tests for the verb hooks.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: Code review belongs to a later step of the workflow; the owner has reviewed the generated content only.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: 28a2b7e444edd5e56a529e4bfb1c293f91db8307
+    base: a806d204358e787287e31b83849336979990d386
+    detail: 454 tests, OK.
+  - command: .venv-tools/bin/python -m tools.schema validate spanish --repo ../TowerOfLLM-Spanish
+    status: passed
+    head: 28a2b7e444edd5e56a529e4bfb1c293f91db8307
+    base: a806d204358e787287e31b83849336979990d386
+    detail: 0 errors.
+  - command: PYTHONPATH=. python dump.py OUT COURSES_DIR german french hebrew
+    status: passed
+    head: 28a2b7e444edd5e56a529e4bfb1c293f91db8307
+    base: a806d204358e787287e31b83849336979990d386
+    detail: The proof script of course/new-language; output for main and the branch is identical.
+  - command: python -m tools.pdf LANG --repo COURSE --to 3 --out x.pdf
+    status: passed
+    head: 28a2b7e444edd5e56a529e4bfb1c293f91db8307
+    base: a806d204358e787287e31b83849336979990d386
+    detail: German, French and Hebrew rendered with main and the branch; all 256 pages (90, 92, 74) are pixel-identical at 50 dpi.
+```
