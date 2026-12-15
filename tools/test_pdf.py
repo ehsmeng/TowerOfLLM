@@ -47,6 +47,15 @@ class Helpers(unittest.TestCase):
         self.assertEqual(sorted(["Strasse", "Straße", "Strand"], key=sort_key),
                          ["Strand", "Strasse", "Straße"])
 
+    def test_sort_key_own_letters(self):
+        forms = ["año", "antes", "años", "Ñu", "nube", "ojo", "él", "aquí", "¡Hasta mañana!", "Hasta"]
+        self.assertEqual(sorted(forms, key=lambda f: sort_key(f, {"ñ": "n"})),
+                         ["antes", "año", "años", "aquí", "él", "Hasta", "¡Hasta mañana!",
+                          "nube", "Ñu", "ojo"])
+        self.assertEqual(sorted(["antes", "años", "año"], key=sort_key), ["año", "años", "antes"])
+        for f in ("¿Qué?: what", "It's me", "œil", "Straße"):     # nothing else changes
+            self.assertEqual(sort_key(f, {"ñ": "n"}), sort_key(f))
+
     def test_forms_get_typographic_apostrophes(self):
         m = typeset_strings({"form": "j'étais allé(e)", "base": "aujourd'hui", "order": 3,
                              "participles": {"present": "s'asseyant"}, "id": "it's.an.id",
@@ -207,6 +216,31 @@ class Model(unittest.TestCase):
             out = Path(d) / "t.pdf"
             compile_pdf(m, out)
             self.assertTrue(out.read_bytes().startswith(b"%PDF"))
+
+
+class BookHooks(unittest.TestCase):
+    """INDEX_LETTERS and HYPHENATE in wordlist.py: in the model only when set."""
+
+    def test_model(self):
+        import shutil
+        book = pick_book(load_config(EXAMPLE), None)
+        m = build_model(EXAMPLE, book, to=2)
+        self.assertNotIn("hyphenate", m["language"])
+        self.assertNotIn("index_letters", m["language"])
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "german"
+            shutil.copytree(EXAMPLE, root)
+            (root / "wordlist.py").write_text(
+                "EXPORT_URL = ''\nHYPHENATE = False\nINDEX_LETTERS = {'ñ': 'n'}\n"
+                "def modernize(t): return t\ndef split_clitics(t): return [t]\n"
+                "def is_excluded(f): return False\n", encoding="utf-8")
+            m = build_model(root, book, to=2)
+        self.assertIs(m["language"]["hyphenate"], False)
+        self.assertEqual(m["language"]["index_letters"], ["Ñ"])
+
+    def test_spanish_sets_them(self):
+        es = load_language_module(REPO / "spanish")
+        self.assertEqual((es.INDEX_LETTERS, es.HYPHENATE), ({"ñ": "n"}, False))
 
 
 class Direction(unittest.TestCase):

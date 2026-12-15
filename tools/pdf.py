@@ -36,8 +36,14 @@ Typography is done in the book model, not in the data:
   space and the one before ``:`` and inside ``« »`` a no-break space, so a
   line never starts with ``?``. It runs on sentences, examples, grammar titles
   and explanations (which quote target-language text), never on translations;
-- the word index sorts with diacritics and ligatures folded (é -> e,
-  œ -> oe, ß -> ss; Hebrew niqqud is dropped the same way).
+- both indexes sort with diacritics and ligatures folded (é -> e,
+  œ -> oe, ß -> ss; Hebrew niqqud is dropped the same way). A letter that the
+  language counts as its own goes in ``INDEX_LETTERS`` in ``wordlist.py``, with the
+  letter it follows: Spanish ``{"ñ": "n"}`` gives antes, año. The model then has
+  ``language.index_letters``, for the headings of the word index;
+- ``HYPHENATE = False`` in ``wordlist.py`` (default ``True``; Spanish) puts
+  ``language.hyphenate: false`` in the model: sentences, examples and their
+  translations then break only between words. Explanations still hyphenate.
 
 Right-to-left languages: ``DIRECTION = "rtl"`` in ``wordlist.py`` (default
 ``"ltr"``) puts ``language.dir`` in the model. The book stays an English
@@ -168,17 +174,22 @@ def typeset_strings(obj, key: str | None = None, hook=None):
     return obj
 
 
+AFTER_LETTER = "\U0010ffff"     # sorts after every letter: "n" + this is a letter after n
 LIGATURES = {"ß": "ss", "œ": "oe", "Œ": "Oe", "æ": "ae", "Æ": "Ae"}
 
 
-def sort_key(form: str) -> tuple[str, str]:
+def sort_key(form: str, own_letters: dict[str, str] | None = None) -> tuple[str, str]:
     """Alphabetical index key: punctuation dropped, diacritics and ligatures folded
-    (ä→a, ß→ss, œ→oe, æ→ae), then exact form."""
+    (ä→a, ß→ss, œ→oe, æ→ae), then exact form. ``own_letters`` (``INDEX_LETTERS``)
+    are not folded: each sorts right after the letter it maps to (Spanish ñ after n)."""
+    key = unicodedata.normalize("NFC", form)
+    for letter, after in (own_letters or {}).items():
+        key = key.replace(letter, after + AFTER_LETTER).replace(letter.upper(), after + AFTER_LETTER)
     for lig, plain in LIGATURES.items():
-        form = form.replace(lig, plain)
-    folded = unicodedata.normalize("NFD", form)
+        key = key.replace(lig, plain)
+    folded = unicodedata.normalize("NFD", key)
     folded = "".join(c for c in folded if not unicodedata.combining(c))
-    letters = "".join(c for c in folded if c.isalnum() or c == " ").strip()
+    letters = "".join(c for c in folded if c.isalnum() or c in (" ", AFTER_LETTER)).strip()
     return (letters.casefold(), form)
 
 
@@ -304,6 +315,8 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
     direction = getattr(lang, "DIRECTION", "ltr")
     if direction not in ("ltr", "rtl"):
         raise BookError(f"DIRECTION must be 'ltr' or 'rtl', not {direction!r}")
+    own_letters = getattr(lang, "INDEX_LETTERS", {})
+    hyphenate = getattr(lang, "HYPHENATE", True)
     m = Model()
     # a sentence's speech register goes in the model only for a language that has
     # them (language.toml `registers`), so other book models stay as they were
@@ -455,9 +468,9 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
                 oe["sounds"] = boxes[oe["order"]]
 
     index = sorted(({"form": e.form, "order": e.order, "translation": e.translation}
-                    for e in entries), key=lambda x: sort_key(x["form"]))
+                    for e in entries), key=lambda x: sort_key(x["form"], own_letters))
     gindex = sorted(({"title": c.title, "number": number[c.id], "entry": c.first_entry}
-                     for c in in_range), key=lambda x: sort_key(x["title"]))
+                     for c in in_range), key=lambda x: sort_key(x["title"], own_letters))
 
     # --- how to read the script (optional <lang>/script.toml): before the word pages ---
     script = load_script(root)
@@ -485,6 +498,9 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
                      "source": cfg.source, "source_url": cfg.source_url,
                      # only when rtl: LTR book models stay as they were
                      **({"dir": direction} if direction != "ltr" else {}),
+                     # likewise only for a language that sets them (Spanish)
+                     **({"index_letters": [c.upper() for c in own_letters]} if own_letters else {}),
+                     **({"hyphenate": False} if not hyphenate else {}),
                      **({"registers": cfg.registers} if registered else {})},
         "book": {"id": book.id, "title": book.title, "subtitle": book.subtitle,
                  "first": first, "last": last, "planned_last": book.last, "pilot": pilot},
