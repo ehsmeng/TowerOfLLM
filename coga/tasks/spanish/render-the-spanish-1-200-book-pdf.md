@@ -187,3 +187,22 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: spanish-book-pdf
+
+## Owner decisions (2026-12-15, on the trial PDF)
+
+- ñ files after n in both indexes, through an optional hook (neutral default).
+- Person labels in the verb tables stay as they are ("you (informal, several)").
+- No hyphenation in Spanish sentences and their translations (ca-sa, Ma-drid, Lon-don
+  in the trial); a per-language setting. Explanations (justified) still hyphenate.
+- PDF itself: not yet approved. Publish to TowerOfLLM-Spanish only after the owner
+  has seen the new render.
+
+## Trial check
+
+Text search: no line ends in — ¿ ¡; no missing glyphs; fonts embedded. By eye: front matter,
+words 1-3, both indexes, ser, haber, poder, saber, gustar, 2 pages of estar. Still to see:
+estar imperative, other verbs, a sample of word pages.
