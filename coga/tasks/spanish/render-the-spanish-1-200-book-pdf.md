@@ -25,7 +25,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -198,11 +198,66 @@ branch: spanish-book-pdf
 - Person labels in the verb tables stay as they are ("you (informal, several)").
 - No hyphenation in Spanish sentences and their translations (ca-sa, Ma-drid, Lon-don
   in the trial); a per-language setting. Explanations (justified) still hyphenate.
-- PDF itself: not yet approved. Publish to TowerOfLLM-Spanish only after the owner
-  has seen the new render.
+- PDF approved by the owner (2026-12-15), with the headword spacing fix below, for all
+  Latin-script books.
 
-## Trial check
+## Handoff (implement, 2026-12-15)
 
-Text search: no line ends in — ¿ ¡; no missing glyphs; fonts embedded. By eye: front matter,
-words 1-3, both indexes, ser, haber, poder, saber, gustar, 2 pages of estar. Still to see:
-estar imperative, other verbs, a sample of word pages.
+Published: TowerOfLLM-Spanish b85b6d4 (PDF, 326 pages, 3.8 MB) and f9c47dc (README), pushed.
+Left in this ticket: review, PR and merge of the hub branch. Nothing more to do in the course
+repo unless review changes what the Spanish book looks like (then re-render there).
+
+- Hooks `INDEX_LETTERS` and `HYPHENATE` in `<lang>/wordlist.py`, read by `tools/pdf.py`
+  (`sort_key`, `build_model`) and `tools/book.typ`; in the model only when set.
+- Headword: tails of y/q/p overlapped the translation. The owner was told "the amount Korean
+  uses" (0.7 em); that still touched on qué, so it is 1 em, with the gap above the rule cut to
+  0.4 em so no extra Spanish page spills. Tell-the-owner item: done in the session.
+- German and French PDFs in their repos are not re-rendered; they change at the next render.
+- Checked by eye: front matter, about 25 word pages, pages from all 20 verbs (all of the
+  exceptions), word index. Not every page. Text search: no line ends in — ¿ ¡.
+- Pages 50, 174 and 200 hold only 2-3 lines (spill of a long entry), as in the trial.
+
+## PR
+
+```yaml
+title: "Spanish book PDF: ñ order, no hyphenation in sentences, room under headwords"
+author: claude
+author_evidence: Implement session ran in Claude Code on claude-opus-5-5.
+head: cf5d8ae5f660354560d17405cd7cbd9da4cf35c6
+base: c235c596227e228dcca6e65b31b9cf57f9921174
+depth: skim
+rationale: Small layout change in the shared template; the headword spacing also changes German and French at their next render.
+implementation: Adds the optional INDEX_LETTERS and HYPHENATE hooks (set for Spanish), widens the space under Latin-script headwords, and documents the published Spanish book.
+deviations: Headword leading is 1 em, not the 0.7 em first proposed to the owner, because 0.7 em still touched.
+limitations: Not every page was checked by eye. The published German and French PDFs keep the old spacing until re-rendered.
+files:
+  README.md: Spanish course status.
+  coga/context.md: Spanish course status and test count.
+  coga/contexts/course/book-pdf/SKILL.md: Owner decisions and measurements for the Spanish book.
+  spanish/wordlist.py: Sets INDEX_LETTERS and HYPHENATE.
+  tools/book.typ: Reads both settings; headword spacing for Latin-script books.
+  tools/frequency.py: Documents the two hooks in the wordlist contract.
+  tools/pdf.py: Sort key with own letters; both settings in the book model.
+  tools/test_pdf.py: Tests for the sort key, the model keys and the Spanish settings.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: Code review belongs to a later workflow step; only the owner's approval of the PDF has been given.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: cf5d8ae5f660354560d17405cd7cbd9da4cf35c6
+    base: c235c596227e228dcca6e65b31b9cf57f9921174
+    detail: 457 tests, all OK.
+  - command: dump.py from course/new-language, main against the branch, for german french hebrew
+    status: passed
+    head: cf5d8ae5f660354560d17405cd7cbd9da4cf35c6
+    base: c235c596227e228dcca6e65b31b9cf57f9921174
+    detail: No differences. Run on the same tools/*.py before they were committed; only book.typ and docs changed afterwards.
+  - command: pdftoppm -r 40 on each book rendered with main and with the branch, then sha256sum
+    status: passed
+    head: cf5d8ae5f660354560d17405cd7cbd9da4cf35c6
+    base: c235c596227e228dcca6e65b31b9cf57f9921174
+    detail: Hebrew and Korean identical. German (1140 to 1142 pages) and French (1176) differ only after the intended headword spacing change; before it they were identical too.
+```

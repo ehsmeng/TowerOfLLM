@@ -850,3 +850,4 @@
 2026-12-15 19:30 v1 [spanish/render-the-spanish-1-200-book-pdf] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-15 19:30 v1 [spanish/render-the-spanish-1-200-book-pdf] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-15 19:30 v1 [spanish/render-the-spanish-1-200-book-pdf] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-15 19:59 v1 [spanish/render-the-spanish-1-200-book-pdf] [agent:claude] advanced to step 2 (peer-review) → codex
