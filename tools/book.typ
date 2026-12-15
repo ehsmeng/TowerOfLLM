@@ -273,15 +273,15 @@
   context {
     let num = text(size: 34pt, fill: accent, number-type: "lining", str(e.order))
     let indent = measure(num).width + 4mm
-    // niqqud hangs below the line, and a Hangul headword sits low: both need more room
-    set par(justify: false, leading: if RTL { 0.9em } else if HANGUL { 0.7em } else { 0.5em }, hanging-indent: indent)
+    // room for what hangs below the headword: niqqud, low Hangul, Latin descenders (y, qué)
+    set par(justify: false, leading: if RTL { 0.9em } else if HANGUL { 0.7em } else { 1em }, hanging-indent: indent)
     num; h(4mm); text(size: 30pt, weight: "semibold", target(e.form))
     linebreak()
     let translit = e.at("translit", default: none)
     if translit != none { text(size: 12.5pt, fill: muted, translit); text(size: 12.5pt, fill: faint)[ · ] }
     text(size: 12.5pt, style: "italic", fill: muted, e.translation)
   }
-  v(0.6em)
+  v(if RTL or HANGUL { 0.6em } else { 0.4em })   // Latin: given back for the 1em above, so fewer pages spill
   line(length: 100%, stroke: 0.5pt + rule-c)
   v(-0.55em)
   {

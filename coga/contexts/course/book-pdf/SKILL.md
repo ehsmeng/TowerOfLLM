@@ -192,6 +192,23 @@ written to and committed at that repo's root (`--push` to publish); pilots
   in the form that carries it. Entry 14 는's present-modifier meaning (always
   written on a verb: 있는, 하는) was dropped; it is taught on 있는 (#72).
 
+## Spanish (owner, 2026-12-15)
+
+- ñ is a letter of its own after n in both indexes (antes, año, años):
+  `INDEX_LETTERS = {"ñ": "n"}` in `spanish/wordlist.py`. Other accents still fold.
+- No word is split at a line end in a sentence, a grammar example, a verb example
+  or their translations (`HYPHENATE = False`): "ca-sa", "Ma-drid" and "Lon-don"
+  are hard on a beginner. Explanations are justified and still hyphenate. German
+  and French keep hyphenation; the owner was not asked about changing them.
+- The verb tables' English person labels stay "you (informal, several)" and
+  "they / you (formal, several)", although the example translations say "you all".
+- Headword spacing, all Latin-script books: the tails of y, q and p overlapped the
+  translation under the headword. It now has 1 em of leading (was 0.5), with the
+  gap above the rule cut from 0.6 to 0.4 em. Less than 1 em still touches (qué /
+  what); keeping the 0.6 em gap spills a Spanish page. Hebrew and Korean are
+  unchanged. The committed German and French PDFs have the old spacing until their
+  next render (1,142 and 1,176 pages with it).
+
 ## Verifying a template change (2026-12-06)
 
 - "German unchanged" means: rebuild the German book model
@@ -202,6 +219,9 @@ written to and committed at that repo's root (`--push` to publish); pilots
   the German model after running the tests and before diffing.
 - French text is set with Typst `lang: "fr"`. Elisions and hyphenated
   inversions (`a-t-il`, `est-ce`) were checked and do not break.
+- "Other books unchanged" for `tools/book.typ`: render each book with `main` and
+  with the branch (`--out`) and compare `pdftoppm -r 40 x.pdf | sha256sum`. Give
+  `pdftoppm` no output name: `-` there writes page files into the current directory.
 - Owner-accepted (2026-12-06): an ahead note may cite a word outside the book
   (French entry 1 cites `pleut (1181)`), as in German.
 
@@ -213,6 +233,8 @@ French 1–1,000 (2026-12-06): 1,176 pages, 12.5 MB, ~8 s; four pages per verb
 Hebrew 1–100 (2026-12-11): 172 pages, ~1 s; 1–200 (2026-12-14): 286 pages, 4.1 MB, ~4 s.
 Korean 1–100 (2026-12-13): 114 pages, 1.5 MB, ~4 s; with the overview and
 sound boxes (2026-12-14): 120 pages, 1.6 MB, ~8 s.
+Spanish 1–200 (2026-12-15): 326 pages, 3.8 MB, ~3 s; 239 concepts, 20 verbs in
+eight tenses.
 Build time and size are not a constraint at this scale. The full PDF is
 tracked in git in the course repo (TowerOfLLM-German, TowerOfLLM-French,
-TowerOfLLM-Hebrew, TowerOfLLM-Korean), not in the hub.
+TowerOfLLM-Hebrew, TowerOfLLM-Korean, TowerOfLLM-Spanish), not in the hub.
