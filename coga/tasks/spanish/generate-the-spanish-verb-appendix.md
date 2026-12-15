@@ -1,6 +1,6 @@
 ---
 title: Generate the Spanish verb appendix
-status: draft
+status: active
 owner: ehsmeng
 contexts:
 - spanish/content-generation
@@ -29,6 +29,7 @@ workflow:
 step: 1 (implement)
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
+agent: claude
 ---
 
 ## Description
