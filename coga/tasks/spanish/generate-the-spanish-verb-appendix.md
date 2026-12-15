@@ -216,6 +216,7 @@ ordinary ticket.
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
 ## Dev
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/56
 branch: spanish-verb-appendix
 
 ## Owner decisions (2026-12-15)
@@ -248,8 +249,9 @@ branch: spanish-verb-appendix
 ## Result (implement step, 2026-12-15)
 
 - `verbs.json` with 20 verbs (909 forms, one example each) is pushed to
-  TowerOfLLM-Spanish main (aef2caf). Validate: 0 errors; kaikki: 0 mismatches.
-- Cost: ranking $0.39, pilot $0.34, other 18 verbs $3.36; total $4.09.
+  TowerOfLLM-Spanish main (79a9b2a). Validate: 0 errors; kaikki: 0 mismatches.
+- Cost: ranking $0.39, pilot $0.34, other 18 verbs $3.36, re-rank
+  after the code review $0.02; total $4.11.
 - Reviewer: one flag stayed open (estar tú imperative), settled by the owner.
   The agent read every sentence. The last edits (estar, saber, 13 translations)
   were by hand, also in cache/verbs/spanish/, and no reviewer saw them.
@@ -257,19 +259,36 @@ branch: spanish-verb-appendix
   to merge the PR; no PR yet.
 - Nothing left open for a follow-up here; PDF and audio are stages 5-6.
 
+## Peer review
+
+Written in the open-pr step from the peer-review session's transcript, because
+that session bumped without leaving a note.
+
+- Form: `/code-review main...spanish-verb-appendix`, run by Claude (Opus 5.5) in a
+  forked context, on f3c2180. It returned 2026-12-15 17:48 UTC with three
+  findings, all "important", all fixed in 4ab687f:
+  1. dame and dale were not counted for dar. Fixed; the owner chose "Re-rank and
+     push", so dar is now #13 (8,001), before deber and hablar. The 20 verbs, the
+     forms and the examples did not change (course repo 79a9b2a).
+  2. The example check for "ha / hay" and "está / estate" accepted the wrong word;
+     it now requires hay and estate.
+  3. The repair prompt lacked the cast, places and translation rules; added.
+- The fixes (4ab687f) and the context update (36064eb) had no second tool review.
+  Tests, validate, checker and the proof script passed on 36064eb.
+
 ## PR
 
 ```yaml
 title: Spanish verb appendix hooks for 20 verbs in eight tenses
 author: claude
-author_evidence: Implement session ran Claude Opus 5.5 in Claude Code.
-head: 28a2b7e444edd5e56a529e4bfb1c293f91db8307
-base: a806d204358e787287e31b83849336979990d386
-depth: skim
-rationale: New Spanish-only hooks plus a one-line template change; the owner read and approved the generated tables. Read the description for the per-verb exceptions.
+author_evidence: Implement and peer-review sessions both ran Claude Opus 5.5 in Claude Code.
+head: 36064ebd66a0c46b6e3c2795156bcc538e658d3a
+base: a1afb0ae007173bc7a88b2801f4bc6731c0bb626
+depth: deep
+rationale: The code review was by the same model as the author and ran before the two last commits (its fixes and a context update). The owner has read and approved the generated tables.
 implementation: Adds the VERBS hook dict to spanish/wordlist.py (kaikki paradigm, perfect built from haber, per-verb exceptions, form and example checks, prompts) and prints "gerund" without "participle" in the book. verbs.json itself is already pushed to TowerOfLLM-Spanish.
-deviations: 20 verbs instead of the proposed 10 (owner). deber, poder, gustar and haber have no imperative, saber no tú imperative, and estar shows "está / estate" (owner).
-limitations: Thirteen translations and two cells were edited by hand after the model review. No independent code review yet.
+deviations: 20 verbs instead of the proposed 10 (owner). deber, poder, gustar and haber have no imperative, saber no tú imperative, and estar shows "está / estate" (owner). After the review dar moved up to 13th in the published verbs.json (owner).
+limitations: Thirteen translations and two cells were edited by hand after the model review of the content. The fixes for the code review findings had no second review.
 files:
   coga/context.md: Status of the Spanish course and the test count.
   coga/contexts/spanish/content-generation/SKILL.md: Owner decisions, kaikki traps and cost of the appendix.
@@ -277,29 +296,36 @@ files:
   tools/book.typ: Label the gerund as "gerund", not "gerund participle".
   tools/test_spanish.py: Tests for the verb hooks.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: Code review belongs to a later step of the workflow; the owner has reviewed the generated content only.
+  reviewer: claude
+  kind: self
+  status: passed
+  head: f3c218021809f32e1f904e8bcde569594e956ab1
+  base: a1afb0ae007173bc7a88b2801f4bc6731c0bb626
+  detail: /code-review returned three important findings (dar undercounted, a two-form example check too loose, repair prompt missing cast and translation rules). All three were fixed afterwards in 4ab687f, which was not reviewed again.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: 28a2b7e444edd5e56a529e4bfb1c293f91db8307
-    base: a806d204358e787287e31b83849336979990d386
-    detail: 454 tests, OK.
+    head: 36064ebd66a0c46b6e3c2795156bcc538e658d3a
+    base: a1afb0ae007173bc7a88b2801f4bc6731c0bb626
+    detail: 454 tests, OK (1 skipped in an export of the branch without cache/).
   - command: .venv-tools/bin/python -m tools.schema validate spanish --repo ../TowerOfLLM-Spanish
     status: passed
-    head: 28a2b7e444edd5e56a529e4bfb1c293f91db8307
-    base: a806d204358e787287e31b83849336979990d386
+    head: 36064ebd66a0c46b6e3c2795156bcc538e658d3a
+    base: a1afb0ae007173bc7a88b2801f4bc6731c0bb626
     detail: 0 errors.
+  - command: .venv-tools/bin/python -m tools.checker spanish --repo ../TowerOfLLM-Spanish
+    status: passed
+    head: 36064ebd66a0c46b6e3c2795156bcc538e658d3a
+    base: a1afb0ae007173bc7a88b2801f4bc6731c0bb626
+    detail: 0 problems.
   - command: PYTHONPATH=. python dump.py OUT COURSES_DIR german french hebrew
     status: passed
-    head: 28a2b7e444edd5e56a529e4bfb1c293f91db8307
-    base: a806d204358e787287e31b83849336979990d386
-    detail: The proof script of course/new-language; output for main and the branch is identical.
+    head: 36064ebd66a0c46b6e3c2795156bcc538e658d3a
+    base: a1afb0ae007173bc7a88b2801f4bc6731c0bb626
+    detail: The proof script of course/new-language, run in the peer-review session; output for main and the branch is identical.
   - command: python -m tools.pdf LANG --repo COURSE --to 3 --out x.pdf
     status: passed
-    head: 28a2b7e444edd5e56a529e4bfb1c293f91db8307
-    base: a806d204358e787287e31b83849336979990d386
-    detail: German, French and Hebrew rendered with main and the branch; all 256 pages (90, 92, 74) are pixel-identical at 50 dpi.
+    head: 36064ebd66a0c46b6e3c2795156bcc538e658d3a
+    base: a1afb0ae007173bc7a88b2801f4bc6731c0bb626
+    detail: Run in the peer-review session for German, French and Hebrew with main and the branch; all 256 pages (90, 92, 74) are identical.
 ```
