@@ -205,6 +205,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/55
 branch: spanish-content-hooks
 
 ## Owner decisions (2026-12-15, all eight proposals approved)
