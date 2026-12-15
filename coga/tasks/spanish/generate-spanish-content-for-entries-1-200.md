@@ -202,3 +202,27 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: spanish-content-hooks
+
+## Owner decisions (2026-12-15, all eight proposals approved)
+
+1. Cast: Marcus, Zach, Sandra, Elsa, Erik, Nico, Norah, Charlie, Leanna (course cast);
+   Ana, Pablo, Pedro, Carlos, María, Juan, Miguel, Marta, Elena, Luis, Laura, Jorge,
+   Carmen, Antonio, Nuria. Every other person in names.txt is NOT_CAST.
+2. Places: Madrid, Barcelona, Sevilla, Londres, París, Roma.
+3. Register: tú/vosotros by default, usted/ustedes for polite address; the English shows
+   which when it matters ("you (formal)").
+4. Past: "hoy he comido", "ayer comí".
+5. Only `lo` for a male person; the grammar note at `le` (#55) says "le vi" is also
+   common and accepted in Spain.
+6. Subject pronouns dropped where Spanish does, kept for contrast, clarity or the entry itself.
+7. ¿ and ¡ always written, no space inside; avoid quotation marks, « » (no inner space) if needed.
+8. Direct API calls, not --batch-api.
+
+## Plan / progress
+
+- Owner approved the 1-10 pilot only. Stop after it: the owner reads it before 11-200 is paid for.
+- Course repo commits stay local (no --push) until the owner approves 1-200.
