@@ -2,6 +2,10 @@
 title: Record Spanish audio for entries 1-200
 status: draft
 owner: ehsmeng
+contexts:
+  - course/audio
+  - spanish/content-generation
+  - spanish/word-list
 workflow:
   name: build/agent-then-review
   steps:
@@ -19,9 +23,86 @@ step: 1 (build)
 
 ## Description
 
-PLACEHOLDER_DESC
+Record the Spanish audio for entries 1-200 in `TowerOfLLM-Spanish` with
+`tools/audio.py` (Chatterbox Multilingual; the pinned `.venv` lists `es`). The
+owner works in three stages: pick the voice, judge a trial of the first 10
+words, and only when happy with that, have the rest recorded.
+
+Done means: the owner picked the voice by ear and `tools/ref_es.wav` exists with
+its licence-clean source recorded; the owner approved the 10-word trial; all 200
+entries have a matching pushed mp3 in `audio/`, every line Whisper-checked; the
+fallback lines are in `REVIEW.md` for the owner; the hub changes are merged by
+PR with passing tests
+(`.venv-tools/bin/python -m unittest discover tools`), other languages
+unaffected.
+
+### Steps under `build/agent-then-review`
+
+- **build**
+  1. **Voice candidates.** Render 3-5 candidates through Chatterbox, all
+     speaking the same short test (see Context), so the owner judges the real
+     output. Record each clip's source and licence URL on the blackboard.
+     **Gate:** the owner picks before anything else is recorded.
+  2. **Adapt `tools/audio.py` for `es`**, with tests in `tools/test_audio.py`
+     (see Context).
+  3. **10-word trial** (`--range 1-10`, 132 lines), in a worktree of the course
+     repo. Do not push these mp3s before the owner approves them. On the
+     blackboard: time per word, tries per line, fallback lines, and what to
+     listen for.
+- **review**: the owner listens to the 10 mp3s and approves or writes feedback.
+- **finalize**: apply the feedback; if the recipe changed, re-record 1-10 and let
+  the owner listen again. Once approved, run 11-200 detached and resumable with
+  `--push`; record PID, log path and status command on the blackboard. Finish
+  only when `status` shows 200 mp3s, `check-push` is clean, the owner has been
+  given `REVIEW.md` and its fixes are in, and the hub PR is merged. Add the
+  Spanish voice and lessons to `course/audio`, and update the "no audio yet"
+  line in the repo context.
 
 ## Context
+
+### Voice: Castilian, and licence first
+
+- The owner chose Spain Spanish with a Castilian voice (`spanish/word-list`):
+  c/z as in "think", distinct from s.
+- The reference clip must be republishable under CC BY 4.0 (`course/audio`).
+  Read the licence at the official source first; do not show the owner a
+  candidate whose licence is unclear, and never clone an identifiable person
+  without consent.
+- Leads, from memory and unconfirmed: Piper `es_ES` voices (davefx, sharvard,
+  carlfm), checking both the dataset licence and the voice each was fine-tuned
+  from; Common Voice Spanish filtered to Spain accents (CC0, needs a Mozilla
+  Data Collective account). Include Chatterbox's default voice as a baseline.
+- Google FLEURS, used for Hebrew and Korean, has Spanish only as `es_419`
+  (Latin American), so it is probably unsuitable.
+- Voice test text: a question and answer, a sentence with c/z next to s
+  ("gracias", "ciudad", "veces"), one with j/ll/rr, a number, and a few bare
+  short headwords. Entries 1-10 contain almost no c/z (2 sentences), so the
+  trial will not reveal a wrong accent: settle it here.
+- English lines keep Chatterbox's default voice.
+
+### Spanish points in `tools/audio.py`
+
+- Add `es` to `CARRIER` (a noun phrase, e.g. "La palabra: "), `TARGET_DBFS`,
+  `PAUSE`, and `number_words` / `spell_symbols`. No course sentence contains
+  digits, but Whisper may write number words as digits.
+- `TEMPO`: proposal 0.9x for 1-200, as for book 1 in French, Hebrew and Korean.
+  The owner confirms by ear in the trial.
+- Whisper: start with `small` (good enough for French); use `large-v3-turbo` if
+  it mishears. The larger model limits the GPU to one job.
+- Accent pairs sound the same: él/el, sí/si, tú/tu, qué/que, cómo/como, más/mas,
+  sé/se, mí/mi, dónde/donde, cuándo/cuando, quién/quien, cuál/cual, plus a/ha
+  and haber/a ver. Put only true homophones in `spanish/homophones.txt`;
+  está/esta and similar stress pairs are not homophones.
+- 33 lines are two-speaker dialogues with dashes ("—¿Está Nuria? —No."). Check
+  that the dash is not spoken and that the 500 ms `SENTENCE_PAUSE` applies.
+- Whisper cannot confirm the accent (c/z against s) or a swallowed sound; only
+  listening does. Bare headwords such as a, y, o, ha need the owner's ear.
+
+### Size
+
+200 entries, 2,128 sentences, 4,456 lines. Earlier runs took about 190-280 s per
+word, so expect roughly 10-16 hours for the full run and under an hour for the
+trial.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
