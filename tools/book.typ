@@ -279,7 +279,11 @@
     linebreak()
     let translit = e.at("translit", default: none)
     if translit != none { text(size: 12.5pt, fill: muted, translit); text(size: 12.5pt, fill: faint)[ · ] }
-    text(size: 12.5pt, style: "italic", fill: muted, e.translation)
+    let translation = text(size: 12.5pt, style: "italic", fill: muted, e.translation)
+    if RTL or HANGUL { translation } else {
+      // a translation of two lines keeps normal spacing (German etwa): the 1em is for the headword
+      box(width: 100% - indent, { set par(leading: 0.5em, hanging-indent: 0pt); translation })
+    }
   }
   v(if RTL or HANGUL { 0.6em } else { 0.4em })   // Latin: given back for the 1em above, so fewer pages spill
   line(length: 100%, stroke: 0.5pt + rule-c)
