@@ -25,7 +25,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -217,17 +217,28 @@ repo unless review changes what the Spanish book looks like (then re-render ther
   exceptions), word index. Not every page. Text search: no line ends in — ¿ ¡.
 - Pages 50, 174 and 200 hold only 2-3 lines (spill of a long entry), as in the trial.
 
+## Peer review
+
+`/code-review main...spanish-book-pdf` (default effort) ran twice and returned both times.
+- Pass 1, head 6f8d061 (rebased on d13304a): one finding, fixed. The 1 em headword leading also
+  spread a translation that wraps; only German #638 etwa did, in all three Latin-script books.
+- Pass 2, head f67c472, base d13304a: no important findings.
+- Seen on rendered pages: Spanish qué, estar, word index (antes, año, años); German möglich, etwa;
+  French aujourd'hui. The published Spanish PDF equals a render from the branch at 40 dpi, so
+  no re-render is needed.
+- Branch is rebased on main and pushed. Next: `coga open-pr`.
+
 ## PR
 
 ```yaml
 title: "Spanish book PDF: ñ order, no hyphenation in sentences, room under headwords"
 author: claude
 author_evidence: Implement session ran in Claude Code on claude-opus-5-5.
-head: cf5d8ae5f660354560d17405cd7cbd9da4cf35c6
-base: c235c596227e228dcca6e65b31b9cf57f9921174
+head: f67c4722ca4a9c916656d6cedb6c03aabe8ef2e5
+base: d13304a3dab9ff297c12fa07e68053a372244063
 depth: skim
 rationale: Small layout change in the shared template; the headword spacing also changes German and French at their next render.
-implementation: Adds the optional INDEX_LETTERS and HYPHENATE hooks (set for Spanish), widens the space under Latin-script headwords, and documents the published Spanish book.
+implementation: Adds the optional INDEX_LETTERS and HYPHENATE hooks (set for Spanish), widens the space under Latin-script headwords (a translation that wraps keeps normal line spacing), and documents the published Spanish book.
 deviations: Headword leading is 1 em, not the 0.7 em first proposed to the owner, because 0.7 em still touched.
 limitations: Not every page was checked by eye. The published German and French PDFs keep the old spacing until re-rendered.
 files:
@@ -240,24 +251,24 @@ files:
   tools/pdf.py: Sort key with own letters; both settings in the book model.
   tools/test_pdf.py: Tests for the sort key, the model keys and the Spanish settings.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: Code review belongs to a later workflow step; only the owner's approval of the PDF has been given.
+  reviewer: claude
+  kind: self
+  status: passed
+  head: f67c4722ca4a9c916656d6cedb6c03aabe8ef2e5
+  base: d13304a3dab9ff297c12fa07e68053a372244063
+  detail: /code-review returned on this head with no important findings. An earlier pass found one (loose spacing in a wrapped translation, German etwa), fixed in this head. Fresh session, but the same agent type as the author.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: cf5d8ae5f660354560d17405cd7cbd9da4cf35c6
-    base: c235c596227e228dcca6e65b31b9cf57f9921174
+    head: f67c4722ca4a9c916656d6cedb6c03aabe8ef2e5
+    base: d13304a3dab9ff297c12fa07e68053a372244063
     detail: 457 tests, all OK.
+  - command: pdftoppm -r 40, page by page, all five books rendered before and after the review fix
+    status: passed
+    head: f67c4722ca4a9c916656d6cedb6c03aabe8ef2e5
+    base: d13304a3dab9ff297c12fa07e68053a372244063
+    detail: Only German page 670 (etwa) changed, as intended. Spanish, French, Hebrew and Korean identical. Run on the same files just before they were committed.
   - command: dump.py from course/new-language, main against the branch, for german french hebrew
-    status: passed
-    head: cf5d8ae5f660354560d17405cd7cbd9da4cf35c6
-    base: c235c596227e228dcca6e65b31b9cf57f9921174
-    detail: No differences. Run on the same tools/*.py before they were committed; only book.typ and docs changed afterwards.
-  - command: pdftoppm -r 40 on each book rendered with main and with the branch, then sha256sum
-    status: passed
-    head: cf5d8ae5f660354560d17405cd7cbd9da4cf35c6
-    base: c235c596227e228dcca6e65b31b9cf57f9921174
-    detail: Hebrew and Korean identical. German (1140 to 1142 pages) and French (1176) differ only after the intended headword spacing change; before it they were identical too.
+    status: not-run
+    detail: Not repeated in review. It passed in the implement step with no differences; tools/*.py has not changed since.
 ```
