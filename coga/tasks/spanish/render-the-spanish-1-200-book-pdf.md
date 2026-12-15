@@ -2,6 +2,9 @@
 title: Render the Spanish 1-200 book PDF
 status: draft
 owner: ehsmeng
+contexts:
+- course/book-pdf
+- spanish/content-generation
 workflow:
   name: code/with-review
   steps:
@@ -27,9 +30,74 @@ step: 1 (implement)
 
 ## Description
 
-Placeholder, replaced below.
+Render `first 200 spanish words.pdf` (book 1-200, already in `[[books]]` in
+`spanish/language.toml`) with `tools.pdf` and publish it at the root of
+TowerOfLLM-Spanish. This is stage 5 of `course/new-language`. The content and
+the 20-verb appendix are finished and pushed.
+
+Done means: the owner has approved the PDF; it is committed and pushed to
+TowerOfLLM-Spanish; that repo's README no longer says the sentences and PDF are
+missing; `course/book-pdf` and `coga/context.md` are updated; tests pass; and
+the hub PR is merged.
+
+Not in this ticket: audio (stage 6).
+
+### Order of work
+
+1. Render to a file that is not committed and check it (list below):
+   `.venv-tools/bin/python -m tools.pdf spanish --repo ../TowerOfLLM-Spanish --out cache/pdf/spanish-trial.pdf`
+2. Bring the decisions below to the owner, with the trial PDF.
+3. Make the approved changes on a hub branch, with tests, and render again.
+4. After the owner approves the PDF, run the same command without `--out`
+   (it commits the PDF in the course repo), update the README there, and push.
+5. Update `course/book-pdf` (a Spanish section: decisions, page count, size)
+   and the Spanish status in `coga/context.md`.
+
+### Decisions for the owner
+
+- **ñ in the word index.** `sort_key` in `tools/pdf.py` folds ñ to n, so the
+  index has año, años, antes. Spanish dictionaries treat ñ as its own letter
+  after n: antes, año, años. Proposed: sort it the Spanish way, through an
+  optional hook in `spanish/wordlist.py` with a neutral default. Only these
+  three words move in book 1; a later book would have more.
+- **English under the persons in the verb tables.** It now reads "you (informal,
+  several)" for vosotros and "they / you (formal)" for ustedes, while the example
+  translations say "you all" and "you all (formal)". Proposed: keep it.
+
+### Check
+
+- Two-speaker lines (—¿Está Nuria? —No.): no line ends in a dash, ¿ or ¡.
+- Accented letters, ñ, ¿ ¡ and « » print in the book fonts (`pdffonts`).
+- Verb appendix: the exceptions in `spanish/content-generation` (haber "ha / hay",
+  estar "está / estate", missing imperatives) and long forms fit their columns.
+- Front matter and colophon read correctly for Spanish.
 
 ## Context
+
+### Trial render (2026-12-15)
+
+The current tools render the full book without code changes: 200 entries, 2,128
+sentences, 239 concepts, 0 warnings, 326 pages, 3.8 MB. All fonts are embedded
+(EB Garamond and Source Sans 3 only). A text search found no line ending in a
+dash, ¿ or ¡. The haber page was checked by eye and looks right; the rest of the
+book has not been.
+
+### Constraints
+
+- The word list and learning order are final: do not change `words.json` or
+  `spanish/order.txt`.
+- No LLM calls are needed, so this ticket has no API cost or secret.
+- A text error found in the book is fixed in the course data, not in the PDF.
+- If anything under `tools/` changes, give it a neutral default and run the proof
+  in `course/new-language` ("Proving the other courses did not change").
+- The tests overwrite `cache/pdf/de-1-1000.json` with a fixture; see
+  `course/book-pdf`, "Verifying a template change".
+
+### Cited, not attached
+
+- `course/new-language`: the stages and the proof script.
+- `course/repos`: rules for the course repos.
+- `korean/render-the-korean-1-100-book-pdf`: the previous book ticket.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
