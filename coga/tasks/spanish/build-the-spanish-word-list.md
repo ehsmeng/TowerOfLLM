@@ -150,3 +150,15 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+
+branch: spanish-word-list
+
+## Owner decisions (2026-12-15, in session)
+
+- `al`/`del` whole forms; RAE 2010 spelling (sólo -> solo, éste -> este); real accent pairs (tu/tú, si/sí ...) both kept.
+- Misspellings/variants merged: váis, tí, fué, mas -> más, video -> vídeo, futbol -> fútbol, período -> periodo.
+- `reorder_exempt = ["sí"]` only. `hola` (#1120) and `gracias` (#302) stay at their frequency rank, outside book 1.
+- usted/ustedes kept; voseo forms and computadora/computador/celular/birome/palta/nomás excluded; carro, auto, jugo, papa, enojado, manejar kept.
+- Numbers by frequency. Learning order 1-200 signed off: final.
