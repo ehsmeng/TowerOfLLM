@@ -186,6 +186,16 @@ class Verbs(unittest.TestCase):
             self.assertIn("Leave out the imperativo", VL.verb_hint(verb))
         self.assertEqual(VL.verb_hint("ir"), "")
 
+    def test_exceptions_in_the_imperative(self):
+        def imperative(verb, form):
+            p = VL.make_paradigm(verb, [kk(form, "imperative", "informal", "second-person", "singular"),
+                                        kk("x", "imperative", "plural", "second-person")])
+            return p["table"]["imperativo"], p["absent"]
+        self.assertEqual(imperative("estar", "está"),
+                         ({"tú": ["está / estate"], "vosotros/vosotras": ["x"]}, {}))
+        self.assertEqual(imperative("saber", "sabe"), ({"vosotros/vosotras": ["x"]}, {"imperativo": ["tú"]}))
+        self.assertTrue(uses_form("Estate quieto, Pablo.", "está / estate", "estar", "estado", VL))
+
     def test_keep_and_entry_base(self):
         p = INDEX["ir"]
         self.assertTrue(VL.keep_verb({"word": "ir", "senses": [{"tags": []}]}, p))

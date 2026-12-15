@@ -368,7 +368,7 @@ _VERB_WORD = re.compile(r"^[^\W\d_]+$")
 _REFLEXIVE = re.compile(r"(?<=[aeií]r)se$")
 
 _NO_IMPERATIVE = "Leave out the imperativo tense: its forms have no natural use."
-# Per verb: "only" = the only finite persons a tense keeps, "cells" = a cell's own
+# Per verb: "only" = the only persons a tense keeps, "cells" = a cell's own
 # notation, "imperative" False = no imperative; "hint" goes into the verb's prompts.
 _VERB_EXCEPTIONS = {
     "haber": {
@@ -384,6 +384,17 @@ _VERB_EXCEPTIONS = {
             "the past participle of another verb (He comido bien. Cuando llegué, ya habías "
             "salido.); their translation says what the whole phrase means. The impersonal verb is "
             "always singular: hay, había, habrá dos coches."),
+    },
+    "estar": {
+        "cells": {("imperativo", "tú"): "está / estate"},
+        "hint": (
+            "The imperativo form for tú is written \"está / estate\": Spain says estate, with the "
+            "pronoun, and its example uses estate (Estate quieto, Pablo, por favor.). This is the "
+            "only form with an attached pronoun."),
+    },
+    "saber": {
+        "only": {"imperativo": ["usted", "nosotros/nosotras", "vosotros/vosotras", "ustedes"]},
+        "hint": "Leave out the person tú in imperativo: its form (sabe) has no natural use.",
     },
     "poder": {"imperative": False, "hint": _NO_IMPERATIVE},
     "deber": {"imperative": False, "hint": _NO_IMPERATIVE},
@@ -451,7 +462,8 @@ def _with_exceptions(word: str, p: dict) -> dict:
     exc, table = _VERB_EXCEPTIONS.get(word), p["table"]
     if not exc or not table:
         return p
-    absent = {t: [x for x in _FINITE if x not in keep] for t, keep in exc.get("only", {}).items()}
+    absent = {t: [x for x in (_IMPERATIVE if t == "imperativo" else _FINITE) if x not in keep]
+              for t, keep in exc.get("only", {}).items()}
     if not exc.get("imperative", True):
         table.pop("imperativo", None)
         absent["imperativo"] = list(_IMPERATIVE)
@@ -494,7 +506,7 @@ def verb_expected_cells(p: dict, verbs: dict) -> dict[str, dict[str, list[str]]]
 
 
 def verb_form_words(form: str) -> list[set[str]]:
-    """Words an example must contain; "ha / hay" is one word with two spellings."""
+    """Words an example must contain; "ha / hay" and "está / estate" mean either word."""
     if " / " in form:
         return [{w.strip().lower() for w in form.split(" / ")}]
     return [{w.lower()} for w in form.split()]
@@ -599,7 +611,8 @@ For the given verb produce:
   advice or conditions.
 - Vary the sentences; don't repeat the same frame across persons. English
   translations natural, not word-for-word; show the formal or plural "you"
-  when it matters: "you (formal)", "you all".
+  when it matters: "you (formal)" for usted, "you all" for vosotros, "you all
+  (formal)" for ustedes.
 - Rules for every sentence: vocabulary of Spain (coche, móvil, ordenador);
   vosotros for several friends, usted / ustedes for polite address; the RAE's
   2010 spelling (solo, este, guion without accent); numbers as words, never
@@ -691,7 +704,8 @@ VERBS = {
         "que; the imperative is affirmative only. `participles` holds the gerund and the past "
         "participle. Rows without a natural use are left out: poder, deber and gustar have "
         "no imperative; haber has none either, has only the third person singular in the perfect "
-        "(ha habido) and the simple past (hubo), and shows 'ha / hay' in the present. kaikki "
+        "(ha habido) and the simple past (hubo), and shows 'ha / hay' in the present; saber has no tú "
+        "imperative, and estar shows 'está / estate' there. kaikki "
         "has no compound tenses, so the perfect is checked against haber's present plus the "
         "participle."),
 }
