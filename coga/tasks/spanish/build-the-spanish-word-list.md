@@ -27,7 +27,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 2 (peer-review)
+step: 3 (open-pr)
 agent: claude
 ---
 
@@ -171,19 +171,28 @@ branch: spanish-word-list
 - Frequency cross-check: 744 of the top 1,000 in the OpenSubtitles top 1,000 (misses explained in the context).
 - Content ticket later needs the stage 3 hooks (PROMPT, STRICT_SPELLING, normalize_text ...); they are deliberately not in this PR.
 
+## Peer review
+
+Completed 2026-12-15 by Claude in a fresh session (self-review: the author was also Claude). Branch rebased on main e7ad3e0, final head ff8e338.
+
+- `/code-review` **returned** twice: on 1e4916b (rebased implement commit) and on 908bad6 (after the fix). ff8e338 adds only context text, read directly.
+- Fixed: `Nueva`, `Nuevo`, `Gran`, `Buenos` moved from `names.txt` to `NAME_PARTS` in `spanish/wordlist.py`. The audio check lowercases `names.txt` and would have accepted "nueva" for "nuevo". The excluded set is identical (297 forms), so the final list is unaffected. Test added.
+- Not changed, recorded in `spanish/word-list` for the content ticket: Nueva York / Buenos Aires rejected by the checker (making the parts `place` would pass "Buenos días" too early); names that are also words (Dan, Linda ...) pass at sentence start; `STRICT_SPELLING` still to be set.
+- Also checked: 437 tests OK; list validates; published list has no excluded, unmerged or duplicate forms, and only `sí` moves more than 50; other languages' inputs and `words.json` have no diff; course repo LICENSE identical to German's.
+
 ## PR
 
 ```yaml
 title: Add the Spanish word list inputs
 author: claude
 author_evidence: Implement session ran in Claude Code (claude-opus-5-5).
-head: f5b6d1617d8293f2f6736b8aaa699f32f56f523d
-base: c2b013b2bbcfad71c9dda1cc3f2906d189b79173
+head: ff8e33832a49dec38695a0c5e0274f7dffe8135d
+base: e7ad3e0de6b5178f14fc6be9292cd1dc6c83bab8
 depth: skim
-rationale: New language inputs modelled on French, no production tool code changed; the owner signed off the decisions and order in session. Read the context for the exclusions and merged spellings.
+rationale: New language inputs modelled on French, no production tool code changed; the owner signed off the decisions and order in session. Self-review only, so read the context for the exclusions, merged spellings and known limits.
 implementation: Adds spanish/ (config, hooks, name screening, learning order), the spanish/word-list context, hook tests and repo mentions. The 5,000-form words.json is already in TowerOfLLM-Spanish.
 deviations: None.
-limitations: Missing accents in Tatoeba leave small miscounts between pairs such as el/él; names are screened to rank ~7,600; content-stage hooks are not included.
+limitations: Missing accents in Tatoeba leave small miscounts between pairs such as el/él; names are screened to rank ~7,600; content-stage hooks (including STRICT_SPELLING) are not included; the checker rejects Nueva York, Buenos Aires and Gran Bretaña, and passes a few names that are also words (Dan, Linda) at sentence start. All are recorded in the context.
 files:
   README.md: Lists the Spanish course repo.
   coga/context.md: Mentions the Spanish course, its exemption and context, and the new test count.
@@ -196,20 +205,22 @@ files:
   spanish/wordlist.py: Spelling map, folded capitals and exclusions.
   tools/test_frequency.py: Tests for the Spanish hooks.
 review:
-  reviewer: none
-  kind: none
-  status: not-run
-  detail: Peer review is the next workflow step.
+  reviewer: claude
+  kind: self
+  status: passed
+  head: ff8e33832a49dec38695a0c5e0274f7dffe8135d
+  base: e7ad3e0de6b5178f14fc6be9292cd1dc6c83bab8
+  detail: Fresh Claude Code session, same agent type as the author. /code-review returned twice (on 1e4916b and, after the fix, 908bad6); the session read the remaining context-only commit itself. One finding fixed, three recorded as limits for the content stage.
 checks:
   - command: .venv-tools/bin/python -m unittest discover tools
     status: passed
-    head: f5b6d1617d8293f2f6736b8aaa699f32f56f523d
-    base: c2b013b2bbcfad71c9dda1cc3f2906d189b79173
-    detail: 436 tests, OK.
+    head: ff8e33832a49dec38695a0c5e0274f7dffe8135d
+    base: e7ad3e0de6b5178f14fc6be9292cd1dc6c83bab8
+    detail: 437 tests, OK.
   - command: .venv-tools/bin/python -m tools.schema validate spanish --repo ../TowerOfLLM-Spanish
     status: passed
-    head: f5b6d1617d8293f2f6736b8aaa699f32f56f523d
-    base: c2b013b2bbcfad71c9dda1cc3f2906d189b79173
+    head: ff8e33832a49dec38695a0c5e0274f7dffe8135d
+    base: e7ad3e0de6b5178f14fc6be9292cd1dc6c83bab8
     detail: 0 errors.
   - command: PYTHONPATH=. python dump.py (course/new-language, before/after comparison)
     status: not-run
