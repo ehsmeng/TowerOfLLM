@@ -49,9 +49,13 @@ it. The spelling map, the folded capitals and the exclusions are in
   `Nueva`, `Buenos` and `Gran` are excluded capitals but not names
   (`NAME_PARTS` in `spanish/wordlist.py` says why). The content stage must
   avoid these places or add a multi-word rule.
-- A few names in `names.txt` are also list words (`julio`, `marco`, `linda`,
-  `china`). The audio check accepts near spellings for those, as for French
-  `pierre`, so listen to them.
+- A few names in `names.txt` are also list words (`dan`, `linda`, `lucía`,
+  `marco`, `julio`, `mancha`, `china`, `irán`). The audio check accepts near
+  spellings for those, as for French `pierre`, so listen to them. The checker
+  also passes the person and place names among them at the start of a sentence
+  before the word is taught ("Dan agua ...").
+- Set `STRICT_SPELLING = True` in `spanish/wordlist.py` before generating
+  content. Until then the checker accepts "Sólo quiero éste."
 - Cross-check (sanity only, never a source: CC BY-SA): 744 of the top 1,000
   are in the top 1,000 of the OpenSubtitles 2018 list (hermitdave/
   FrequencyWords). The misses are written against spoken register: subtitles
