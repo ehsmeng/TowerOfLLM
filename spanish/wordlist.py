@@ -156,7 +156,9 @@ def _marks(text: str) -> list[tuple[str, str]]:
         is_open = False
         prev = ""
         for c in text:
-            if c == opening:
+            if c == opening and prev != opening:        # "¡¡" opens once
+                if is_open:
+                    out.append((opening, f"missing closing {closing}"))
                 is_open = True
             elif c == closing and prev != closing:      # "!!" closes once
                 if not is_open:
@@ -191,7 +193,9 @@ def check_text(text: str) -> list[tuple[str, str]]:
 def normalize_text(text: str) -> str:
     """Hook for generated text: typography, so the model need not get it right."""
     t = unicodedata.normalize("NFC", text).replace("’", "'")
-    t = re.sub(r"[“\"]([^“”\"]*)[”\"]", r"«\1»", t)
+    # Matching pairs first, so nested “a "b" c” keeps its nesting; then mixed “a".
+    for pair in (r"“([^“”]*)”", r'"([^"]*)"', r"[“\"]([^“”\"]*)[”\"]"):
+        t = re.sub(pair, r"«\1»", t)
     t = re.sub(r"\s+", " ", t)
     t = re.sub(r"([¿¡«]) ", r"\1", t)
     t = re.sub(r" ([?!»,;:.])", r"\1", t)
@@ -238,7 +242,9 @@ def review_texts(texts: list[str]) -> list[list[str]]:
     """Hook: one list of review comments per text (empty: hunspell accepts every
     word). Names are skipped. Flags, not violations: ``tools.repair flags``
     fixes the spelling or rejects the comment."""
-    per_text = [[w for w in _WORD_RE.findall(t) if w not in NAMES] for t in texts]
+    # Hunspell reports the parts of a hyphenated word, so split what isn't a name.
+    per_text = [[p for w in _WORD_RE.findall(t) if w not in NAMES
+                 for p in w.split("-") if p not in NAMES] for t in texts]
     bad = hunspell(sorted({w for ws in per_text for w in ws}))
     out = []
     for ws in per_text:

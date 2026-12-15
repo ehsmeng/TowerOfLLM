@@ -28,12 +28,14 @@ class CheckText(unittest.TestCase):
         return [t for t, _ in ES.check_text(text)]
 
     def test_opening_and_closing_marks(self):
-        for good in ["¿Está él?", "Sí, ¿y tú?", "¡No! ¿Qué es?", "¡¿Qué?!", "¡Sí!!", "No está."]:
+        for good in ["¿Está él?", "Sí, ¿y tú?", "¡No! ¿Qué es?", "¡¿Qué?!", "¡Sí!!", "¡¡Sí!!", "No está."]:
             self.assertEqual(ES.check_text(good), [], good)
         self.assertEqual(ES.check_text("Está él?"), [("?", "missing opening ¿")])
         self.assertEqual(ES.check_text("¿Qué es? Está aquí?"), [("?", "missing opening ¿")])
         self.assertEqual(ES.check_text("Qué día!"), [("!", "missing opening ¡")])
         self.assertEqual(ES.check_text("¿Está él."), [("¿", "missing closing ?")])
+        self.assertEqual(ES.check_text("¿Está él. ¿Quién es?"), [("¿", "missing closing ?")])
+        self.assertEqual(ES.check_text("¡No. ¡Sí!"), [("¡", "missing closing !")])
 
     def test_contractions(self):
         self.assertEqual(ES.check_text("Voy a el trabajo."), [("a el", "not contracted (write 'al')")])
@@ -63,6 +65,8 @@ class NormalizeText(unittest.TestCase):
     def test_typography(self):
         cases = {"¿ Está él ?": "¿Está él?", "  Sí ,  está . ": "Sí, está.",
                  '"No", dijo.': "«No», dijo.", "“ No ”, dijo.": "«No», dijo.",
+                 '“Dijo "no" ayer”': "«Dijo «no» ayer»", '"Dijo “no” ayer"': "«Dijo «no» ayer»",
+                 '“No", dijo.': "«No», dijo.",
                  "« Sí »": "«Sí»", "está": "está", "¡No !": "¡No!"}
         for raw, want in cases.items():
             self.assertEqual(ES.normalize_text(raw), want, raw)
@@ -90,6 +94,8 @@ class Hunspell(unittest.TestCase):
         self.assertEqual((ok, name), ([], []))
         self.assertEqual(len(bad), 1)
         self.assertTrue(bad[0].startswith(ES.SPELLING_REVIEW + " trabjo"))
+        self.assertEqual(len(ES.review_texts(["El trabjo-físico está."])[0]), 1)
+        self.assertEqual(ES.review_texts(["Al-Sayib está bien."]), [[]])
 
 
 if __name__ == "__main__":
