@@ -2,6 +2,10 @@
 title: Generate the Spanish verb appendix
 status: draft
 owner: ehsmeng
+contexts:
+- spanish/content-generation
+- french/content-generation
+- course/new-language
 workflow:
   name: code/with-review
   steps:
@@ -23,13 +27,104 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+secrets:
+- TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
 
-Placeholder
+Build the Spanish verb appendix for book 1: conjugation tables with one example
+sentence per form, in `../TowerOfLLM-Spanish/json/verbs.json`. This is stage 4 of
+`course/new-language`. It needs a `VERBS` hook dict in `spanish/wordlist.py`
+(there is none yet) and then a paid run of `tools.verbs`.
+
+Done means: the owner has settled the decisions below and read the pilot and the
+result; `verbs.json` holds the chosen verbs; `tools.schema validate` passes; every
+kaikki mismatch and open reviewer flag is fixed or listed for the owner; the
+course repo is pushed; `spanish/content-generation` and `coga/context.md` are
+updated; and the hub PR is merged.
+
+Not in this ticket: the book PDF and audio (stages 5-6).
+
+### Order of work
+
+1. Bring the decisions below to the owner, each with a proposal.
+2. Download the kaikki Spanish extract once (the error message of `tools.verbs`
+   prints the command) and write the `VERBS` hooks, with tests in
+   `tools/test_spanish.py`. Model them on `french/wordlist.py`.
+3. Run `--rank-only` and show the owner the ranking. It makes a small paid call
+   for the shares of ambiguous forms (French: $0.34).
+4. Pilot: 2 verbs, one of them irregular. The owner reads them before the rest
+   is paid for.
+5. Generate the remaining verbs, read `cache/verbs/spanish/report.md`, and list
+   the mismatches, open flags and cost for the owner.
+6. Keep course repo commits local until the owner approves, then push.
+7. Update `spanish/content-generation` (decisions, hooks, cost, known gaps) and
+   the status and test count in `coga/context.md`.
+
+Record the cost of each run on the blackboard.
+
+### Decisions for the owner, before any paid run
+
+- **Tenses.** Proposed, 8: presente, pretérito perfecto, pretérito indefinido,
+  imperfecto, futuro, condicional, presente de subjuntivo, imperativo. Left out:
+  pluscuamperfecto, futuro and condicional perfecto, imperfecto de subjuntivo and
+  the other compound subjunctives. French has 10 tenses, German 9.
+- **Number of verbs.** Proposed: top 10 (`--top 10`). Book 1 teaches forms of only
+  18 verbs, counting parecer and parecerse as one, so the default of 20 would
+  include verbs the book never uses. German and French have 20.
+- **Persons.** Proposed six rows: yo, tú, él/ella/usted, nosotros/nosotras,
+  vosotros/vosotras, ellos/ellas/ustedes. Imperative: tú, usted, nosotros,
+  vosotros, ustedes, affirmative only.
+- **Form column.** Proposed: the bare form without pronoun (hablo, he hablado),
+  also in the subjunctive (no "que").
+- **Labels.** Proposed: the Spanish name with English in brackets, as in French,
+  e.g. "Pretérito indefinido (simple past)".
+- **Non-finite forms.** Proposed: gerundio and participio above the table.
 
 ## Context
+
+### Cost estimate
+
+About $0.20 per verb with 8 tenses, so roughly $2 for 10 verbs or $4 for 20, plus
+the ranking. It is scaled from French (20 verbs, 10 tenses, $4.58 without the
+ranking); Spanish has not been measured. Writing the tables was 60% of the French
+output tokens, so the number of tenses and verbs decides the cost. Since
+2026-12-11 repairs and most retries return only the changed cells, which French
+did not have.
+
+### Known pitfalls
+
+- Shared forms need care in the ranking: fue (ser, ir), sé (saber, ser), como
+  (comer, and the far more common "as/like"), hay/ha (haber). See
+  `entry_kaikki_readings` in `VerbLang`.
+- `haber` is mostly an auxiliary, and its impersonal `hay` is not a person row.
+  `gustar` is mostly used in the third person. Ask the owner if either table
+  looks odd; `verb_hint` and `tense_label` allow per-verb exceptions.
+- kaikki may list voseo and clitic-attached forms (hablá, háblame); the hooks must
+  not accept them as vosotros or tú cells. Check the real data first.
+- `tools/book.typ` prints participle kinds as "<kind> participle", with a special
+  case for the infinitive, so a kind named "gerund" would print as "gerund
+  participle". Settle the key names with that in mind.
+- `VERBS` does not fall back to the module hooks: pass `normalize_text`,
+  `review_texts` and `check_ready` (hunspell) in the dict.
+- Examples are exempt from the known-words rule, but the cast, register, past
+  tense and typography decisions in `spanish/content-generation` still apply.
+- If something under `tools/` must change, give it a neutral default and run the
+  proof in `course/new-language`.
+
+### Constraints
+
+- The word list and learning order are final. Do not change `words.json` or
+  `spanish/order.txt`, and do not run `tools.frequency spanish`.
+- LLM calls use `TOWER_ANTHROPIC_KEY`. Output is cached under
+  `cache/verbs/spanish/`, so an interrupted run resumes.
+
+### Cited, not attached
+
+- Earlier runs: `hebrew/hebrew-verb-appendix` (hooks) and
+  `hebrew/generate-the-hebrew-verb-appendix` (paid run and review).
+- `python -m tools.verbs` docstring: the pipeline, caching and options.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
