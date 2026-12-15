@@ -1,11 +1,11 @@
 ---
 title: Record Spanish audio for entries 1-200
-status: draft
+status: active
 owner: ehsmeng
 contexts:
-  - course/audio
-  - spanish/content-generation
-  - spanish/word-list
+- course/audio
+- spanish/content-generation
+- spanish/word-list
 workflow:
   name: build/agent-then-review
   steps:
@@ -19,6 +19,7 @@ workflow:
     skills: []
     assignee: agent
 step: 1 (build)
+agent: claude
 ---
 
 ## Description
