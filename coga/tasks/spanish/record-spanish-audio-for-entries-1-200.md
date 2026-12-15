@@ -18,7 +18,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 agent: claude
 ---
 
@@ -192,3 +192,76 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Progress
+
+- Step 1 done: the owner picked **C, sharvard-f** (2026-12-15); installed as `tools/ref_es.wav`.
+- Step 2 done on hub branch `spanish-audio`, **uncommitted**: `es` in `tools/audio.py`, tests,
+  `spanish/homophones.txt`, `spanish/spelling.txt`. 464 tests OK.
+- Step 3 done (2026-12-15): entries 1-10 recorded, **not pushed, not committed**, in
+  `~/TowerOfLLM-Spanish-audio/audio/` (worktree, detached HEAD); logs in `~/TowerOfLLM-Spanish-audio-logs`.
+  **Waiting for the owner to listen and approve.**
+- Finalize, once approved: commit the hub branch; commit the 10 mp3s; run 11-200 detached with `--push`
+  (same command as below without `--range`). Expect about 10-11 h (8.8 s per line, 4,324 lines). One job only.
+
+      LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8 setsid nohup .venv/bin/python tools/audio.py run \
+        spanish --repo ~/TowerOfLLM-Spanish-audio --range 1-10 --device cuda --asr torch >> ~/TowerOfLLM-Spanish-audio-logs/run.out 2>&1 &
+
+## Dev
+
+branch: spanish-audio
+
+## Trial results (1-10, 132 lines)
+
+| | Whisper small (trial 1) | large-v3-turbo (trial 2, kept) |
+|---|---|---|
+| tries | 241 (1.83 per line) | 197 (1.49 per line) |
+| time per word | 119 s | 117 s |
+| fallback lines | 4 | 0 |
+
+Trial 1 is kept in `~/TowerOfLLM-Spanish-audio-logs/trial1-small/`.
+
+For the owner to judge by ear:
+- Headwords: `en` (Whisper heard the cut clip alone as "N") and `no`, `yo`, `él`, `aquí`, `está`, which were cut
+  from a doubled take. Clipped or doubled?
+- `María está.` runs together ("Mariestá") in natural speech: acceptable for beginners?
+- `Zach` is said "Sac"; the check accepts that (`spanish/spelling.txt`).
+- Speed (0.9x), and the Spanish level against the English: Spanish is set 3 dB louder, a German setting.
+- 1-10 hold almost no c/z, so the accent was settled in the voice test, not here.
+
+## Recipe decisions (2026-12-15)
+
+- Whisper `large-v3-turbo`. `small` was as good on bare headwords but failed whole sentences ("esta" for "está",
+  "Estás André" for "Está Sandra"): of 16 such rejected takes turbo heard 10 cleanly, small none.
+- Carrier "La palabra: ". With `small`, 24 short headwords x 2 takes: 44/48 heard right once the
+  opening "La" may be missing (Whisper drops it; it is cut away anyway: `CARRIER_ARTICLE`), 31/48 without
+  that rule. "La palabra es:" 40, "Palabra:" 31; turbo 43 with the same rule. Data: `cache/voice-es/carrier.out`.
+- 0.9x for 1-200; levels and pauses are German's until judged by ear.
+- `syllables` has a Spanish rule: the French one drops a final -e, so "este" counted as one syllable.
+- c/z and s are not listed as homophones, so "vez" heard as "ves" fails the check and may end as a fallback
+  even when it is said correctly: listen, don't loosen.
+
+## Voice candidates (2026-12-15)
+
+Files in `cache/voice-es/out/`: `<cand>-test.mp3` (Chatterbox output) and `<cand>-ref.mp3` (the human
+clip). Scripts: `cache/voice-es/candidates.py`, `accent.py`. Normal speed, not yet 0.9x.
+
+| Candidate | Source and licence (read at the source) | "caza" takes with a clear th |
+|---|---|---|
+| A-default | Chatterbox built-in voice, MIT | 0 of 6 |
+| B-sharvard-m | Sharvard corpus, unnamed male peninsular talker, CC BY 3.0 | 3 of 6 |
+| C-sharvard-f | Sharvard corpus, unnamed female peninsular talker, CC BY 3.0 | 6 of 6 |
+| D-dave | OHF-Voice voice-datasets `es_ES-dave`, CC0, 0000000042.webm | 0 of 6 |
+
+- Sharvard: https://datashare.ed.ac.uk/handle/10283/574 (doi 10.7488/ds/75), `dc.rights` = "Creative
+  Commons Attribution 3.0 Unported"; credit Aubanel, García Lecumberri, Cooke (2014). Real recordings,
+  not the Piper copies: s010 + s008 + s007 + s003 joined with 0.25 s gaps.
+- dave: https://github.com/OHF-Voice/voice-datasets (README: CC0).
+- Accent test: hiss level (3.5-11 kHz vs the vowel peak) of "Esta casa/caza es buena.", 6 takes each.
+  Median s minus z: A 2.8 dB, B 7.7, C 17.4, D -2.2. Real talkers: male 11.3, female 15.4. Whisper writes
+  "casa" for both, so it cannot check this.
+- Not offered: Piper carlfm (origin of the recordings unclear), MLS voices (LibriVox readers, identifiable,
+  no consent to cloning), FLEURS es_419 (Latin American). Common Voice not tried (needs an account).
+- Seen on the way: Chatterbox repeats very short two-sentence lines ("La casa. La caza." came out three
+  times); Whisper large-v3-turbo writes numbers as digits ("Son las 5 y 10"), ha as "A", and often drops
+  "La" from the carrier.
