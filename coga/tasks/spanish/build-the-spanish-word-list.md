@@ -27,7 +27,7 @@ workflow:
     skills:
     - code/address-pr-comments
     assignee: owner
-step: 1 (implement)
+step: 2 (peer-review)
 agent: claude
 ---
 
@@ -162,3 +162,56 @@ branch: spanish-word-list
 - `reorder_exempt = ["sí"]` only. `hola` (#1120) and `gracias` (#302) stay at their frequency rank, outside book 1.
 - usted/ustedes kept; voseo forms and computadora/computador/celular/birome/palta/nomás excluded; carro, auto, jugo, papa, enojado, manejar kept.
 - Numbers by frequency. Learning order 1-200 signed off: final.
+
+## Handoff (implement, 2026-12-15)
+
+- Course repo is up and public: README (in progress), LICENSE (same file as German), json/words.json (5,000 forms, 0 validation errors), description/homepage/topics set. Commits 365ab1d, 60315c4 pushed to its main. The list is final: don't rerun `tools.frequency spanish`.
+- Hub branch: `spanish/` inputs, `spanish/word-list` context, repo mentions, 6 hook tests. No production code under `tools/` changed, so the before/after dump script in `course/new-language` was not run.
+- Other courses: no diff in their `words.json` against origin/main, none in `german/ french/ hebrew/ korean/` against main.
+- Frequency cross-check: 744 of the top 1,000 in the OpenSubtitles top 1,000 (misses explained in the context).
+- Content ticket later needs the stage 3 hooks (PROMPT, STRICT_SPELLING, normalize_text ...); they are deliberately not in this PR.
+
+## PR
+
+```yaml
+title: Add the Spanish word list inputs
+author: claude
+author_evidence: Implement session ran in Claude Code (claude-opus-5-5).
+head: f5b6d1617d8293f2f6736b8aaa699f32f56f523d
+base: c2b013b2bbcfad71c9dda1cc3f2906d189b79173
+depth: skim
+rationale: New language inputs modelled on French, no production tool code changed; the owner signed off the decisions and order in session. Read the context for the exclusions and merged spellings.
+implementation: Adds spanish/ (config, hooks, name screening, learning order), the spanish/word-list context, hook tests and repo mentions. The 5,000-form words.json is already in TowerOfLLM-Spanish.
+deviations: None.
+limitations: Missing accents in Tatoeba leave small miscounts between pairs such as el/él; names are screened to rank ~7,600; content-stage hooks are not included.
+files:
+  README.md: Lists the Spanish course repo.
+  coga/context.md: Mentions the Spanish course, its exemption and context, and the new test count.
+  coga/contexts/course/new-language/SKILL.md: Adds Spanish to the reorder_exempt examples.
+  coga/contexts/spanish/word-list/SKILL.md: Records the owner decisions and known limits.
+  docs/format.md: Adds the Spanish reorder exemption.
+  spanish/language.toml: Language config and book 1 (1-200).
+  spanish/names.txt: Excluded names and Latin American forms; countries kept.
+  spanish/order.txt: Learning order signed off by the owner.
+  spanish/wordlist.py: Spelling map, folded capitals and exclusions.
+  tools/test_frequency.py: Tests for the Spanish hooks.
+review:
+  reviewer: none
+  kind: none
+  status: not-run
+  detail: Peer review is the next workflow step.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: f5b6d1617d8293f2f6736b8aaa699f32f56f523d
+    base: c2b013b2bbcfad71c9dda1cc3f2906d189b79173
+    detail: 436 tests, OK.
+  - command: .venv-tools/bin/python -m tools.schema validate spanish --repo ../TowerOfLLM-Spanish
+    status: passed
+    head: f5b6d1617d8293f2f6736b8aaa699f32f56f523d
+    base: c2b013b2bbcfad71c9dda1cc3f2906d189b79173
+    detail: 0 errors.
+  - command: PYTHONPATH=. python dump.py (course/new-language, before/after comparison)
+    status: not-run
+    detail: Only needed for changes under tools/; this branch changes only a test file there.
+```

@@ -803,3 +803,4 @@
 2026-12-15 06:25 v1 [spanish/build-the-spanish-word-list] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-15 06:25 v1 [spanish/build-the-spanish-word-list] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-15 06:25 v1 [spanish/build-the-spanish-word-list] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-15 07:01 v1 [spanish/build-the-spanish-word-list] [agent:claude] advanced to step 2 (peer-review) → codex
