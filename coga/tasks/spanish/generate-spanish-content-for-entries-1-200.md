@@ -2,6 +2,10 @@
 title: Generate Spanish content for entries 1-200
 status: draft
 owner: ehsmeng
+contexts:
+- spanish/word-list
+- german/content-generation
+- french/content-generation
 workflow:
   name: code/with-review
   steps:
@@ -23,13 +27,92 @@ workflow:
     - code/address-pr-comments
     assignee: owner
 step: 1 (implement)
+secrets:
+- TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
 
-Generate the Spanish course content for entries 1-200.
+Generate the Spanish course content for entries 1-200 (all of book 1):
+example sentences and grammar notes, in `../TowerOfLLM-Spanish/json`. This is
+stage 3 of `course/new-language`. Model the hooks on `french/wordlist.py`.
+
+Done means: entries 1-200 pass `tools.checker` and `tools.schema validate`, no
+review flags are left, the owner has read the pilot and the result, the course
+repo is pushed, a `spanish/content-generation` context exists and is listed in
+`coga/context.md`, and the hub PR is merged.
+
+Not in this ticket: the verb appendix, the book PDF and audio (stages 4-6).
+
+### Order of work
+
+1. Bring the decisions below to the owner, each with a proposal.
+2. Write the content hooks in `spanish/wordlist.py`, with tests.
+3. Pilot: generate entries 1-10. The owner reads them before the rest is paid for.
+4. Generate 11-200, then run `tools.repair` in order: `grain`, `flags` (until
+   none are left), `audit`, `flags` again, `notes`.
+5. Run the checker and the validator until both are clean. List for the owner
+   the counts (entries, sentences, ahead sentences, concepts), any remaining
+   hunspell flags, and a sample of entries worth reading.
+6. Keep course repo commits local until the owner approves 1-200, then push.
+7. Write `spanish/content-generation` (decisions, hooks, cost, known gaps) and
+   update the Spanish status and test count in `coga/context.md`.
+
+Record the cost of each pass on the blackboard.
+
+### Decisions for the owner, before the pilot
+
+- Cast and places: which `names.txt` people to use (`NOT_CAST` for the rest)
+  and which cities. Avoid names that are also list words (Dan, Linda, Lucía,
+  Marco, Julio): the checker passes them before the word is taught.
+- Register: proposed `tú`/`vosotros` as the default, `usted`/`ustedes` for
+  polite address, with the English showing which when it matters.
+- Past tense: proposed Spain usage, the perfect for today and the recent past
+  ("hoy he comido") and the preterite for finished time ("ayer comí").
+- Object pronouns: whether to allow `le` for a male person ("le vi"), common in
+  Spain and accepted by the RAE, or only `lo`. Proposed: teach `lo`.
+- Subject pronouns: proposed to drop them where Spanish normally does, using
+  them for contrast or when the entry is the pronoun itself.
+- Typography: `¿` and `¡` always written, no space inside them, and which
+  quotation marks, if any.
+
+### Requirements for the hooks
+
+- `STRICT_SPELLING = True`, so old accents (`sólo`, `éste`) are violations.
+- `check_text`: missing opening `¿` or `¡`; uncontracted `a el` and `de el`
+  (but `a él` and `de él` are correct); `y`/`o` before an i- or o- sound
+  (`e`/`u`), with exceptions such as "y hielo".
+- `normalize_text` for typography, and `PROMPT` for the rules in
+  `spanish/word-list`: Spain vocabulary, RAE 2010 spelling, numbers as words.
+- `review_texts` and `check_ready` with hunspell `es_ES`, as in
+  `korean/wordlist.py`: a review flag, not a violation. Skip names.
+- No production change under `tools/` is expected. If one is needed, give it a
+  neutral default and run the proof in `course/new-language`.
+
+### Constraints
+
+- The word list and learning order are final. Do not change `words.json` or
+  `spanish/order.txt`, and do not run `tools.frequency spanish`.
+- `hola` and `gracias` are outside book 1, so only `ahead` sentences can use them.
+- Avoid Nueva York, Buenos Aires, Gran Bretaña and Nueva Zelanda, which the
+  checker rejects.
 
 ## Context
+
+### Cost estimate
+
+French cost about $0.48-0.58 per 10 words to generate (Opus 5.5, effort
+high), so about $10-12 for 200 entries, plus the repair passes. For comparison,
+Korean 1-100 cost about $8.2 in all, including repair. `tools.generate
+--batch-api` halves the price but is slower; ask the owner which to use.
+
+### Cited, not attached
+
+- `course/new-language` (`coga/contexts/course/new-language/SKILL.md`): stage 3,
+  the hook table, and the proof that other courses did not change.
+- `korean/content-generation` (`coga/contexts/korean/content-generation/SKILL.md`)
+  § Hunspell flag, and the hunspell section of `korean/wordlist.py`.
+- Earlier run to mirror: `korean/generate-korean-content-for-entries-1-100`.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
