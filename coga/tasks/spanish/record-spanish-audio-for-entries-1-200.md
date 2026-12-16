@@ -205,7 +205,8 @@ The blackboard is a notepad to be written to often as the human and agent works 
 - Docs done: voice and lessons in `course/audio`, repo context (both on `spanish-audio`, pushed); course README
   updated and pushed with the Sharvard credit.
 - The owner approved the recordings 1-200, fallback lines included (2026-12-16, "All is good"); nothing re-recorded.
-- Left: merge the hub PR, remove both worktrees, `coga mark done`.
+- Finished 2026-12-16: PR #58 merged (30d974a), 464 tests OK on main, both worktrees removed. Logs and rejected takes
+  stay in `~/TowerOfLLM-Spanish-audio-logs`.
 
 ## Dev
 
