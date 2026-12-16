@@ -204,14 +204,52 @@ The blackboard is a notepad to be written to often as the human and agent works 
   (TowerOfLLM-Spanish 7ab306f), `check-push` OK. 20 fallback lines in 15 words.
 - Docs done: voice and lessons in `course/audio`, repo context (both on `spanish-audio`, pushed); course README
   updated and pushed with the Sharvard credit.
-- **Waiting for the owner to listen to `~/TowerOfLLM-Spanish-audio-logs/REVIEW.md`** and name words to redo.
-- Then: re-record those from `~/TowerOfLLM-spanish-hub`; add a `failed.jsonl` record for the word first, or the same
-  seeds give the same take. Open the hub PR, owner merges, remove both worktrees, `coga mark done`.
+- The owner approved the recordings 1-200, fallback lines included (2026-12-16, "All is good"); nothing re-recorded.
+- Left: merge the hub PR, remove both worktrees, `coga mark done`.
 
 ## Dev
 
 branch: spanish-audio
 worktree: ~/TowerOfLLM-spanish-hub
+
+## PR
+
+```yaml
+title: Add Spanish to the audio tool and document the 1-200 recording
+author: claude
+author_evidence: Build and finalize sessions ran in Claude Code on claude-opus-5-5.
+head: d4bd75acc00ba3b1cafd5f506f70468c018575ba
+base: dc05e85ec73815301b184cdc79f7ba277d328af1
+depth: skim
+rationale: Adds one language behind per-language settings. The full 200-entry run used this code and the owner approved the result by ear.
+implementation: Adds the Spanish voice reference, carrier phrase, levels, pauses, 0.9x tempo, number and symbol spelling, syllable count and Whisper model to tools/audio.py, plus homophone and spelling lists, and documents the voice and the lessons of the run.
+deviations: Whisper large-v3-turbo instead of the small model the ticket suggested starting with, because small failed correct sentences in the trial.
+limitations: 20 of 4,456 lines never passed the Whisper check and ship as their best take; the owner heard them and accepted them. Whisper cannot check c/z against s.
+files:
+  coga/context.md: Spanish audio status and test count.
+  coga/contexts/course/audio/SKILL.md: Spanish voice decision, licence and lessons from the run.
+  spanish/homophones.txt: Words Whisper cannot tell apart by sound.
+  spanish/spelling.txt: Older accents and the name Zach as heard.
+  tools/audio.py: Spanish recipe and checks.
+  tools/ref_es.wav: Reference voice, Sharvard corpus female talker, CC BY 3.0.
+  tools/test_audio.py: Tests for the Spanish rules.
+review:
+  reviewer: claude
+  kind: self
+  status: passed
+  head: d4bd75acc00ba3b1cafd5f506f70468c018575ba
+  base: dc05e85ec73815301b184cdc79f7ba277d328af1
+  detail: Read the tools/audio.py and spanish/ diff in the finalize session; every new branch is limited to Spanish. Same agent type as the author, no independent review.
+checks:
+  - command: .venv-tools/bin/python -m unittest discover tools
+    status: passed
+    head: d4bd75acc00ba3b1cafd5f506f70468c018575ba
+    base: dc05e85ec73815301b184cdc79f7ba277d328af1
+    detail: 464 tests, OK (1 skipped).
+  - command: re-recording a German, French, Hebrew or Korean word and comparing it
+    status: not-run
+    detail: The changes outside Spanish settings are limited to Spanish by language code, checked by reading.
+```
 
 ## Trial results (1-10, 132 lines)
 
