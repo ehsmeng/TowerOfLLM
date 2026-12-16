@@ -305,3 +305,12 @@ clip). Scripts: `cache/voice-es/candidates.py`, `accent.py`. Normal speed, not y
 - Seen on the way: Chatterbox repeats very short two-sentence lines ("La casa. La caza." came out three
   times); Whisper large-v3-turbo writes numbers as digits ("Son las 5 y 10"), ha as "A", and often drops
   "La" from the carrier.
+
+## Recipe Failure
+
+Recipe: `open-pr`
+Exit: 2
+Task: `spanish/record-spanish-audio-for-entries-1-200`
+Recorded: 2026-12-16T15:06:41+00:00
+
+    Recorded worktree '~/TowerOfLLM-spanish-hub' does not exist. If the recorded path has a trailing repository note, delimit the path with backticks (for example: worktree: `/path` (other repo)), or put the note on a separate line. A sandbox clone under /tmp does not survive a reboot: if the branch was pushed, fetch it into this checkout and drop the `worktree:` line; otherwise `coga block` the ticket.
