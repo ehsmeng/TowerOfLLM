@@ -89,7 +89,7 @@ TARGET_DBFS = {
     "fr": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
     "he": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
     "ko": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
-    "es": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
+    "es": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values, approved by the owner in the trial (2026-12-15)
 }
 PAD, TAIL = 0.08, 0.25            # seconds kept before / after Whisper's word span
 END_RUN = 0.6                      # most the cut may run past TAIL while the line still sounds (incl. 0.2 s after)
@@ -620,7 +620,8 @@ def spell_numbers(heard: list[str], lang: str, target: list[str]) -> list[str]:
 def spell_symbols(s: str, lang: str) -> str:
     """Whisper's symbols and abbreviations back into words, before norm() drops them:
     "$4" -> "4 dollars"; in French also "4 $", "10 €", "3h" / "15h30" and "30 000";
-    in Spanish "4 $", "10 €", "1:00" (the bare hour), "30.000" and "1º". In Korean a counter written onto a digit is split off ("4시" -> "4 시") so the digit is spelled out."""
+    in Spanish "4 $", "10 €", "1:00" (the bare hour), "30.000" and "1º". In Korean
+    a counter written onto a digit is split off ("4시" -> "4 시") so the digit is spelled out."""
     def unit(n: str, word: str) -> str:
         return f"{n} {word}" if int(n) == 1 else f"{n} {word}s"
     if lang == "es":
