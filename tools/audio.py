@@ -64,7 +64,10 @@ def voice_ref(code: str, voice: str = "") -> Path:
     Korean (owner, 2026-12-13), both Google FLEURS ko_kr dev, CC BY 4.0, prepared the same
     way: ref_ko.wav (9.4 s, 14672125264380305625.wav, an anonymous male speaker) for every
     line, and ref_ko_female.wav (9.5 s, 13739283558221213629.wav, an anonymous female
-    speaker; `voice="female"`) for the lines in korean/female.txt (see load_voice_lines)."""
+    speaker; `voice="female"`) for the lines in korean/female.txt (see load_voice_lines).
+    Spanish (owner, 2026-12-15): ref_es.wav (9.6 s, s010 + s008 + s007 + s003 of the Sharvard
+    corpus, an unnamed female speaker from Spain, CC BY 3.0: credit Aubanel, García Lecumberri
+    and Cooke 2014, doi 10.7488/ds/75), chosen because it keeps c/z apart from s."""
     return HERE / f"ref_{code}{'_' + voice if voice else ''}.wav"
 
 # Exact word match (case/punctuation ignored, name spellings tolerated): at 0.85 one extra
@@ -86,6 +89,7 @@ TARGET_DBFS = {
     "fr": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
     "he": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
     "ko": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values until judged by ear
+    "es": {"head": -14.0, "target": -17.0, "en": -20.0},  # German values, approved by the owner in the trial (2026-12-15)
 }
 PAD, TAIL = 0.08, 0.25            # seconds kept before / after Whisper's word span
 END_RUN = 0.6                      # most the cut may run past TAIL while the line still sounds (incl. 0.2 s after)
@@ -94,6 +98,7 @@ PAUSE = {  # silence after each line, per course language
     "fr": {"head": 1.5, "target": 0.5, "en": 0.9},
     "he": {"head": 1.5, "target": 0.5, "en": 0.9},
     "ko": {"head": 1.5, "target": 0.5, "en": 0.9},
+    "es": {"head": 1.5, "target": 0.5, "en": 0.9},
 }
 # Silence between two sentences of one target-language line ("יֵשׁ? כֵּן, יֵשׁ."), in the finished mp3
 # (owner, 2026-12-12; every language, LEGACY too). Translations keep the model's own pauses.
@@ -108,7 +113,7 @@ FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k
 LEGACY = {"de"}
 # Target-language lines slowed for beginners (owner, 2026-12-07): (last entry order, tempo).
 # Entries after that order play at normal speed.
-TEMPO = {"fr": (1000, 0.9), "he": (200, 0.9), "ko": (100, 0.9)}
+TEMPO = {"fr": (1000, 0.9), "he": (200, 0.9), "ko": (100, 0.9), "es": (200, 0.9)}
 CARRIER_MIN_PAUSE = 0.06          # s of quiet that counts as the pause between carrier and headword
 HEAD_MAX_DROP_DB = 20.0           # a cut headword quieter than the take's peak by more is noise, not the word
 # A headword cut before its repeat must have died away at the cut. If the two copies run together,
@@ -201,11 +206,23 @@ def lines(entry: dict, code: str = "de") -> list[tuple[str, str]]:
 
 
 # Headword said at the end of a short phrase, then cut to the last word; per language.
-CARRIER = {"de": "Das Wort: ", "fr": "Le mot : ", "he": "הַמִּילָּה: ", "ko": "단어: "}
+CARRIER = {"de": "Das Wort: ", "fr": "Le mot : ", "he": "הַמִּילָּה: ", "ko": "단어: ", "es": "La palabra: "}
+# Languages whose carrier starts with an article that need not be heard. Whisper (or the model)
+# often drops the soft first "La" of "La palabra: de.", and it is cut away anyway: 17 of 48
+# trial takes failed over the carrier, nearly all for that reason alone (2026-12-15).
+CARRIER_ARTICLE = {"es"}
 # Languages whose carrier Whisper may write together with the headword as one word: Korean
 # particles attach to the noun before them, so "단어: 가." is often heard as "단어가"
 # ("the word" + subject particle). Such a take is cut at the pause inside that word.
 GLUED_CARRIER = {"ko"}
+
+
+def without_article(target: list[str], heard: list[str], lang: str) -> list[str]:
+    """The carrier phrase to expect: without its article if what was heard starts at the
+    carrier's second word ("Palabra de" for "La palabra: de."), see CARRIER_ARTICLE."""
+    if lang in CARRIER_ARTICLE and len(target) > 2 and heard[:1] == target[1:2]:
+        return target[1:]
+    return target
 
 
 def headword_spellings(form: str, code: str = "de") -> list[str]:
@@ -521,11 +538,49 @@ def _ko_number(n: int) -> list[str]:
     return out + [_ko_sino(n)] if n < 10**8 else out
 
 
+_ES_UNITS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once",
+             "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte",
+             "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete",
+             "veintiocho", "veintinueve"]
+_ES_TENS = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"]
+_ES_HUNDREDS = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos",
+                "setecientos", "ochocientos", "novecientos"]
+
+
+def _es_number(n: int) -> str:
+    """Spanish spelling of 0..999,999, written together ("treintayuno", "doscientosdos", "milcien")."""
+    if n < 30:
+        return _ES_UNITS[n]
+    if n < 100:
+        return _ES_TENS[n // 10] + (f"y{_ES_UNITS[n % 10]}" if n % 10 else "")
+    if n < 1000:
+        rest = n % 100
+        return "cien" if n == 100 else _ES_HUNDREDS[n // 100] + (_es_number(rest) if rest else "")
+    k, rest = divmod(n, 1000)
+    head = "" if k == 1 else _es_short(_es_number(k))
+    return head + "mil" + (_es_number(rest) if rest else "")
+
+
+def _es_short(w: str) -> str:
+    """The form before a noun: "uno" -> "un", "veintiuno" -> "veintiún"."""
+    return w[:-3] + ("ún" if w.endswith("veintiuno") else "un") if w.endswith("uno") else w
+
+
+def _es_forms(n: int) -> list[str]:
+    """_es_number with its other forms: un / una for a final uno, -cientas for -cientos."""
+    w = _es_number(n)
+    out = [w] + ([w[:-1] + "a", _es_short(w)] if w.endswith("uno") else [])
+    return out + [re.sub(r"(cient|quinient)os", r"\1as", x) for x in out if re.search(r"(cient|quinient)os", x)]
+
+
 def number_words(n: int, lang: str) -> list[str]:
     """Spellings of n as norm() tokens produce them; [] if not covered. German and English:
     0-99, 100, 1000. French: 0-999,999, written together ("vingtetun": match_ratio ignores
     spacing), with the feminine "une" as a second spelling of a final "un". Korean: native
-    1-99 in every form (하나/한, 넷/네/넉) and Sino-Korean up to 99,999,999 (_ko_number)."""
+    1-99 in every form (하나/한, 넷/네/넉) and Sino-Korean up to 99,999,999 (_ko_number).
+    Spanish: 0-999,999 written together, with un/una and -cientas (_es_forms)."""
+    if lang == "es":
+        return _es_forms(n) if 0 <= n < 10**6 else []
     if lang == "ko":
         return _ko_number(n)
     if lang == "fr":
@@ -564,10 +619,19 @@ def spell_numbers(heard: list[str], lang: str, target: list[str]) -> list[str]:
 
 def spell_symbols(s: str, lang: str) -> str:
     """Whisper's symbols and abbreviations back into words, before norm() drops them:
-    "$4" -> "4 dollars"; in French also "4 $", "10 €", "3h" / "15h30" and "30 000". In Korean
+    "$4" -> "4 dollars"; in French also "4 $", "10 €", "3h" / "15h30" and "30 000";
+    in Spanish "4 $", "10 €", "1:00" (the bare hour), "30.000" and "1º". In Korean
     a counter written onto a digit is split off ("4시" -> "4 시") so the digit is spelled out."""
     def unit(n: str, word: str) -> str:
         return f"{n} {word}" if int(n) == 1 else f"{n} {word}s"
+    if lang == "es":
+        s = re.sub(r"(?<=\d)[ \u00a0\u202f.,](?=\d{3}(?!\d))", "", s)  # 30.000, 30 000
+        s = re.sub(r"\$ ?(\d+)|(\d+) ?\$", lambda m: f"{m[1] or m[2]} {'dólar' if int(m[1] or m[2]) == 1 else 'dólares'}", s)
+        s = re.sub(r"(\d+) ?€", lambda m: unit(m[1], "euro"), s)
+        s = re.sub(r"\b(\d{1,2})[:.]00\b", r"\1", s)  # "a la 1:00" = a la una
+        s = re.sub(r"\b1\.?º", "primero", s)
+        s = re.sub(r"\b1\.?ª", "primera", s)
+        return s
     s = re.sub(r"\$(\d+)", lambda m: unit(m[1], "dollar"), s)
     if lang == "ko":  # "4시" -> "4 시", "1만" -> "1 만", "10,000" -> "10000"
         s = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", s)
@@ -737,10 +801,13 @@ def hebrew_syllables(s: str) -> int:
     return n
 
 
-def syllables(s: str) -> int:
+def syllables(s: str, lang: str = "") -> int:
     """Rough written-syllable count: vowel groups, a final mute -e(s) dropped ("toute" 1,
     "plutôt" 2, "gâteau" 2). Hebrew counts its vowel points instead ("אֲנִי" 2, "טוֹב" 1,
-    "הוּא" 1), Korean its syllable blocks ("있어요" 3). Only used to tell one-syllable headwords from longer ones."""
+    "הוּא" 1), Korean its syllable blocks ("있어요" 3). Spanish (`lang` "es") says every vowel: "este"
+    2, "día" 2, "bien" 1. Only used to tell one-syllable headwords from longer ones."""
+    if lang == "es":
+        return max(1, len(re.findall(r"[iuü]*[aeoáéóíú](?:[iuü](?![aeoáéóíú]))?|[iuü]+", "".join(norm(s)))))
     if HEBREW.search(s):
         return max(1, hebrew_syllables(s))
     if HANGUL.search(s):
@@ -752,11 +819,11 @@ def syllables(s: str) -> int:
     return n
 
 
-def cut_into_headword(headword: str, cut: float, span: tuple[float, float]) -> float | None:
+def cut_into_headword(headword: str, cut: float, span: tuple[float, float], lang: str = "") -> float | None:
     """How far into Whisper's span of a 2+ syllable headword the carrier cut falls, when
     that is past HEAD_MAX_CUT_POS (the cut is inside the word); else None."""
     into = (cut - span[0]) / max(span[1] - span[0], 0.01)
-    return into if syllables(headword) >= 2 and into > HEAD_MAX_CUT_POS else None
+    return into if syllables(headword, lang) >= 2 and into > HEAD_MAX_CUT_POS else None
 
 
 def korean_yeyo(token: str, target: list[str]) -> str:
@@ -840,12 +907,12 @@ BAD_CUT = ("[no pause before the headword]", "[cut clip is not speech]", "[cut c
 # Languages where a carrier take is ranked by what was heard after the carrier only. Counting
 # the carrier let "המילה מילה" (wrong word) beat a clean "מי" for the headword "מִ". Not for
 # German and French, whose audio was made with the old ranking.
-SCORE_WITHOUT_CARRIER = {"he", "ko"}
+SCORE_WITHOUT_CARRIER = {"he", "ko", "es"}
 
 
 def after_carrier(heard: list[str], lang: str) -> list[str]:
     """The heard tokens without the carrier phrase in front, if it was heard."""
-    carrier = norm(CARRIER[lang])
+    carrier = without_article(norm(CARRIER[lang]) + [""], heard, lang)[:-1]
     return heard[len(carrier):] if heard[:len(carrier)] == carrier else heard
 
 
@@ -1023,7 +1090,9 @@ def drop_leaked_hooks(modules) -> int:
 # Hebrew: small misheard most voice-candidate lines; large-v3-turbo heard 3 of the 6 voice-D
 # lines exactly against small's 2, at 1.7 s per check and ~5 GB on the GPU (2026-12-11).
 # Korean: large-v3-turbo heard the voice tests better than small would need (2026-12-13).
-WHISPER_MODEL = {"he": "large-v3-turbo", "ko": "large-v3-turbo"}
+# Spanish: in the first trial small wrote "esta" for a well-said "está" and "Estás André" for
+# "Está Sandra"; of those 16 rejected takes turbo heard 10 cleanly, small none (2026-12-15).
+WHISPER_MODEL = {"he": "large-v3-turbo", "ko": "large-v3-turbo", "es": "large-v3-turbo"}
 WHISPER_LEAD = 0.3  # silence put before each take for Whisper, which tends to drop the first sound
 
 
@@ -1125,6 +1194,8 @@ class Engine:
             if lang == "ko":
                 toks = [korean_yeyo(t, target) for t in toks]
             return [head if t in alts else t for t in toks]
+        if keep_last is not None:
+            target = without_article(target, hn(heard), lang)
         total = total_len = wav.shape[-1] / self.sr
         # Short lines often come out repeated, whole or in part ("I'm here. I'm here.",
         # "have it. Have it."): keep the first copy only, cut before the repeat starts.
@@ -1206,7 +1277,7 @@ class Engine:
                     ratio, p = 0.0, lo
                     heard += " [no pause before the headword]"
                 cut = (p, cut[1])
-                into = None if glued else cut_into_headword(keep_last, p, span)  # span holds the carrier too
+                into = None if glued else cut_into_headword(keep_last, p, span, lang)  # span holds the carrier too
                 if glued:
                     heard += " [carrier and headword heard as one word]"
                 if into is not None:
