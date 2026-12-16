@@ -209,6 +209,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/58
 branch: spanish-audio
 
 ## PR
