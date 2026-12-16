@@ -200,24 +200,13 @@ The blackboard is a notepad to be written to often as the human and agent works 
   pushed on hub branch `spanish-audio` (main merged in; 464 tests OK). No PR yet.
 - Step 3 done: the owner **approved the 1-10 trial unchanged** (2026-12-15, asked in the finalize session):
   voice, 0.9x, levels and pauses stay. Pushed to TowerOfLLM-Spanish as be7048e.
-- Finalize, **11-200 recording now** (started 2026-12-15 23:36, detached, `--push` every 10 words). PID 3222478.
-  Expect about 10.6 h (8.8 s per line, 4,324 lines), so done around 10:15 on 2026-12-16.
-  - Runs from the hub worktree `~/TowerOfLLM-spanish-hub` (branch `spanish-audio`): do not edit `tools/audio.py`
-    there or switch its branch while it runs. mp3s go to `~/TowerOfLLM-Spanish-audio` (detached HEAD).
-  - Log: `~/TowerOfLLM-Spanish-audio-logs/run.log` (also `run.out`, `REVIEW.md`).
-  - Status and resume, both from `~/TowerOfLLM-spanish-hub` (resume skips finished mp3s):
-
-        ~/TowerOfLLM/.venv/bin/python tools/audio.py status spanish --repo ~/TowerOfLLM-Spanish-audio
-        LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8 setsid nohup ~/TowerOfLLM/.venv/bin/python tools/audio.py run \
-          ~/TowerOfLLM-spanish-hub/spanish --repo ~/TowerOfLLM-Spanish-audio --device cuda --asr torch --push \
-          >> ~/TowerOfLLM-Spanish-audio-logs/run.out 2>&1 < /dev/null &
-
-- Still to do after the run:
-  1. `status` shows 200, `check-push` clean.
-  2. The owner listens to `REVIEW.md`; re-record what they flag (`run --entries N --redo`).
-  3. Spanish voice and lessons into `course/audio`; "no audio yet" in the repo context; "audio follows" in the
-     TowerOfLLM-Spanish README.
-  4. Hub PR, merged; remove both worktrees; `coga mark done`.
+- **11-200 recorded** (finished 2026-12-16 11:00, no errors): 200 mp3s, names match the 200 entries, all pushed
+  (TowerOfLLM-Spanish 7ab306f), `check-push` OK. 20 fallback lines in 15 words.
+- Docs done: voice and lessons in `course/audio`, repo context (both on `spanish-audio`, pushed); course README
+  updated and pushed with the Sharvard credit.
+- **Waiting for the owner to listen to `~/TowerOfLLM-Spanish-audio-logs/REVIEW.md`** and name words to redo.
+- Then: re-record those from `~/TowerOfLLM-spanish-hub`; add a `failed.jsonl` record for the word first, or the same
+  seeds give the same take. Open the hub PR, owner merges, remove both worktrees, `coga mark done`.
 
 ## Dev
 
