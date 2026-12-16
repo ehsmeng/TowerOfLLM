@@ -13,7 +13,7 @@ audio file per word entry. There are two courses so far, German (the first)
 and French, and a Hebrew proof of concept (book 1 = 200 words,
 right to left, every form with niqqud), and Korean started (entries 1-100 generated and pushed;
 book 1 = 100 words, casual and polite), and Spanish started (Spain Spanish; entries 1-200
-generated, with a 20-verb appendix; book 1 = 200 words, PDF published, no audio yet). Every language mirrors the same layout and reuses the
+generated, with a 20-verb appendix; book 1 = 200 words, PDF and audio published). Every language mirrors the same layout and reuses the
 language-neutral code in `tools/`.
 
 - Two kinds of repo. This hub (TowerOfLLM) holds `tools/`, `coga/`, and each

@@ -17,7 +17,7 @@ and on a target-language sentence line each word may be a homophone of the
 word in its place; owner, 2026-12-07) and `<lang>/spelling.txt` (heard spelling -> course spelling); English lines
 go through `tools/en_spelling.txt` (British/American pairs, café/cafe).
 Another language needs its own reference clip; `number_words` knows German,
-English, French and Korean. German keeps the original recipe (`LEGACY`); later
+English, French, Korean and Spanish. German keeps the original recipe (`LEGACY`); later
 languages get the stricter checks (parenthesised remarks not spoken,
 headword cut checks).
 Each mp3 holds the word, then each sentence in the target language followed
@@ -76,6 +76,15 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   is the male voice. English lines keep Chatterbox's default voice. Book 1 is
   slowed to 0.9x. Ruled out: KSS (CC BY-NC-SA), MMS-TTS; Piper has no Korean;
   Zeroth-Korean (openslr 40, CC BY 4.0) and Common Voice were not tried.
+
+- Spanish voice (owner choice by ear, 2026-12-15): the unnamed female peninsular
+  talker of the Sharvard corpus, CC BY 3.0 (https://datashare.ed.ac.uk/handle/10283/574,
+  doi 10.7488/ds/75), credit "Aubanel, García Lecumberri, Cooke (2014)".
+  `tools/ref_es.wav` joins four original recordings (s010, s008, s007, s003), not
+  Piper output. Book 1 is slowed to 0.9x. Rejected for not separating c/z from s:
+  Chatterbox's default voice and OHF-Voice `es_ES-dave` (CC0); the male Sharvard
+  talker did so in half the takes. Not offered: Piper carlfm (origin unclear), MLS
+  (identifiable readers), FLEURS `es_419` (Latin American). Common Voice not tried.
 
 ## Non-negotiables
 
@@ -229,6 +238,26 @@ listening catches it.
   spelling, not the voice: "10,000" for ten thousand, "Jizu", "an Incheon".
 - Owner approved the 25-word trial by ear; the owner does not read Korean, so a
   native listener for the fallback list is still worth having.
+
+## Lessons from the Spanish run (2026-12-15/16)
+
+- The accent comes from the reference clip, and Whisper cannot check it: it writes
+  "casa" for caza too. Voices were compared by the hiss level of "Esta casa/caza es
+  buena." over 6 takes each, then by the owner's ear. Settle the accent in the voice
+  test, before the word trial: entries 1-10 hold almost no c/z.
+- Whisper `large-v3-turbo`, one job. `small` was as good on bare headwords but failed
+  correct whole sentences ("esta" for está): the 10-word trial went from 4 fallback
+  lines to 0, at the same time per word.
+- Carrier "La palabra: ". Whisper often drops the opening "La", which is cut away
+  anyway, so it may be missing (`CARRIER_ARTICLE`): 44/48 passes against 31/48
+  without that rule.
+- c/z and s are not homophones in `spanish/homophones.txt`, so a correct vez heard as
+  "ves" ends as a fallback. Listen, don't loosen.
+- Cost of 1-200: 4,456 lines, 6,453 tries (1.45 per line; headwords 1.76), 210 s per
+  word with one job, 11.7 h in all. 20 fallback lines (0.4%) in 15 words: 12 Spanish,
+  8 English, 2 of them headwords (vez, han). About half are the right words followed by
+  invented speech that the tool cut off.
+- The run used its own hub worktree, so the main checkout stayed free for other work.
 
 ## Contribution releases (2026-12-10)
 
