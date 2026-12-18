@@ -72,6 +72,16 @@ $14.79 in all; generation cost $0.62 per 10 words. Entries 11-200 took 65 minute
 Result: 200 entries, 2,128 sentences (59 ahead), 239 concepts, no review
 comments left.
 
+## Entries 201-250 (2026-12-18, owner asked for 50 more)
+
+Same model, passes and order as 1-200. $4.04 in all: generate $3.04 (0 items
+dropped), grain $0.27 (no changes), flags $0.31 (10 fixes), audit $0.21 (1
+entry, 2 additions at `alguna`), flags again $0.00, notes $0.21 (1 fix, 1
+reject). Result: 50 entries, 553 sentences, 57 concepts. The agent read every
+sentence and changed one by hand ("Fue Juan en lugar de Marta" → "Juan fue
+...", #216, where fue read as "it was"). Book 1 became 1-250 (owner); the
+1-200 PDF was removed from the course repo.
+
 ## Verb appendix (owner, 2026-12-15)
 
 `python -m tools.verbs spanish --repo ../TowerOfLLM-Spanish` builds
