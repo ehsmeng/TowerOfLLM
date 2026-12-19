@@ -756,7 +756,7 @@ class Hebrew(unittest.TestCase):
     def test_carrier_tempo_and_whisper(self):
         self.assertEqual(headword_spellings("טוֹב", "he")[0], "הַמִּילָּה: טוֹב.")
         self.assertEqual(norm(CARRIER["he"]), ["המילה"])  # course (plene) spelling, as Whisper writes it
-        self.assertEqual((tempo("he", 200), tempo("he", 201)), (0.9, 1.0))
+        self.assertEqual((tempo("he", 250), tempo("he", 251)), (0.9, 1.0))
         self.assertEqual(WHISPER_MODEL.get("he"), "large-v3-turbo")
         self.assertNotIn("fr", WHISPER_MODEL)
         self.assertNotIn("de", WHISPER_MODEL)

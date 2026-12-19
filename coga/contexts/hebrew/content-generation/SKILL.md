@@ -154,22 +154,41 @@ guesses such as לַמְּכוֹנִית, לִילָדִים) except one real in
 120 wrote הַיְלָדִים without the article dagesh, fixed by hand to הַיְּלָדִים
 as everywhere else (owner, 2026-12-14).
 
+201-250 (Opus 5.5, 2026-12-19, owner asked for 50 more): $6.40 in all, a
+little cheaper per word than 1-200.
+
+| Pass | Cost | Result |
+|---|---|---|
+| generate 201-250 | $4.60 | 0 dropped |
+| repair grain | $0.40 | 38 concepts, nothing to apply |
+| repair flags | $0.59 | fix 9, reject 11, 1 re-flagged |
+| repair flags again | $0.02 | 1 rejected |
+| repair audit | $0.43 | 4 audited, 0 additions |
+| repair notes | $0.36 | fix 3 |
+
+Result: 50 entries, 487 sentences (1 ahead), 38 concepts (111 examples),
+translit on all 50. Book 1-250: 2,415 sentences (29 ahead), 171 concepts.
+The agent read every sentence; no hand edits. Niqqud rerun over 598 texts:
+11 flagged, all nakdan errors of the known classes (רוֹצֶה/רוֹצָה ×4, and
+article or dagesh guesses such as בַּתְאוּנָה, לִילָדִים, בַּעֲבוֹדָה).
+
 ## Course repo practice
 
 Commit locally and push only after the owner has reviewed the range (1-100:
 pushed 2026-12-10 after review, HEAD 6301f06; the cast switch followed as
-238fc67. 101-200: pushed 2026-12-14 after review, a0314d1).
+238fc67. 101-200: pushed 2026-12-14 after review, a0314d1. 201-250:
+committed 2026-12-19, waiting for review).
 
 ## Book and verb appendix
 
-- Book 1 is "The First 200 Hebrew Words" (`[[books]]` id `1-200`); it
-  replaced the 1-100 PDF (owner, 2026-12-14).
+- Book 1 is "The First 250 Hebrew Words" (`[[books]]` id `1-250`, owner,
+  2026-12-19); it replaced the 1-200 PDF, which had replaced the 1-100 one.
 - The verb appendix prints the top 20 verbs by corpus count, independent of
   the book range, so it was not regenerated for 101-200. עָזַר (143 לַעֲזוֹר)
   is taught but not in the appendix; the owner chose to leave it
   (2026-12-14).
 
-## Open (2026-12-14)
+## Open (2026-12-19)
 
-- Nothing open for 1-200. A 1,000-word book needs the owner's call on the
+- Nothing open for 1-250 but the 201-250 audio. A 1,000-word book needs the owner's call on the
   spelling variants below rank 1,000 first (`hebrew/word-list`, Known gaps).
