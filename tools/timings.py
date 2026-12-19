@@ -68,6 +68,10 @@ MIN_RATIO_LEN, MAX_RATIO_LEN = 1 / 3, 3.0   # plausible line length / expected
 # with `rates` (least squares over the files whose long gaps are unambiguous).
 RATES = {
     "de": {"target": (0.165, 0.072), "en": (0.258, 0.0428)},   # 977/1000 files, 2026-12-19
+    "fr": {"target": (0.194, 0.057), "en": (0.282, 0.0425)},   # 943/1000 files, 2026-12-19
+    "he": {"target": (0.505, 0.0736), "en": (0.274, 0.0437)},  # 250/250 files, 2026-12-19
+    "ko": {"target": (0.261, 0.1188), "en": (0.31, 0.0418)},   # 88/100 files, 2026-12-19
+    "es": {"target": (0.183, 0.0596), "en": (0.256, 0.0447)},  # 231/250 files, 2026-12-19
 }
 DEFAULT_RATES = {"target": (0.25, 0.065), "en": (0.25, 0.05)}
 SEGMENT_PAD = 0.1         # s of the gap kept on each side of a line Whisper hears
