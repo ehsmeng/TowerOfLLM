@@ -119,8 +119,9 @@ Timings are part of recording audio: every mp3 has `json/timings/<same stem>.jso
   `review.jsonl` with `--fallbacks` so known fallback lines are not held twice.
   Nothing is written for a file it can't vouch for: it goes to `REVIEW.md`.
 - A held file is re-recorded with `audio.py run --entries N --redo` (owner,
-  2026-12-19), which gives it generator timings. Seeds are per line, so its
-  approved lines come out the same.
+  2026-12-19), which gives it generator timings. The lines do not come out the
+  same: 13 German re-records (2026-12-19) changed length by up to 1.8 s (later
+  cut fixes, `SENTENCE_PAUSE`), so the owner listens to them before they ship.
 - ffmpeg removes libmp3lame's encoder delay using the LAME header, so mp3 time =
   wav sample time. A player that ignores that header is about 46 ms late.
 - Expected line lengths come from `RATES` in `tools/timings.py`, one row per
