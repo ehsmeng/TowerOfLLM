@@ -258,6 +258,11 @@ listening catches it.
   8 English, 2 of them headwords (vez, han). About half are the right words followed by
   invented speech that the tool cut off.
 - The run used its own hub worktree, so the main checkout stayed free for other work.
+- 201-250 (2026-12-19): 1,156 lines, 1,664 tries (1.44 per line; headwords 1.28), 220 s per
+  word with one job, 3.1 h in all. 2 fallback lines in 2 words, neither a headword: pronto
+  (heard "ser" for hacer) and vamos ("too" heard as "to", an English homophone).
+- `TEMPO` holds the last slowed entry per language. When a book grows, raise it before
+  recording, or the new entries come out at normal speed.
 
 ## Contribution releases (2026-12-10)
 
