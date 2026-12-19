@@ -265,5 +265,56 @@ class RealFixture(unittest.TestCase):
         self.assertLess(T.compare([(r["start"], r["end"]) for r in want["lines"]], al.spans), 0.002)
 
 
+class Validator(unittest.TestCase):
+    """schema validate: json/timings/ is optional, but once there it covers every mp3."""
+
+    def setUp(self):
+        from tools.schema import Entry, LanguagePaths, load_json
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.paths = LanguagePaths(self.tmp, self.tmp)
+        (self.tmp / "audio").mkdir()
+        shutil.copy(FIXTURE / "00022 was.mp3", self.tmp / "audio")
+        self.entries = {22: load_json(Entry, FIXTURE / "00022 was.entry.json")}
+
+    def errors(self) -> list[str]:
+        from tools.schema import _validate_timings
+        return _validate_timings(self.paths, self.entries, "de")
+
+    def add_timings(self) -> Path:
+        t = self.tmp / "json" / "timings" / "00022 was.json"
+        t.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(FIXTURE / "00022 was.json", t)
+        return t
+
+    def test_no_directory_is_fine(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_published_fixture_passes(self):
+        self.add_timings()
+        self.assertEqual(self.errors(), [])
+
+    def test_rerecorded_mp3(self):
+        self.add_timings()
+        with open(self.tmp / "audio" / "00022 was.mp3", "ab") as f:
+            f.write(b"\0")
+        self.assertIn("audio_sha256", " ".join(self.errors()))
+
+    def test_mp3_without_timings_and_orphan(self):
+        t = self.add_timings()
+        shutil.copy(t, t.with_name("00023 sein.json"))
+        shutil.copy(self.tmp / "audio" / "00022 was.mp3", self.tmp / "audio" / "00021 Sie.mp3")
+        errs = " ".join(self.errors())
+        self.assertIn("00021 Sie.json: missing", errs)
+        self.assertIn("no mp3 00023 sein.mp3", errs)
+
+    def test_wrong_line_count(self):
+        t = self.add_timings()
+        doc = json.loads(t.read_text(encoding="utf-8"))
+        doc["lines"].pop()
+        t.write_text(json.dumps(doc), encoding="utf-8")
+        self.assertIn("1 + 2n", " ".join(self.errors()))
+
+
 if __name__ == "__main__":
     unittest.main()

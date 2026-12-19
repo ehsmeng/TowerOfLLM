@@ -37,7 +37,8 @@ tools/                         shared Python (language-neutral)
   checker.py                   known-words rule checker
   contrib.py                   reader-contributed sentences: add, review, release, THANKS.md
   verbs.py                     verb appendix generation -> <repo>/json/verbs.json
-  audio.py                     audio generation (Chatterbox TTS) -> <repo>/audio/
+  audio.py                     audio generation (Chatterbox TTS) -> <repo>/audio/ and json/timings/
+  timings.py                   line timings for mp3s that already exist -> <repo>/json/timings/
   ref_<code>.wav               target-language reference voice for audio.py
   en_spelling.txt              British -> American spelling map for audio.py English-line checks
   audio-requirements.txt       pinned venv requirements for audio.py
@@ -75,6 +76,7 @@ json/
   grammar.json                 grammar concepts, each with the entry that introduces it
   verbs.json                   the 20 most common verbs, fully conjugated (PDF appendix; optional, Korean has none)
   entries/00001 ich.json       one file per word form
+  timings/00001 ich.json       when each line of the entry's mp3 starts and ends (optional per course)
 audio/00001 ich.mp3            one file per entry, same stem as its JSON
 first 1000 german words.pdf    one per [[books]] entry: filename = `file` + .pdf
 README.md, LICENSE             learner-facing; CC BY 4.0
@@ -307,6 +309,46 @@ that `count_splits` counts match `words.json` and shares are in (0, 1), that eve
 `examples` only uses persons of its tense. It does not recompute
 `total_count`. Verb tables and their examples are exempt from the known-words
 rule.
+
+## Line timings (`json/timings/NNNNN <form>.json`)
+
+For apps that highlight the line being spoken or play one sentence on tap. One
+file per mp3, same stem. An mp3 holds 1 + 2n lines: the headword, then each
+sentence in the target language followed by its English translation (n =
+sentences over all meanings).
+
+```json
+{
+ "schema_version": 1,
+ "language": "de",
+ "order": 22,
+ "audio": "00022 was.mp3",
+ "audio_sha256": "<sha256 of the mp3 bytes>",
+ "duration": 33.15,
+ "method": "silence",
+ "lines": [
+  {"kind": "head", "start": 0.0, "end": 0.39},
+  {"kind": "target", "sentence": 0, "start": 1.94, "end": 2.84},
+  {"kind": "en", "sentence": 0, "start": 3.55, "end": 4.22}
+ ]
+}
+```
+
+- `start` / `end`: speech onset and offset in seconds on the mp3's timeline
+  (as ffmpeg and browsers decode it, encoder delay removed), 3 decimals.
+  A player that ignores the LAME header plays about 46 ms late.
+- `sentence`: 0-based across all meanings, in entry order.
+- `lines`: exactly 1 + 2n, in playback order, sorted, no overlaps, inside
+  `duration`. Each line object sits on one line of the file, so a diff shows what moved.
+- `method`: `"generator"` when `tools/audio.py` recorded the mp3 (exact clip
+  lengths), `"silence"` when `tools/timings.py` derived them from an existing
+  mp3 (silences aligned to the text, each line checked by Whisper).
+- `audio_sha256` ties the file to one recording. A re-recorded mp3 needs new
+  timings (`audio.py` writes them; `timings.py run` for an older mp3), and a
+  stale hash is an error for consumers.
+- The validator (`schema.check_timings`) accepts a course without
+  `json/timings/`. Once a course has it, every mp3 needs a timings file with a
+  matching hash, and every timings file its mp3.
 
 ## Example
 

@@ -320,7 +320,29 @@ origin/main 0ea6402, nothing committed, nothing pushed), logs `../TowerOfLLM-Ger
   00040 in (head not heard). These look like the recordings, not the cuts: listen.
   00163 Mann was a false "neighbour" hit: the English line has "man" too.
 
-## For the owner to judge (review step)
+## Owner answers (finalize, 2026-12-19)
+1. "Near" Whisper matches are accepted.
+2. Verification keeps each language's audio-run model (`WHISPER_MODEL`: small for de/fr), not turbo.
+   So the 13 German holds stay held.
+3. Held files are re-recorded with `audio.py run --entries … --redo`, which writes generator
+   timings with the new mp3 (same seeds, so unchanged lines come out the same; German/French
+   two-sentence lines gain `SENTENCE_PAUSE`).
+
+## Finalize runs (started 2026-12-19 16:40)
+- Rates measured with `timings.py rates` and committed (344eb18): fr 943/1000, he 250/250,
+  ko 88/100, es 231/250 files unambiguous.
+- Hub code runs from worktree `~/TowerOfLLM-timings-run` (detached at 344eb18); don't edit it.
+- Course worktrees `~/TowerOfLLM-<Lang>-timings` (detached, push HEAD:main via checkpoint).
+- Chain `~/TowerOfLLM-timings-logs/chain.sh` (PID 230033) runs de 1-1000, fr 1-1000, he 1-250,
+  ko 1-100, es 1-250 one after another with `--push`; output `~/TowerOfLLM-timings-logs/chain.out`.
+  Per language: `~/TowerOfLLM-<Lang>-timings-logs/run-<range>/{run.log,REVIEW.md,review.jsonl}`.
+- Status: `tail ~/TowerOfLLM-timings-logs/chain.out; pgrep -af timings.py`.
+- Fallback lists: de audio-logs + audio-b-logs; he trial3 + run-* + fix-*; ko audio-logs +
+  release-20261214; es top + 201-250. French audio logs are not on this host: none.
+- Next: after each language, re-record its holds with audio.py `--redo` (one GPU job at a time),
+  then `timings.py check`; then docs, validator, contexts, PR.
+
+## For the owner to judge (review step, answered above)
 1. Method: silence DP + Whisper exact/near; is "near" acceptable?
 2. Whisper model for verification: use large-v3-turbo for every language (resolves 9 of 13 German holds;
    ~2× slower) instead of WHISPER_MODEL (small for de/fr)? The ticket said same model; my proposal: turbo.

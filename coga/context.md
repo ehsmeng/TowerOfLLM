@@ -61,9 +61,9 @@ language-neutral code in `tools/`.
 - Tool usage is in each module's docstring: `tools.frequency`,
   `tools.generate`, `tools.repair` (review pass), `tools.verbs`,
   `tools.schema` (`validate`), `tools.checker`, `tools.contrib`
-  (reader-contributed sentences), `tools.pdf`, `tools/audio.py`.
+  (reader-contributed sentences), `tools.pdf`, `tools/audio.py`, `tools/timings.py` (line timings, `json/timings/`).
 - Tests: `.venv-tools/bin/python -m unittest discover tools` (fixture
-  `docs/example/german`; no course repo needed; 464 tests, all OK). They need
+  `docs/example/german`; no course repo needed; 489 tests, all OK). They need
   their own venv built from `requirements.txt`, one-time:
   `uv venv -p 3.11 .venv-tools && uv pip install -p .venv-tools/bin/python -r requirements.txt`.
   Don't run them in `.venv`: that is the pinned audio venv

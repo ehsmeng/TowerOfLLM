@@ -52,9 +52,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # run as a script from the audio venv: make `tools` importable
 from tools import audio as A  # noqa: E402  (pure at import: torch only inside Engine)
 from tools.repo import check_push, require_repo  # noqa: E402
-from tools.schema import LanguagePaths, load_config  # noqa: E402
+from tools.schema import SCHEMA_VERSION, LanguagePaths, check_timings, load_config  # noqa: E402
 
-SCHEMA_VERSION = 1
 NOISE_DB = -45.0          # silencedetect threshold; every language has the same TARGET_DBFS
 MIN_SILENCE = 0.15        # shortest silence ffmpeg reports
 CANDIDATE = 0.3           # shortest gap that may end a line
@@ -114,7 +113,7 @@ def sha256(path: Path) -> str:
 
 
 def timings_dir(paths: LanguagePaths) -> Path:
-    return paths.json_dir / "timings"
+    return paths.timings_dir
 
 
 def timings_path(mp3: Path, tdir: Path) -> Path:
@@ -138,33 +137,9 @@ def build_doc(code: str, order: int, mp3_name: str, digest: str, duration: float
 
 def check_doc(doc: dict, lines: list[Line], digest: str | None = None,
               duration: float | None = None) -> list[str]:
-    """Problems with a timings document against its entry's lines and its mp3's hash."""
-    errs = []
-    if doc.get("schema_version") != SCHEMA_VERSION:
-        errs.append(f"schema_version {doc.get('schema_version')!r}")
-    if doc.get("method") not in ("silence", "generator"):
-        errs.append(f"method {doc.get('method')!r}")
-    if digest is not None and doc.get("audio_sha256") != digest:
-        errs.append("audio_sha256 does not match the mp3 (re-recorded? run timings again)")
-    rows = doc.get("lines") or []
-    if len(rows) != len(lines):
-        errs.append(f"{len(rows)} lines, the entry has {len(lines)} (1 + 2n)")
-        return errs
-    dur = doc.get("duration", 0)
-    if duration is not None and abs(dur - duration) > 0.01:
-        errs.append(f"duration {dur} but the mp3 is {duration:.3f} s")
-    prev = 0.0
-    for i, (r, ln) in enumerate(zip(rows, lines)):
-        if r.get("kind") != ln.kind or r.get("sentence") != ln.sentence:
-            errs.append(f"line {i}: {r.get('kind')}/{r.get('sentence')}, expected {ln.kind}/{ln.sentence}")
-        a, b = r.get("start"), r.get("end")
-        if not (isinstance(a, (int, float)) and isinstance(b, (int, float))):
-            errs.append(f"line {i}: start/end missing")
-            continue
-        if a < prev or b <= a or b > dur + 1e-6:
-            errs.append(f"line {i}: {a}-{b} not after {prev} and inside 0-{dur}")
-        prev = b
-    return errs
+    """Problems with a timings document against its entry's lines and its mp3's hash
+    (the rules are `schema.check_timings`, which the validator uses too)."""
+    return check_timings(doc, sum(ln.kind == "en" for ln in lines), digest, duration)
 
 
 def dumps(doc: dict) -> str:

@@ -14,6 +14,7 @@ passed to every tool as ``--repo``:
     json/verbs.json                   most common verbs with full conjugation tables (Verbs)
     json/entries/NNNNN <form>.json    one Entry per word form, NNNNN = learning order
     audio/NNNNN <form>.mp3            one audio file per entry (same stem as the JSON)
+    json/timings/NNNNN <form>.json    when each line of that mp3 starts and ends (check_timings; tools/timings.py)
     <book file>.pdf                   rendered course, one per [[books]] entry
 
 A single directory can serve as both roots (``docs/example/german`` does).
@@ -30,6 +31,7 @@ CLI:
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 import re
 import sys
@@ -346,6 +348,8 @@ class LanguagePaths:
     def entries_dir(self) -> Path: return self.json_dir / "entries"
     @property
     def audio_dir(self) -> Path: return self.out / "audio"
+    @property
+    def timings_dir(self) -> Path: return self.json_dir / "timings"
 
     def book_pdf(self, book: "Book") -> Path:
         return self.out / f"{book.file}.pdf"
@@ -733,6 +737,96 @@ def validate_language(root: Path, repo: Path | None = None) -> list[str]:
                     if not form.strip() or not _nfc(form):
                         errs.append(f"{vw}.participles.{kind}: must be non-empty, NFC")
 
+    errs += _validate_timings(paths, entries, lang)
+    return errs
+
+
+# ---------------------------------------------------------------------------
+# Line timings (json/timings/, written by tools/timings.py and tools/audio.py)
+# ---------------------------------------------------------------------------
+
+TIMINGS_METHODS = ("silence", "generator")   # derived from an existing mp3 / recorded with it
+
+
+def timings_rows(n_sentences: int) -> list[tuple[str, int | None]]:
+    """(kind, sentence) of an mp3's 1 + 2n lines in playback order: the headword, then each
+    sentence (0-based over all meanings) in the target language and in English."""
+    return [("head", None)] + [(k, i) for i in range(n_sentences) for k in ("target", "en")]
+
+
+def check_timings(doc: dict, n_sentences: int, digest: str | None = None,
+                  duration: float | None = None) -> list[str]:
+    """Problems with one timings document, against its entry's sentence count and, if
+    given, its mp3's sha256 and duration. Times are on the mp3's timeline, in order,
+    without overlap, inside the duration."""
+    errs = []
+    if doc.get("schema_version") != SCHEMA_VERSION:
+        errs.append(f"schema_version {doc.get('schema_version')!r}")
+    if doc.get("method") not in TIMINGS_METHODS:
+        errs.append(f"method {doc.get('method')!r}")
+    if digest is not None and doc.get("audio_sha256") != digest:
+        errs.append("audio_sha256 does not match the mp3 (re-recorded? run tools/timings.py again)")
+    rows, want = doc.get("lines") or [], timings_rows(n_sentences)
+    if len(rows) != len(want):
+        errs.append(f"{len(rows)} lines, the entry has {len(want)} (1 + 2n)")
+        return errs
+    dur = doc.get("duration")
+    if not isinstance(dur, (int, float)) or dur <= 0:
+        errs.append(f"duration {dur!r}")
+        return errs
+    if duration is not None and abs(dur - duration) > 0.01:
+        errs.append(f"duration {dur} but the mp3 is {duration:.3f} s")
+    prev = 0.0
+    for i, (r, (kind, sentence)) in enumerate(zip(rows, want)):
+        if r.get("kind") != kind or r.get("sentence") != sentence:
+            errs.append(f"line {i}: {r.get('kind')}/{r.get('sentence')}, expected {kind}/{sentence}")
+        a, b = r.get("start"), r.get("end")
+        if not (isinstance(a, (int, float)) and isinstance(b, (int, float))):
+            errs.append(f"line {i}: start/end missing")
+            continue
+        if a < prev or b <= a or b > dur + 1e-6:
+            errs.append(f"line {i}: {a}-{b} not after {prev} and inside 0-{dur}")
+        prev = b
+    return errs
+
+
+def _validate_timings(paths: LanguagePaths, entries: dict[int, "Entry"], lang: str | None) -> list[str]:
+    """A course without json/timings/ is fine. Once it has one, every mp3 needs its
+    timings with a matching hash, and every timings file its mp3."""
+    tdir = paths.timings_dir
+    if not tdir.exists():
+        return []
+    errs = []
+    by_stem = {stem(e.order, e.form): e for e in entries.values()}
+    mp3s = {unicodedata.normalize("NFC", p.stem): p for p in paths.audio_dir.glob("*.mp3")} \
+        if paths.audio_dir.exists() else {}
+    for st, mp3 in sorted(mp3s.items()):
+        t = tdir / f"{st}.json"
+        if not t.exists():
+            errs.append(f"{t}: missing (json/timings/ exists, so every mp3 needs one)")
+            continue
+        e = by_stem.get(st)
+        if e is None:
+            errs.append(f"{t}: no entry {st}.json")
+            continue
+        try:
+            doc = json.loads(t.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as ex:
+            errs.append(f"{t}: {ex}")
+            continue
+        digest = hashlib.sha256(mp3.read_bytes()).hexdigest()
+        n = sum(len(m.sentences) for m in e.meanings)
+        problems = check_timings(doc, n, digest)
+        if doc.get("order") != e.order:
+            problems.append(f"order {doc.get('order')!r} != {e.order}")
+        if lang and doc.get("language") != lang:
+            problems.append(f"language {doc.get('language')!r} != '{lang}'")
+        if doc.get("audio") != f"{st}.mp3":
+            problems.append(f"audio {doc.get('audio')!r} != '{st}.mp3'")
+        errs += [f"{t}: {x}" for x in problems]
+    for t in sorted(tdir.glob("*.json")):
+        if unicodedata.normalize("NFC", t.stem) not in mp3s:
+            errs.append(f"{t}: no mp3 {t.stem}.mp3")
     return errs
 
 
