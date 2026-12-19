@@ -177,7 +177,7 @@ article or dagesh guesses such as בַּתְאוּנָה, לִילָדִים, ב
 Commit locally and push only after the owner has reviewed the range (1-100:
 pushed 2026-12-10 after review, HEAD 6301f06; the cast switch followed as
 238fc67. 101-200: pushed 2026-12-14 after review, a0314d1. 201-250:
-committed 2026-12-19, waiting for review).
+pushed 2026-12-19 after review, 9d3852e; audio e62912b).
 
 ## Book and verb appendix
 
@@ -190,5 +190,6 @@ committed 2026-12-19, waiting for review).
 
 ## Open (2026-12-19)
 
-- Nothing open for 1-250 but the 201-250 audio. A 1,000-word book needs the owner's call on the
+- Nothing open for 1-250 but the owner's listen to the 201-250 fallback
+  lines (`course/audio`). A 1,000-word book needs the owner's call on the
   spelling variants below rank 1,000 first (`hebrew/word-list`, Known gaps).
