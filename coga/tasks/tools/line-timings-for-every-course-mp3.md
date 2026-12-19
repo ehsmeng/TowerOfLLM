@@ -1,6 +1,6 @@
 ---
 title: Line timings for every course mp3
-status: draft
+status: active
 owner: ehsmeng
 workflow:
   name: build/agent-then-review
@@ -19,6 +19,7 @@ contexts:
 - course/audio
 - course/repos
 - course/new-language
+agent: claude
 ---
 
 ## Description
