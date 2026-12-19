@@ -216,6 +216,11 @@ listening catches it.
   French, Hebrew 1-100) were not checked for it.
 - The only words in 1-100 that differ in niqqud alone are אֶת / אַתְּ and
   בַּיִת / בֵּית (entries 13, 24, 51, 83), so those are the ones to check by ear.
+- 201-250 (2026-12-19): 1,024 lines, 2,032 tries (1.98 per line; headwords 3.36), 269 s
+  per word with one job, 3.7 h in all. 40 fallback lines (3.9%) in 25 words: 39 Hebrew,
+  1 English; 6 of them headwords (לְעִיתִּים, בֵּין, תִּהְיֶה, יְדֵי, מִמֶּנִּי, מַכִּיר). The
+  English one (#240, "Dani is a year older than me.") was cut before invented speech.
+  שֵׁנִי / שְׁנֵי (208, 244) differ in niqqud alone: check them by ear.
 
 ## Lessons from the Korean run (2026-12-13)
 
