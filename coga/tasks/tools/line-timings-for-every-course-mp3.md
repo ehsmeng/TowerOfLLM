@@ -15,13 +15,173 @@ workflow:
     skills: []
     assignee: agent
 step: 1 (build)
+contexts:
+- course/audio
+- course/repos
+- course/new-language
 ---
 
 ## Description
 
-placeholder
+Add per-line audio timings for every course mp3, so an app (first "German 1",
+on another machine) can highlight the line being spoken and play one sentence
+on tap. Each mp3 holds the headword, then each target-language sentence
+followed by its English translation (`lines()` and `Engine.word()` in
+`tools/audio.py`); the app needs start/end seconds for each of those lines.
+Origin: a draft from the app-side agent, checked against the code on
+2026-12-19 and corrected here.
+
+Two parts, one ticket (owner, 2026-12-19):
+
+1. **`tools/timings.py` derives timings for mp3s that already exist**, from
+   the silences between lines. No re-recording. All five courses: German
+   1-1000, French 1-1000, Hebrew 1-250, Korean 1-100, Spanish 1-250.
+2. **`tools/audio.py` writes exact timings** when it builds an mp3, in the
+   same format, so future recordings (a course growing, e.g. Korean to 250, or
+   a new language) get them with no separate step.
+
+**Compute budget: no Claude API calls.** Everything runs on this machine:
+ffmpeg for silences, Whisper on the local GPU (GTX TITAN X, `--device cuda
+--asr torch`, as in the audio runs) for verification. Estimated Whisper time:
+German about 7 h; all five about 18-20 h, as detached resumable runs.
+
+Done means: `json/timings/` exists and is pushed in all five course repos;
+`timings.py check` passes for each; every review-list item is fixed or
+explained on the blackboard; `audio.py` writes timings for new mp3s (tested);
+`docs/format.md`, each course README's file list and `tools/schema.py validate`
+are updated; `course/audio` and `course/new-language` say that timings are part
+of recording audio; hub changes merged by PR with tests passing
+(`.venv-tools/bin/python -m unittest discover tools`).
+
+### Steps under `build/agent-then-review`
+
+- **build**: write `tools/timings.py` + tests and the `audio.py` change; run
+  part 1 on German 1-250 as the worked example (the draft's measured range);
+  report aligned / Whisper-verified / review counts, time per file, and the
+  smallest gap margin. Show the owner one timings file and the review list.
+- **review**: owner approves the method (optionally checks a few files in the
+  app).
+- **finalize**: run the rest detached with `--push`, language by language,
+  German first so the app can start; record PID, log path and status command
+  on the blackboard; work the review list; docs, validator, contexts, PR.
 
 ## Context
+
+### Output format
+
+One JSON file per entry in the course repo: `json/timings/<NNNNN form>.json`,
+same stem as the mp3 and entry JSON (UTF-8, NFC).
+
+```json
+{
+  "schema_version": 1,
+  "language": "de",
+  "order": 22,
+  "audio": "00022 was.mp3",
+  "audio_sha256": "<sha256 of the mp3 bytes>",
+  "duration": 33.150,
+  "method": "silence",
+  "lines": [
+    {"kind": "head", "start": 0.000, "end": 0.390},
+    {"kind": "target", "sentence": 0, "start": 1.940, "end": 2.840},
+    {"kind": "en", "sentence": 0, "start": 3.550, "end": 4.220}
+  ]
+}
+```
+
+- `method`: `"silence"` (part 1) or `"generator"` (part 2).
+- `start` = speech onset, `end` = speech offset, seconds on the **mp3's**
+  timeline, 3 decimals; the headword's `start` may be 0.
+- `sentence` = 0-based index across all meanings, in `lines()` order. If
+  stable sentence ids are added to the format later, add an `id` beside it;
+  don't block on that.
+- `lines` has exactly 1 + 2n entries (n = sentences over all meanings), in
+  playback order, sorted, no overlaps.
+- `audio_sha256` ties the file to the exact mp3: a re-recorded mp3 (e.g.
+  `audio.py --redo` after a contribution) needs new timings; a stale hash is an
+  error for consumers.
+- Validator (`tools/schema.py validate`): once a course has `json/timings/`,
+  every mp3 needs a timings file with a matching hash, 1 + 2n lines, and
+  monotonic times inside the duration. A course without the directory is not
+  an error, so other languages keep validating.
+
+### Part 1: `tools/timings.py`
+
+- CLI in the style of `audio.py`: `run <lang> --repo DIR [--range 1-250]
+  [--entries ...] [--redo] [--push] [--device cuda --asr torch] [--log-dir]`
+  and `check <lang> --repo DIR` (hashes and structure, writes nothing). Runs
+  in the audio `.venv` (it needs Whisper); the pure parts (silence parsing,
+  alignment, format checks) must import without torch so the tests run in
+  `.venv-tools`.
+- Silences with ffmpeg `silencedetect` (draft used `noise=-45dB:d=0.15`;
+  every language has the same `TARGET_DBFS`, so one threshold should do).
+- **Alignment uses the text, not only gap lengths.** Expected boundaries per
+  file: 1.5 s after the headword, 0.5 s after each target line, 0.9 s after
+  each English line (`PAUSE`), the last one being the trailing silence at end
+  of file. Inside a target line with k sentences (`sentence_tokens()` in
+  `audio.py`), mp3s recorded since 2026-12-12 also have k-1 pauses of exactly
+  `SENTENCE_PAUSE` (0.5 s, inserted by `spread()`), the same length as the
+  target->English pause, so length alone cannot tell them apart. Whether a
+  file has them depends on its recording date, not its language (German and
+  French predate it; Korean, Spanish and most or all of Hebrew have them), so
+  treat them as optional boundaries the alignment may absorb into the line.
+  A fallback take whose sentence break was not found may lack one. Read the
+  pause values from `audio.py`; don't hard-code German numbers.
+- Draft evidence (German 1-250 at be04df3): gaps >= 0.5 s in order gave
+  exactly 2n+1 in 247/250 (exceptions 22, 96, 168: a pause inside a
+  two-sentence target line); 139 and 235 have a target->en gap of 0.94 s, so
+  length thresholds are unsafe. A dynamic program aligned 250/250: choose
+  2n+1 candidate gaps (>= 0.3 s) in time order maximising total gap length
+  minus `0.3 * |log(line_duration / expected)|`, expected = characters x
+  0.075 s (target) or x 0.06 s (en); headword gap starts before 2 s, last gap
+  ends at end of file. Its scripts (`silence_probe.py`, `align_dp.py`) are on
+  the app machine, not here; ask the owner to copy them if wanted, or rewrite
+  (they are rough evidence code). Character rates differ by script (Hebrew
+  pointed text, Hangul), so estimate them per language from the data, and
+  account for the 0.9x tempo (`TEMPO`) on slowed entries.
+- **Never write a guess.** No 2n+1 solution, implausible line lengths, or a
+  weak margin between the chosen and the best rejected gap: write nothing,
+  log it to the review list, exit non-zero at the end.
+- **Verify with Whisper on each cut line** (same model per language,
+  `WHISPER_MODEL`, and the `norm` / `match_ratio` / `same_sounding` helpers
+  and the language's names, homophones and respellings, as `audio.py` uses).
+  Each segment must transcribe to its own text; a target segment must not
+  contain the English or the reverse. This is the check that matters: a
+  shifted boundary can still be structurally valid. Lines below the threshold
+  go to the review list. A line that was a fallback in its audio run (listed
+  in that run's `review.jsonl`) is expected to fail as it did then; compare
+  against that rather than flag it twice.
+- Resumable: skip entries whose timings exist with a matching hash; `--redo`
+  regenerates. Commit and push in batches like the audio run (`checkpoint`,
+  which now takes the audio dir; generalise it rather than copy it). Long
+  runs use their own worktree of the course repo, as audio does.
+- Tests `tools/test_timings.py`: synthetic tones and silences of known
+  lengths, including a target line with an inner pause, give exact
+  boundaries; a hash mismatch and a wrong line count are rejected; one small
+  real fixture if it fits.
+
+### Part 2: `audio.py` writes timings
+
+- In `Engine.word()` the clip lengths are known (`wav.shape[-1]` and the pause
+  zeros, after `spread()` and tempo): record each line's start/end while
+  building `clips`. After encoding, write the timings file with
+  `method: "generator"` and the hash of the **final** mp3, atomically, and
+  commit it in the same checkpoint as the mp3. Trimming the silence inside
+  each clip (PAD/TAIL) is optional: boundaries only need to fall inside the
+  gaps.
+- Cross-check: run the part 1 alignment on the fresh mp3 and require agreement
+  within 0.1 s per boundary (libmp3lame adds about 50 ms of encoder delay;
+  measure it). On disagreement, log and keep the generator values.
+- `--redo` replaces the timings with the mp3. A test checks they are written
+  together.
+- Then timings are part of every audio run: a course growing (Korean to 250)
+  or a new language needs no extra step. Say so in `course/audio` and
+  `course/new-language` (stage 6).
+
+### Out of scope
+
+- Re-recording audio; word-level timings; anything in the app repo (its
+  import of `json/timings/` and hash check is a separate ticket there).
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
