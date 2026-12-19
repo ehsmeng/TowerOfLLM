@@ -18,7 +18,8 @@ headers. This topic keeps what those files do not say.
 
 - Proof of concept for a right-to-left course: book 1 is forms 1–100
   (`[[books]]` id `1-100`); a 1–1000 book may follow. Extended to forms
-  1–200 (id `1-200`, "The First 200 Hebrew Words"; owner, 2026-12-14).
+  1–200 (id `1-200`, "The First 200 Hebrew Words"; owner, 2026-12-14), then
+  to 1–250 (id `1-250`, "The First 250 Hebrew Words"; owner, 2026-12-19).
 - Forms carry niqqud in plene spelling (ktiv male): corpus letters plus
   points, so a form without niqqud is the unpointed corpus token. Homographs
   split by pointing (סֵפֶר / סָפַר / סִיפֵּר are separate forms).
