@@ -302,7 +302,7 @@ class Spanish(unittest.TestCase):
 
     def test_recipe(self):
         self.assertEqual(headword_spellings("él", "es"), ["La palabra: él.", "él, él.", "Él."])
-        self.assertEqual((tempo("es", 200), tempo("es", 201)), (0.9, 1.0))
+        self.assertEqual((tempo("es", 250), tempo("es", 251)), (0.9, 1.0))
         self.assertEqual(WHISPER_MODEL["es"], "large-v3-turbo")
         for table in (TARGET_DBFS, PAUSE):
             self.assertEqual(table["es"], table["de"])

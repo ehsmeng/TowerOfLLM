@@ -2,7 +2,7 @@
 code = "es"
 name = "Spanish"
 native_name = "Español"
-word_count = 5000                    # ranked forms kept in words.json; the course covers the first 200 so far
+word_count = 5000                    # ranked forms kept in words.json; the course covers the first 250 so far
 max_reorder = 50                     # learning order may differ from frequency rank by at most this
 reorder_exempt = ["sí"]              # "yes" may move earlier without limit; "no" needs no exemption (rank 5)
 source = "Tatoeba Spanish sentences (CC BY 2.0 FR); word counts only, course sentences are newly written"
@@ -10,9 +10,9 @@ source_url = "https://tatoeba.org"
 
 # One PDF per book: python -m tools.pdf <lang> --repo <course repo> --book <id>  ->  <repo>/<file>.pdf
 [[books]]
-id = "1-200"
-title = "The First 200 Spanish Words"
+id = "1-250"
+title = "The First 250 Spanish Words"
 subtitle = "in learning order, with example sentences and grammar"
-file = "first 200 spanish words"
+file = "first 250 spanish words"
 first = 1
-last = 200
+last = 250

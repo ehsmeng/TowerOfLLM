@@ -81,7 +81,7 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   talker of the Sharvard corpus, CC BY 3.0 (https://datashare.ed.ac.uk/handle/10283/574,
   doi 10.7488/ds/75), credit "Aubanel, García Lecumberri, Cooke (2014)".
   `tools/ref_es.wav` joins four original recordings (s010, s008, s007, s003), not
-  Piper output. Book 1 is slowed to 0.9x. Rejected for not separating c/z from s:
+  Piper output. Book 1 (1-250 since 2026-12-18) is slowed to 0.9x. Rejected for not separating c/z from s:
   Chatterbox's default voice and OHF-Voice `es_ES-dave` (CC0); the male Sharvard
   talker did so in half the takes. Not offered: Piper carlfm (origin unclear), MLS
   (identifiable readers), FLEURS `es_419` (Latin American). Common Voice not tried.
@@ -258,6 +258,11 @@ listening catches it.
   8 English, 2 of them headwords (vez, han). About half are the right words followed by
   invented speech that the tool cut off.
 - The run used its own hub worktree, so the main checkout stayed free for other work.
+- 201-250 (2026-12-19): 1,156 lines, 1,664 tries (1.44 per line; headwords 1.28), 220 s per
+  word with one job, 3.1 h in all. 2 fallback lines in 2 words, neither a headword: pronto
+  (heard "ser" for hacer) and vamos ("too" heard as "to", an English homophone).
+- `TEMPO` holds the last slowed entry per language. When a book grows, raise it before
+  recording, or the new entries come out at normal speed.
 
 ## Contribution releases (2026-12-10)
 
