@@ -885,3 +885,4 @@
 2026-12-19 13:38 v1 [tools/line-timings-for-every-course-mp3] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-19 13:38 v1 [tools/line-timings-for-every-course-mp3] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-19 13:38 v1 [tools/line-timings-for-every-course-mp3] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-19 14:54 v1 [tools/line-timings-for-every-course-mp3] [agent:claude] advanced to step 2 (review) → ehsmeng — German 1-250: 237/250 timings written (scratch worktree, unpushed), 13 held; 3 decisions on the blackboard

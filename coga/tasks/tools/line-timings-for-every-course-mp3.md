@@ -14,7 +14,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 contexts:
 - course/audio
 - course/repos
@@ -271,3 +271,59 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Dev
+branch: tools/line-timings
+
+## Build (2026-12-19) — what exists
+Hub branch `tools/line-timings`, uncommitted: `tools/timings.py` (new), `tools/audio.py`
+(writes timings, `checkpoint` generalised to (folder, suffix) pairs, `redo` deletes timings),
+`tools/test_timings.py` (20 tests), fixture `tools/testdata/timings/00022 was.{mp3,entry.json,json}`
+(266 KB, owner OK'd ~200 KB). Full suite: 484 tests OK in `.venv-tools`.
+Worked example: German 1-250 in scratch worktree `../TowerOfLLM-German-timings` (detached at
+origin/main 0ea6402, nothing committed, nothing pushed), logs `../TowerOfLLM-German-timings-logs/build-1-250/`
+(run.log, progress.jsonl, review.jsonl, REVIEW.md; first strict pass kept as review-strict.*).
+
+## Decisions (with reasons)
+- Timeline: ffmpeg decodes libmp3lame's encoder delay away via the LAME header; a 1.000 s tone
+  encodes and decodes at 1.000042 s. So mp3 time = wav sample time, and no offset constant is needed.
+  (The "50 ms" is the stream start pts, 0.046 s.) A player that ignores the LAME header would be ~46 ms late.
+- Expected line length = base + chars × rate, not chars alone: the chars-only fit refused 6 files with
+  short lines ("Ich?" 0.42 s = 3.75× expected). Fitted by `timings.py rates` on files whose ≥0.45 s
+  gaps give exactly 1+2n lines (German: 977/1000): target 0.165 s + 0.072 s/char, en 0.258 + 0.0428.
+  Other languages: run `rates` before their run and add a row to RATES (DEFAULT_RATES otherwise).
+- Margin = best score minus best with any one chosen gap forbidden; refuse below 0.15. German 1-250:
+  250/250 aligned, 211 unique (no alternative at all), smallest margin 0.216 (00096 hatte).
+- Whisper verdict per line: exact (audio.py rules), or "near" (heard within ±1 word, ≥0.75 char
+  similarity, and no word of a neighbouring line that is not in its own). Reason: a misplaced
+  boundary moves a whole stretch of speech between lines; mishearings keep the shape. The strict
+  pass held 133/250, all mishearings ("Er geht jetzt." → "Wer geht jetzt?").
+- Headword: Whisper cannot judge a bare short word (91 strict fails: "hat" → "Hutt"). It is heard
+  together with the first sentence across the 1.5 s pause, which the aligner cannot misplace.
+- Fallbacks: `--fallbacks` takes the audio runs' review.jsonl; German = `../TowerOfLLM-audio-logs/review.jsonl`
+  + `../TowerOfLLM-audio-b-logs/review.jsonl` (310 lines). 13 fallback lines in 1-250 failed again as expected.
+- Part 2: `Engine.word` records each clip's first/last sample above -45 dBFS (the silence
+  threshold) + pause lengths; `timings.write_generator` writes the file BEFORE the mp3's atomic
+  rename (a crash in between leaves no mp3, so the word is redone), then cross-checks with the
+  aligner and only logs if > 0.1 s off. Real test: re-recorded 00022 was in the scratch worktree:
+  generator vs silence max 0.040 s, `check` OK; then the published mp3 was restored.
+
+## German 1-250 result
+- 237 written, 13 held; 96 lines in 71 files passed as "near". 8.1 s per file (Whisper small, GPU),
+  ~34 min for 250 → German 251-1000 ≈ 1.7 h, all five courses (~2,850 files; he/ko/es use
+  large-v3-turbo, slower) roughly 6-9 h instead of the ticket's 18-20 h.
+- Held (REVIEW.md): 00003 du, 00020 ihr, 00021 Sie, 00040 in, 00073 immer, 00075 mehr, 00088 will,
+  00099 können, 00135 mal, 00136 habt, 00143 drei, 00163 Mann, 00247 zurück.
+  Second opinion, large-v3-turbo on the same clips: 9 heard right (Du, Wie immer, Immer mehr,
+  Er will mehr, Wir können das, Mal sehen, Habt…, Drei…, Zurück…, Mann, war…); still off:
+  00020 ihr ("Ihr?" → "Je.", "Ihr hier?" → "Hier hier."), 00021 Sie (head heard "C."),
+  00040 in (head not heard). These look like the recordings, not the cuts: listen.
+  00163 Mann was a false "neighbour" hit: the English line has "man" too.
+
+## For the owner to judge (review step)
+1. Method: silence DP + Whisper exact/near; is "near" acceptable?
+2. Whisper model for verification: use large-v3-turbo for every language (resolves 9 of 13 German holds;
+   ~2× slower) instead of WHISPER_MODEL (small for de/fr)? The ticket said same model; my proposal: turbo.
+3. The 4 remaining German holds: listen to 00020 ihr, 00021 Sie, 00040 in; then write their
+   timings by hand-checked alignment (the DP's spans are in review.jsonl) or re-record.
+4. Sample file: `tools/testdata/timings/00022 was.json`.
