@@ -1,6 +1,6 @@
 ---
 title: Line timings for every course mp3
-status: in_progress
+status: done
 owner: ehsmeng
 workflow:
   name: build/agent-then-review
@@ -14,7 +14,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 contexts:
 - course/audio
 - course/repos
