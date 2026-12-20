@@ -342,6 +342,32 @@ origin/main 0ea6402, nothing committed, nothing pushed), logs `../TowerOfLLM-Ger
 - Next: after each language, re-record its holds with audio.py `--redo` (one GPU job at a time),
   then `timings.py check`; then docs, validator, contexts, PR.
 
+## German holds re-recorded (2026-12-19 16:45-17:38)
+- 13 words re-recorded with `audio.py run --entries 3,20,21,40,73,75,88,99,135,136,143,163,247 --redo`
+  into `~/TowerOfLLM-German` (main checkout, uncommitted, not pushed); log
+  `~/TowerOfLLM-German-timings-logs/rerecord-holds-1/` (REVIEW.md: fallbacks in 00020 ihr x2,
+  00073 immer, 00247 zurück). `timings.py check` on them: 13 OK (generator).
+- Takes did NOT reproduce: lengths changed by up to 1.8 s. Owner (2026-12-19): push re-records
+  now, listen later; applies to every later batch too. Pushed as German 729e7a0.
+  To listen: each re-record log dir's REVIEW.md plus the re-recorded words themselves.
+  Owner (2026-12-19, later): "consider everything ok" — review-list items and re-records are
+  accepted without listening; held files are just re-recorded and pushed. All five languages continue.
+  `~/TowerOfLLM-German` still holds the uncommitted README timings line (commit when German is done).
+- German timings run: 16 held so far, incl. the 13 above (run-1-1000/run.log, REVIEW.md at the end).
+
+## Status 2026-12-20 08:00
+- German DONE: 733 silence + 30 re-recorded (generator); pushed 729e7a0, 8513946 (with README).
+  `timings.py check` 1000 OK; `schema validate` 0 errors.
+- Chain ended 01:08. Held: fr 120 (100 whisper, 20 alignment), he 94, ko 27, es 17 (all whisper,
+  short-line mishearings). Written and pushed: fr 880, he 156, ko 73, es 233.
+- Owner (2026-12-20): re-record all 258 held words.
+- Re-record chain `~/TowerOfLLM-timings-logs/rerecord.sh` (PID 382174), output
+  `~/TowerOfLLM-timings-logs/rerecord.out`: fr as 2 parallel jobs (logs
+  `~/TowerOfLLM-French-timings-logs/rerecord-{a,b}`), then he, ko, es one at a time (turbo:
+  one job); runs in the main course checkouts without --push, then commits audio + timings +
+  README and pushes per language, then `timings.py check`. Est. ~14 h (done ~22:00).
+- Remaining after it: `schema validate` per course, PR for the hub branch, mark done.
+
 ## For the owner to judge (review step, answered above)
 1. Method: silence DP + Whisper exact/near; is "near" acceptable?
 2. Whisper model for verification: use large-v3-turbo for every language (resolves 9 of 13 German holds;
