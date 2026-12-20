@@ -274,6 +274,7 @@ The blackboard is a notepad to be written to often as the human and agent works 
 
 ## Dev
 branch: tools/line-timings
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/63
 
 ## Build (2026-12-19) — what exists
 Hub branch `tools/line-timings`, uncommitted: `tools/timings.py` (new), `tools/audio.py`
@@ -366,7 +367,7 @@ origin/main 0ea6402, nothing committed, nothing pushed), logs `../TowerOfLLM-Ger
   `~/TowerOfLLM-French-timings-logs/rerecord-{a,b}`), then he, ko, es one at a time (turbo:
   one job); runs in the main course checkouts without --push, then commits audio + timings +
   README and pushes per language, then `timings.py check`. Est. ~14 h (done ~22:00).
-- Remaining after it: `schema validate` per course, PR for the hub branch, mark done.
+- PR #63 open (hub branch). Remaining after the chain: `schema validate` per course, merge, mark done.
 
 ## For the owner to judge (review step, answered above)
 1. Method: silence DP + Whisper exact/near; is "near" acceptable?
