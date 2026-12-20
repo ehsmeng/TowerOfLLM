@@ -356,6 +356,13 @@ origin/main 0ea6402, nothing committed, nothing pushed), logs `../TowerOfLLM-Ger
   `~/TowerOfLLM-German` still holds the uncommitted README timings line (commit when German is done).
 - German timings run: 16 held so far, incl. the 13 above (run-1-1000/run.log, REVIEW.md at the end).
 
+## Done (2026-12-20 23:27)
+- All five courses have json/timings/ pushed, with README file lists. `timings.py check` and
+  `schema validate`: de 1000, fr 1000, he 250, ko 100, es 250 OK, 0 errors.
+- Re-recorded (generator timings, new takes, owner accepts without listening): de 30, fr 120
+  (f884c0d), he 94 (5954101), ko 27 (4830bf1), es 17 (6bbe1b4). Logs: `~/TowerOfLLM-<Lang>-timings-logs/`.
+- Hub PR #63 merged (d2f285e). Scratch worktrees removed; logs kept.
+
 ## Status 2026-12-20 08:00
 - German DONE: 733 silence + 30 re-recorded (generator); pushed 729e7a0, 8513946 (with README).
   `timings.py check` 1000 OK; `schema validate` 0 errors.
