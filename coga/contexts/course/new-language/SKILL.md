@@ -32,7 +32,7 @@ Run everything from the hub with `.venv-tools/bin/python`, except audio (`.venv`
 | 3. Content | content hooks, `PROMPT` | `python -m tools.generate <lang> --repo <repo> --from 1 --to 10` (pilot), then the range; then `tools.repair` `grain`, `flags`, `audit`, `notes` | `tools.checker` and `tools.schema validate` pass; no review flags left; owner has read the pilot and the result |
 | 4. Verbs | `VERBS` | `python -m tools.verbs <lang> --repo <repo>` (`--rank-only` first) | owner approves tenses, labels and layout; kaikki mismatches in `cache/verbs/<lang>/report.md` read |
 | 5. Book | `[[books]]` in `language.toml`, typography hooks | `python -m tools.pdf <lang> --repo <repo> --to 20 --out x.pdf`, then the full book | owner approves the PDF |
-| 6. Audio | `tools/ref_<code>.wav`, settings in `tools/audio.py`, lookup files | `.venv/bin/python tools/audio.py run <lang> --repo <worktree> --range 1-25`, then the range | owner picks the voice (licence first) and listens to `REVIEW.md` |
+| 6. Audio | `tools/ref_<code>.wav`, settings in `tools/audio.py`, lookup files | `.venv/bin/python tools/audio.py run <lang> --repo <worktree> --range 1-25`, then the range (writes `json/timings/` with each mp3) | owner picks the voice (licence first) and listens to `REVIEW.md` |
 
 - Stage 2 sets entry and mp3 filenames, so nothing after it may start before
   the sign-off. Decisions to bring to the owner: what counts as one form
@@ -51,7 +51,9 @@ Run everything from the hub with `.venv-tools/bin/python`, except audio (`.venv`
   command). See `french/content-generation` § "Verb appendix".
 - Stage 5 needs `json/verbs.json`. `--out` and `--to` keep a trial from being
   committed. See `course/book-pdf`.
-- Stage 6: see `course/audio`, including its "Porting" bullet.
+- Stage 6: see `course/audio`, including its "Porting" bullet. Line timings
+  come with every mp3 (`course/audio` § "Line timings"); after the first run,
+  add the language's row to `RATES` in `tools/timings.py` (`timings.py rates`).
 - Each course gets its own contexts (`<lang>/word-list`,
   `<lang>/content-generation`) for the owner's decisions, listed in
   `coga/context.md`.

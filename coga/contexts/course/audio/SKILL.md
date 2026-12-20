@@ -101,6 +101,32 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   on the GPU alone, 6.5–8 s per try with two jobs; 1,000 words took about 2
   days with two jobs. Never edit `tools/audio.py` while a run uses it.
 
+## Line timings (2026-12-19)
+
+Timings are part of recording audio: every mp3 has `json/timings/<same stem>.json`
+(format: `docs/format.md`, rules: `schema.check_timings`), committed with it.
+
+- `audio.py` writes them as it builds each mp3 (`method: "generator"`, from the
+  clip and pause lengths), before the mp3's atomic rename, and `--redo` replaces
+  both. So a growing course, a contribution release or a new language needs no
+  extra step. It cross-checks against the silence alignment and only logs a
+  difference over 0.1 s.
+- `tools/timings.py run` derives them for mp3s recorded before this
+  (`method: "silence"`): silences aligned to the text by dynamic programming,
+  then Whisper (the language's `WHISPER_MODEL`, owner 2026-12-19) hears each cut
+  line. A line counts if heard exactly, or "near" (off by about one word with no
+  word of a neighbouring line; owner, 2026-12-19). Pass the audio runs'
+  `review.jsonl` with `--fallbacks` so known fallback lines are not held twice.
+  Nothing is written for a file it can't vouch for: it goes to `REVIEW.md`.
+- A held file is re-recorded with `audio.py run --entries N --redo` (owner,
+  2026-12-19), which gives it generator timings. The lines do not come out the
+  same: 13 German re-records (2026-12-19) changed length by up to 1.8 s (later
+  cut fixes, `SENTENCE_PAUSE`), so the owner listens to them before they ship.
+- ffmpeg removes libmp3lame's encoder delay using the LAME header, so mp3 time =
+  wav sample time. A player that ignores that header is about 46 ms late.
+- Expected line lengths come from `RATES` in `tools/timings.py`, one row per
+  language, measured with `timings.py rates` (the cross-check uses it too).
+
 ## Running on the GPU host (2026-12-03/07)
 
 - User lingering is off on the run hosts, so detach with `setsid nohup`
