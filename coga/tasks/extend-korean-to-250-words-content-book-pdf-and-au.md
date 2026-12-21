@@ -302,5 +302,9 @@ neither has a grammar concept yet, a candidate for a later book). Rest of the re
   Log dir `/home/ehsmeng/TowerOfLLM-Korean-audio-logs/101-250/` (run.out, run.log, REVIEW.md at the end).
   Status: `cd cache/hub-korean-audio && /home/ehsmeng/TowerOfLLM/.venv/bin/python tools/audio.py status korean --repo ../../../TowerOfLLM-Korean-audio`
   Expected ~8-8.5 h (1-100: ~190-200 s per word). Resume: rerun the same command without --redo.
-- Remaining: wait for the run (215/250 mp3s at 21:06), README final wording (audio done), REVIEW.md to owner, run numbers into course/audio (follow-up, PR already merged), mark done.
+- Audio run ended 2026-12-21 23:03: 150 written, 41 with fallback lines, 32,754 s (218 s/word, 9.1 h).
+  60 fallback lines (46 ko, 14 en), 12 headwords. REVIEW.md: `/home/ehsmeng/TowerOfLLM-Korean-audio-logs/101-250/REVIEW.md`,
+  given to the owner to listen to. origin/main 1fd8d2a: 250 mp3s, 250 timings; status and check-push OK.
+- Course README "entries, book and audio" pushed (dab1a64). Hub worktree cache/hub-korean-audio removed.
+- Follow-up docs PR #65 (course/audio run numbers) open for the owner.
 .
