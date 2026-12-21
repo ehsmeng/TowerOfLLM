@@ -73,8 +73,8 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   Korean line; `tools/ref_ko_female.wav` (female, `13739283558221213629.wav`)
   speaks only lines listed verbatim in `korean/female.txt`, i.e. lines only a
   woman would say (오빠, 남편...). That list is empty for 1-100, so all of book 1
-  is the male voice. English lines keep Chatterbox's default voice. Book 1 is
-  slowed to 0.9x. Ruled out: KSS (CC BY-NC-SA), MMS-TTS; Piper has no Korean;
+  is the male voice. English lines keep Chatterbox's default voice. Book 1
+  (1-250 since 2026-12-21; still no female-voice line) is slowed to 0.9x. Ruled out: KSS (CC BY-NC-SA), MMS-TTS; Piper has no Korean;
   Zeroth-Korean (openslr 40, CC BY 4.0) and Common Voice were not tried.
 
 - Spanish voice (owner choice by ear, 2026-12-15): the unnamed female peninsular

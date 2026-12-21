@@ -27,7 +27,7 @@ repo, with its outputs at the root (`json/`, `audio/`, the book PDFs):
 - German: [TowerOfLLM-German](https://github.com/ehsmeng/TowerOfLLM-German)
 - French: [TowerOfLLM-French](https://github.com/ehsmeng/TowerOfLLM-French)
 - Hebrew (200 words): [TowerOfLLM-Hebrew](https://github.com/ehsmeng/TowerOfLLM-Hebrew)
-- Korean (100 words): [TowerOfLLM-Korean](https://github.com/ehsmeng/TowerOfLLM-Korean)
+- Korean (250 words): [TowerOfLLM-Korean](https://github.com/ehsmeng/TowerOfLLM-Korean)
 - Spanish (in progress; first book, 200 words, done; audio follows): [TowerOfLLM-Spanish](https://github.com/ehsmeng/TowerOfLLM-Spanish)
 
 Every tool takes the language's input directory and `--repo`, a checkout of

@@ -824,7 +824,7 @@ class Korean(unittest.TestCase):
     def test_recipe(self):
         self.assertEqual(headword_spellings("가", "ko"), ["단어: 가.", "가, 가.", "가."])
         self.assertEqual(WHISPER_MODEL["ko"], "large-v3-turbo")
-        self.assertEqual((tempo("ko", 100), tempo("ko", 101)), (0.9, 1.0))
+        self.assertEqual((tempo("ko", 250), tempo("ko", 251)), (0.9, 1.0))
         for table in (TARGET_DBFS, PAUSE):
             self.assertEqual(table["ko"], table["de"])
         self.assertEqual(TEMPO["fr"], (1000, 0.9))  # others unchanged

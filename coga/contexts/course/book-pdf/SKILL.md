@@ -176,7 +176,8 @@ written to and committed at that repo's root (`--push` to publish); pilots
   (Hebrew keeps them flush right).
 - Sound boxes (owner, 2026-12-13): each sound-change rule in the optional
   `<lang>/sounds.toml` (schema `Sounds`) is a box like the grammar box,
-  labelled SOUND, on the first entry up to `detect_until` (50; a setting) whose
+  labelled SOUND, on the first entry up to `detect_until` (250 since 2026-12-21,
+  was 50; a setting) whose
   headword or any sentence shows it. Placement is computed at every render by
   the `sound_rules(text)` hook (Korean: `korean/sounds.py`, by spelling,
   within one written word, no cross-word sandhi): no LLM, nothing stored in the
@@ -232,7 +233,8 @@ French 1–1,000 (2026-12-06): 1,176 pages, 12.5 MB, ~8 s; four pages per verb
 (ten tenses), as for German.
 Hebrew 1–100 (2026-12-11): 172 pages, ~1 s; 1–200 (2026-12-14): 286 pages, 4.1 MB, ~4 s.
 Korean 1–100 (2026-12-13): 114 pages, 1.5 MB, ~4 s; with the overview and
-sound boxes (2026-12-14): 120 pages, 1.6 MB, ~8 s.
+sound boxes (2026-12-14): 120 pages, 1.6 MB, ~8 s; 1–250 (2026-12-21): 284 pages,
+3.7 MB, 196 concepts, 10 of 11 Sound boxes (double-l never shows).
 Spanish 1–200 (2026-12-15): 326 pages, 3.8 MB, ~3 s; 239 concepts, 20 verbs in
 eight tenses.
 Build time and size are not a constraint at this scale. The full PDF is

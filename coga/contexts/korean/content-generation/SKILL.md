@@ -79,6 +79,14 @@ lists them, and that is expected.
   서다 "stand". Expect the same for other ending fragments in the list:
   give them only meanings Kiwi can produce as a separate form.
 - Homographs share one entry (이, 네, 한, 와); see `korean/word-list`.
+- 101-250 (owner accepted as is, 2026-12-21): 데 155 "place" only, not the
+  -는데 connector (Kiwi keeps 있는데 whole); 시 241 o'clock / poem / city, no
+  honorific -시-; 어 126 interjection only; 죠 111, 이죠 147, 이지 158 only
+  after a separate word (거죠); 엔 153 = 에 + 는; 적 179 (-ㄴ 적 있다, enemy);
+  자 145, 오 180, 온 219, 이나 188 homographs. No "not to be confused" notes;
+  -는데 and honorific -시- have no grammar concept yet (a later book).
+- 씨 is #105: polite sentences now name people (지수 씨). No consonant-final
+  name entered 1-250, so the cast is unchanged.
 
 ## Cost and run (1-100, 2026-12-13, Opus 5.5 high)
 
@@ -98,9 +106,20 @@ Result: 100 entries, 931 sentences (34 ahead), 85 concepts, translit on all
 100, no review comments and no REVIEW notes left; checker and validator
 clean. Audit additions are not reviewed (shared known gap).
 
+## Cost and run (101-250, 2026-12-21, Opus 5.5 high)
+
+$11.11 in total, $0.74 per 10 words. generate $9.12 (15 batches, 0 dropped,
+22 texts flagged); grain $0.32 (111 concepts, nothing to merge); flags $0.88
+(82: fix 54, drop 2, reject 26, mostly hunspell on 잠깐만요, noun + 뿐, 뭘요);
+flags again $0; audit $0.48 (14 audited, 8 additions); notes $0.31 (fix 16,
+reject 1). Result: 150 entries, 1,494 sentences (944 casual / 550 polite,
+13 ahead), 111 new concepts; whole book 2,471 sentences, 196 concepts. Entries
+1-100 were not touched.
+
 ## Course repo practice
 
 Commit locally; push only after the owner has signed off the range. 1-100:
-signed off and pushed 2026-12-13 (HEAD 2136ebd). The owner does not read
+signed off and pushed 2026-12-13 (HEAD 2136ebd); 101-250 signed off and
+pushed 2026-12-21 (HEAD 025e97d). The owner does not read
 Korean, so the sign-off found no obvious problems but is not a language
-review; a native-speaker check of 1-100 is still worth having.
+review; a native-speaker check of 1-250 is still worth having.
