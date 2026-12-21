@@ -24,7 +24,7 @@ workflow:
     assignee: agent
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
-step: 2 (review)
+step: 3 (finalize)
 ---
 
 ## Description
