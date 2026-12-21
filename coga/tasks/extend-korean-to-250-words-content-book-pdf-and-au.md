@@ -295,12 +295,12 @@ neither has a grammar concept yet, a candidate for a later book). Rest of the re
   284 pages, new Sound boxes nasalisation #65, aspiration #76, palatalisation #139; double-l never shows.
 - Course repo pushed 2026-12-21 (HEAD 025e97d): entries 101-250, new PDF, `git rm` of the 100-word PDF, README.
   Checker 0, validator 0, `check-push` OK before the push.
-- Hub branch korean/extend-to-250 pushed, PR #64 open (tests 489 OK; tempo test moved to 250): language.toml, sounds.toml, TEMPO ko (250, 0.9),
+- Hub PR #64 merged by the owner 2026-12-21 21:06 (tests 489 OK; tempo test moved to 250): language.toml, sounds.toml, TEMPO ko (250, 0.9),
   female.txt comment (scan of 101-250: no line only a woman would say; run.log "0 female-voice lines").
 - Audio 101-250 started 2026-12-21 13:57 from hub worktree `cache/hub-korean-audio` (056f863), course worktree
   `../TowerOfLLM-Korean-audio` at origin/main 025e97d, `--push`. Job PID 717802.
   Log dir `/home/ehsmeng/TowerOfLLM-Korean-audio-logs/101-250/` (run.out, run.log, REVIEW.md at the end).
   Status: `cd cache/hub-korean-audio && /home/ehsmeng/TowerOfLLM/.venv/bin/python tools/audio.py status korean --repo ../../../TowerOfLLM-Korean-audio`
   Expected ~8-8.5 h (1-100: ~190-200 s per word). Resume: rerun the same command without --redo.
-- Remaining: wait for the run, README final wording (audio done), REVIEW.md to owner, PR merged, mark done.
+- Remaining: wait for the run (215/250 mp3s at 21:06), README final wording (audio done), REVIEW.md to owner, run numbers into course/audio (follow-up, PR already merged), mark done.
 .
