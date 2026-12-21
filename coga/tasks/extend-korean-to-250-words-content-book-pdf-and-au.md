@@ -234,7 +234,8 @@ The blackboard is a notepad to be written to often as the human and agent works 
   audit $0.48 (14 audited, 8 additions); flags again $0 (0); notes $0.31 (17 items: fix 16, reject 1).
   Repair total $1.99. Generate + repair = $11.11 ($0.74 per 10 words; 1-100 was $0.82).
 - Checker 0 problems, validator 0 errors (1..250). Entries 1-100 and their concepts are byte-unchanged (git diff vs 4830bf1).
-- Hub `korean/language.toml` changed to book 1-250 (uncommitted in the hub; lands on a branch in finalize).
+- Hub `korean/language.toml` changed to book 1-250: committed d0c21b5 on local branch `korean/extend-to-250` (not pushed), so main stays clean.
+  Finalize: add TEMPO/female.txt/context edits on that branch, push it and open the PR.
 - PDF rendered and committed locally: ef70a1d "Book: The First 250 Korean Words". `first 100 korean words.pdf` still in the repo (git rm in finalize).
 - Course repo: 31 local commits on top of 4830bf1 (a796917 .. ef70a1d), nothing pushed.
 
