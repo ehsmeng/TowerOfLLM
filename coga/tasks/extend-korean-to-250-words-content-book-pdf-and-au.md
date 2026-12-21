@@ -266,6 +266,11 @@ Dropped 2: 129 '그것을 다시 해 봐.' (stiff), 163 '여기 몇 사람 있�
 - 씨 is #105 (Mr./Ms. + seed). Cast unchanged (six vowel-final names); 씨 now lets polite sentences name people (지수 씨).
   No consonant-final name entered the list.
 
+**Owner decision (2026-12-21, orient session):** item 1 approved: set `detect_until = 250` in
+`korean/sounds.toml` (on hub branch korean/extend-to-250, update its "by entry 50" comment) and
+re-render the PDF in finalize. No mp3 is affected (audio.py never reads sounds.toml). Rest of the
+review still open.
+
 **Proposed, not applied (owner decides):**
 1. `korean/sounds.toml` detect_until 50 -> 250 would add three Sound boxes now never printed: nasalisation on #65 과 (집만),
    aspiration on #76 어떻게 (headword), palatalisation on #139 같이 (headword). double-l still never shows.
