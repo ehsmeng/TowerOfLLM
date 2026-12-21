@@ -1,6 +1,6 @@
 ---
 title: 'Extend Korean to 250 words: content, book PDF, and audio'
-status: active
+status: in_progress
 owner: ehsmeng
 agent: claude
 contexts:
