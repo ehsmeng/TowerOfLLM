@@ -2,14 +2,111 @@
 title: 'Extend Korean to 250 words: content, book PDF, and audio'
 status: draft
 owner: ehsmeng
-workflow: null
+agent: claude
+contexts:
+  - korean/word-list
+  - korean/content-generation
+  - german/content-generation
+  - course/book-pdf
+  - course/audio
+  - course/repos
+workflow: build/agent-then-review
+secrets:
+  - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
 ---
 
 ## Description
 
+Extend the Korean course in `TowerOfLLM-Korean` from 100 to 250 words, as
+was done for Spanish and Hebrew (owner request, 2026-12-21):
+1. Example sentences and grammar for entries 101-250.
+2. One book, "The First 250 Korean Words", that replaces the 1-100 PDF.
+3. mp3s for entries 101-250, each with its `json/timings/` file, recorded
+   with the existing Korean voices and recipe.
 
+The word list and learning order are final. Do not change `words.json` or
+`korean/order.txt` (memory: word lists are final). Entries 1-100 stay as they
+are, apart from what the known-words rule or a real error forces; ask the
+owner first.
+
+Done means: the course repo holds 250 entries, 250 mp3s with 250 timings
+files, and `first 250 korean words.pdf` (the 100-word PDF removed), all
+pushed with an updated README. Checker, validator and `check-push` are clean.
+The hub PR is merged with tests passing.
+
+### Out of scope
+- The Korean verb appendix (owner, 2026-12-21: leave it out for now).
+- Extra sentences from the 흙 set in `TestTyska`: that repo is gone, so
+  ignore it (owner, 2026-12-21).
+
+### Steps under `build/agent-then-review`
+- **build**
+  1. Generate 101-250 with Opus 5.5, as in `korean/content-generation`
+     (`tools.generate korean --from 101 --to 250`). This is a long run that
+     spends API credit, so commit in the course repo locally at checkpoints
+     (do not push) and add a progress line per checkpoint to the blackboard.
+     Then repair in the documented order: grain, flags (repeat until nothing
+     is flagged), audit, notes. Reject the known hunspell false positives
+     (polite 요 on non-verbs, vocatives). Record the cost per pass on the
+     blackboard (1-100 cost about $8.2, $0.65 per 10 words).
+  2. Expect new ending fragments and homographs in 101-250 that Kiwi cannot
+     split out (see "Splitting limits"). Give them only meanings Kiwi
+     produces as a separate form, and list each one for the owner. Cast names
+     stay the six vowel-final names. If a consonant-final name or 씨 now
+     appears in the word list, note it but do not change the cast.
+  3. Run `tools.checker` and `tools.schema validate` until both are clean.
+     Check that both registers are well represented in 101-250.
+  4. In the hub `korean/language.toml`, change the `[[books]]` entry to
+     `id = "1-250"`, title "The First 250 Korean Words", file
+     `first 250 korean words`, `last = 250`, and update the comments that say
+     100. Check whether any "Reading Korean" sound-rule box (`entry = N` in
+     `korean/script.toml`) should point at a new entry. Render the PDF
+     locally. Commit in the course repo locally, but do not push.
+  5. Write a short owner-review brief on the blackboard: counts (entries,
+     sentences, casual/polite, ahead sentences, concepts), the remaining
+     hunspell flags, splitting decisions, a sample of entries worth reading,
+     and the PDF path. The owner does not read Korean, so point out anything
+     the owner can judge without reading it (English, layout, notes).
+- **review**: the owner reads the new content and the PDF, and approves or
+  writes feedback.
+- **finalize**
+  1. Apply the feedback (repair where possible) and re-render the PDF.
+  2. Push the course repo: entries 101-250, the new PDF, `git rm` of
+     `first 100 korean words.pdf`, and a README update (250 words).
+  3. In `tools/audio.py`, raise the Korean entry in `TEMPO` from
+     `(100, 0.9)` to `(250, 0.9)`, as Hebrew and Spanish did. Add any new
+     lines only a woman would say to `korean/female.txt`. Then record audio
+     for 101-250 detached, with checkpoint pushes, with the two FLEURS voices
+     and settings from `course/audio`. Every mp3 is committed with its
+     `json/timings/` file. Record the PID, log path and status command on the
+     blackboard. List fallback lines in `REVIEW.md`.
+  4. Land the hub changes (`korean/language.toml`, `tools/audio.py`,
+     `korean/female.txt`, any `tools/` or context edits) on a branch and PR.
+     Tests must pass (`.venv-tools/bin/python -m unittest discover tools`).
+  5. Update `korean/content-generation` (cost and counts for 101-250, the
+     open list), `course/audio` if anything changed, the repo brief
+     `coga/context.md` (Korean = 250 words, PDF and audio published) and the
+     hub `README.md` line "Korean (100 words)".
+  6. Finish with `coga mark done` only when all of these hold: 250 entries,
+     250 mp3s and timings pushed, `check-push` clean, PDF pushed, and the hub
+     PR merged.
 
 ## Context
+
+- Spanish 200→250 and Hebrew 200→250 were done in orient sessions on
+  2026-12-18 and 2026-12-19 with this same shape. Hebrew 100→200 is the
+  closest ticket to mirror:
+  `hebrew/extend-hebrew-to-200-words-content-book-pdf-and-au`.
+- Prior Korean tickets: `korean/generate-korean-content-for-entries-1-100`,
+  `korean/render-the-korean-1-100-book-pdf`,
+  `korean/record-korean-audio-for-entries-1-100`,
+  `korean/korean-book-reading-korean-overview-and-sound-rule`.
+- Course repo state at ticket creation: HEAD 4830bf1 "Audio: re-record the
+  words held by the timings check, with their timings; README lists
+  json/timings". It has 100 entries, 100 mp3s, and `first 100 korean words.pdf`.
+- `german/content-generation` is attached because `korean/content-generation`
+  takes its shared setup (API key, model and effort, reviewer limits,
+  resumable runs, repair order) from there.
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
