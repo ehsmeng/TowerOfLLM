@@ -24,7 +24,7 @@ workflow:
     assignee: agent
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
-step: 1 (build)
+step: 2 (review)
 ---
 
 ## Description
@@ -217,3 +217,63 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build progress
+
+- Generation 101-250 started 2026-12-21 08:12, detached, PID 711443, Opus 5.5 high, local commits per batch (no push).
+  Out: `cache/korean-101-250/generate.out`; API log: `cache/generate/korean-20261221-081218-claude-opus-5-5.jsonl`.
+  Status: `tail cache/korean-101-250/generate.out; git -C ../TowerOfLLM-Korean log --oneline -3`.
+  Resume after a stop: rerun the same command (finished batches are skipped).
+- Word-list notes for the brief: 씨 is #105 (cast unchanged, per ticket). Likely ending fragments: 죠 111, 어 126, 엔 153, 데 155, 적 179, 시 241.
+
+### Checkpoints
+- All 15 batches 101-250 committed locally (a796917 .. a9ab4eb, not pushed); run exited 0, 0 items dropped.
+  1,481 sentences, 111 new concepts; generate cost $9.12 ($0.61 per 10 words). 22 texts flagged by the Korean check (171-180: 10), for repair flags.
+- Repair 2026-12-21 (Opus 5.5 high), 101-250: grain $0.32 (111 concepts, nothing to merge/delete);
+  flags $0.88 (82 items: fix 54, drop 2, reject 26, keep 0); flags again $0 (0 flagged);
+  audit $0.48 (14 audited, 8 additions); flags again $0 (0); notes $0.31 (17 items: fix 16, reject 1).
+  Repair total $1.99. Generate + repair = $11.11 ($0.74 per 10 words; 1-100 was $0.82).
+- Checker 0 problems, validator 0 errors (1..250). Entries 1-100 and their concepts are byte-unchanged (git diff vs 4830bf1).
+- Hub `korean/language.toml` changed to book 1-250 (uncommitted in the hub; lands on a branch in finalize).
+- PDF rendered and committed locally: ef70a1d "Book: The First 250 Korean Words". `first 100 korean words.pdf` still in the repo (git rm in finalize).
+- Course repo: 31 local commits on top of 4830bf1 (a796917 .. ef70a1d), nothing pushed.
+
+## Owner-review brief
+
+**What to open:** `../TowerOfLLM-Korean/first 250 korean words.pdf` (284 pages, 3.7 MB; was 120 pages for 1-100).
+New words start on PDF page 117 (entry 101 그래서). Example: entry 105 씨 on PDF page 121 (printed 113).
+
+**Counts, 101-250:** 150 entries, 242 meanings, 1,494 sentences (avg 10 per entry), 944 casual / 550 polite
+(37% polite; 1-100 was 29%), 13 ahead sentences, 111 new grammar concepts, translit on all 150.
+No review comments and no REVIEW notes left. Whole book: 2,471 sentences, 196 concepts.
+
+**Hunspell flags:** 0 left. 26 flags rejected as false positives, all correct particle stacks or colloquial forms
+hunspell doesn't know: 잠깐만요 (x4), 너뿐이야/둘뿐이야/... (뿐 attached to a noun, x9), 뭘요 (x2), 정말요, 저보고 (x2),
+오늘처럼만, 친구들이지, 아직이에요; plus 5 rejected reviewer comments that only asked for metadata/notes.
+Dropped 2: 129 '그것을 다시 해 봐.' (stiff), 163 '여기 몇 사람 있어요.' (unnatural; needs 명).
+
+**Splitting decisions (ending fragments / homographs):** each entry got only meanings Kiwi produces as a separate form.
+- 데 (155): only "place, spot" (좋은 데); NOT the -는데 connector (Kiwi keeps 있는데 whole).
+- 시 (241): o'clock, poem, city; no honorific -시- meaning.
+- 어 (126): interjection only (yeah; oh, huh), not the -어 ending.
+- 죠 (111) / 이죠 (147) / 이지 (158): sentence endings written after a separate word (거죠, 사람이죠).
+- 엔 (153) = 에 + 는; 적 (179): -ㄴ 적 있다 + enemy; 자 (145): "here, okay" + sleep; 오 (180): five + oh!;
+  온 (219): came + whole; 이나 (188): or / just / any / as many as; 하지 (154), 있지 (229), 그렇지 (228), 보고 (184, incl. 나보고 "to me").
+- 씨 is #105 (Mr./Ms. + seed). Cast unchanged (six vowel-final names); 씨 now lets polite sentences name people (지수 씨).
+  No consonant-final name entered the list.
+
+**Proposed, not applied (owner decides):**
+1. `korean/sounds.toml` detect_until 50 -> 250 would add three Sound boxes now never printed: nasalisation on #65 과 (집만),
+   aspiration on #76 어떻게 (headword), palatalisation on #139 같이 (headword). double-l still never shows.
+   Boxes in 1-50 don't move either way (new sentences are all 101+). `entry = 38` (수) stays right.
+2. No changes to entries 1-100 are needed (known-words rule cannot be broken by later entries).
+
+**Worth reading (English, notes, layout; no Korean needed):**
+- 105 씨 (PDF p.121): polite title; check the English drops "Mr./Ms." naturally ("Jisu, where are you?").
+- 164 보다: audit added "seem, I guess" (있나 보다) with 2 ahead sentences. Audit additions are unreviewed (known gap): also
+  105 (seed), 110, 154, 191 ("Don't just do it blindly; know what you're doing."), 206 (마음에 들어, ahead), 214 (emphatic -이라고).
+- 175 위해 and 214 이라고 each have one meaning with only 1 sentence.
+- 104 그녀 (translationese, accepted at word-list time): its sentences were nudged to the written style by flags.
+- 201 안녕 / 238 안녕하세요, 237 고마워 / 244 고마워요: casual vs polite pairs; check the "· polite" marks read sensibly.
+
+**Not done here (finalize):** push, git rm of the 100-word PDF, README, TEMPO 250, female.txt, audio, hub PR, contexts.

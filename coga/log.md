@@ -899,3 +899,4 @@
 2026-12-21 08:07 v1 [extend-korean-to-250-words-content-book-pdf-and-au] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-21 08:08 v1 [extend-korean-to-250-words-content-book-pdf-and-au] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-21 08:08 v1 [extend-korean-to-250-words-content-book-pdf-and-au] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-21 12:54 v1 [extend-korean-to-250-words-content-book-pdf-and-au] [agent:claude] advanced to step 2 (review) → ehsmeng — 101-250 generated and repaired ($11.11), checker/validator clean, PDF rendered locally (284 pp); brief on blackboard
