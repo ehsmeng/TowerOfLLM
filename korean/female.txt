@@ -3,4 +3,4 @@
 # woman would say, e.g. 오빠 / 언니 addressed by the speaker, 저는 민수 아내예요).
 # One exact sentence text per line, as in json/entries. tools/audio.py run
 # refuses to start if a listed line is in no entry (edited sentence).
-# Entries 1-100 have no such lines.
+# Entries 1-250 have no such lines (checked 2026-12-21).

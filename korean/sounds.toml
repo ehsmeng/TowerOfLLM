@@ -14,7 +14,7 @@
 # Letter sounds (ㅇ silent or ng, ㄹ r or l, 에 and 애, the readings of 의) are
 # in script.toml, not here.
 
-detect_until = 50        # owner: by entry 50 we have seen the combinations that matter
+detect_until = 250       # owner, 2026-12-21: the whole of book 1 (was 50, "by entry 50 we have seen the combinations that matter")
 label = "Sound"
 
 [[rules]]
