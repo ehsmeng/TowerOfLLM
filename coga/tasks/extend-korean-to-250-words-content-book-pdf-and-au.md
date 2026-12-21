@@ -26,8 +26,9 @@ was done for Spanish and Hebrew (owner request, 2026-12-21):
 
 The word list and learning order are final. Do not change `words.json` or
 `korean/order.txt` (memory: word lists are final). Entries 1-100 stay as they
-are, apart from what the known-words rule or a real error forces; ask the
-owner first.
+are, apart from what the known-words rule or a real error forces. Make no
+such change during build: list each proposed change in the owner-review
+brief, and apply it in finalize only if the owner approves.
 
 Done means: the course repo holds 250 entries, 250 mp3s with 250 timings
 files, and `first 250 korean words.pdf` (the 100-word PDF removed), all
@@ -42,7 +43,9 @@ The hub PR is merged with tests passing.
 ### Steps under `build/agent-then-review`
 - **build**
   1. Generate 101-250 with Opus 5.5, as in `korean/content-generation`
-     (`tools.generate korean --from 101 --to 250`). This is a long run that
+     (`python -m tools.generate korean --repo ../TowerOfLLM-Korean --from 101
+     --to 250 --model claude-opus-5-5`; the default model is Sonnet, so pass
+     `--model`). This is a long run that
      spends API credit, so commit in the course repo locally at checkpoints
      (do not push) and add a progress line per checkpoint to the blackboard.
      Then repair in the documented order: grain, flags (repeat until nothing
@@ -59,8 +62,9 @@ The hub PR is merged with tests passing.
   4. In the hub `korean/language.toml`, change the `[[books]]` entry to
      `id = "1-250"`, title "The First 250 Korean Words", file
      `first 250 korean words`, `last = 250`, and update the comments that say
-     100. Check whether any "Reading Korean" sound-rule box (`entry = N` in
-     `korean/script.toml`) should point at a new entry. Render the PDF
+     100. Check `korean/sounds.toml` (the "Sound" boxes): whether
+     `detect_until` (50) or an `entry =` override (38) should change for
+     101-250. New sentences can move a box; a re-render is enough. Render the PDF
      locally. Commit in the course repo locally, but do not push.
   5. Write a short owner-review brief on the blackboard: counts (entries,
      sentences, casual/polite, ahead sentences, concepts), the remaining
@@ -79,7 +83,8 @@ The hub PR is merged with tests passing.
      for 101-250 detached, with checkpoint pushes, with the two FLEURS voices
      and settings from `course/audio`. Every mp3 is committed with its
      `json/timings/` file. Record the PID, log path and status command on the
-     blackboard. List fallback lines in `REVIEW.md`.
+     blackboard. `tools/audio.py` writes the fallback lines to `REVIEW.md`
+     in the run's log directory; give the owner its path and contents.
   4. Land the hub changes (`korean/language.toml`, `tools/audio.py`,
      `korean/female.txt`, any `tools/` or context edits) on a branch and PR.
      Tests must pass (`.venv-tools/bin/python -m unittest discover tools`).
@@ -104,6 +109,11 @@ The hub PR is merged with tests passing.
 - Course repo state at ticket creation: HEAD 4830bf1 "Audio: re-record the
   words held by the timings check, with their timings; README lists
   json/timings". It has 100 entries, 100 mp3s, and `first 100 korean words.pdf`.
+- Owner decision (2026-12-14): a Korean entry may have more than 10 example
+  sentences. Richer is better, so the reader gets a feel for the word.
+- Audio comes after the owner review, as for 1-100: the owner hears 101-250
+  only after it is pushed. The hub PR is merged by the owner. If the
+  recording is finished and only the merge is left, ask the owner to merge.
 - `german/content-generation` is attached because `korean/content-generation`
   takes its shared setup (API key, model and effort, reviewer limits,
   resumable runs, repair order) from there.
