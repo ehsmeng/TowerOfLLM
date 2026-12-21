@@ -218,6 +218,7 @@ ordinary ticket.
 
 ## Dev
 branch: korean/extend-to-250
+pr: https://github.com/ehsmeng/TowerOfLLM/pull/64
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
 
@@ -294,7 +295,7 @@ neither has a grammar concept yet, a candidate for a later book). Rest of the re
   284 pages, new Sound boxes nasalisation #65, aspiration #76, palatalisation #139; double-l never shows.
 - Course repo pushed 2026-12-21 (HEAD 025e97d): entries 101-250, new PDF, `git rm` of the 100-word PDF, README.
   Checker 0, validator 0, `check-push` OK before the push.
-- Hub branch korean/extend-to-250 (not yet pushed): language.toml, sounds.toml, TEMPO ko (250, 0.9),
+- Hub branch korean/extend-to-250 pushed, PR #64 open (tests 489 OK; tempo test moved to 250): language.toml, sounds.toml, TEMPO ko (250, 0.9),
   female.txt comment (scan of 101-250: no line only a woman would say; run.log "0 female-voice lines").
 - Audio 101-250 started 2026-12-21 13:57 from hub worktree `cache/hub-korean-audio` (056f863), course worktree
   `../TowerOfLLM-Korean-audio` at origin/main 025e97d, `--push`. Job PID 717802.
