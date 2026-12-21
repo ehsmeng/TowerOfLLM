@@ -269,6 +269,11 @@ listening catches it.
   spelling, not the voice: "10,000" for ten thousand, "Jizu", "an Incheon".
 - Owner approved the 25-word trial by ear; the owner does not read Korean, so a
   native listener for the fallback list is still worth having.
+- 101-250 (2026-12-21): 3,138 lines, about 5,200 tries (1.66 per line), 218 s per word
+  with one job, 9.1 h in all. 60 fallback lines (1.9%) in 41 words: 46 Korean, 14
+  English; 12 of them headwords (씨, 생각, 줘, 같이, 이죠, 놈, 엔, 데, 곳, 보고, 않아, 아뇨).
+  Several are Whisper, not the voice: 한 말이야 is heard 한 마리야 (말이 is said 마리,
+  so the take is right), 씨가 as "C가". No female-voice line in 1-250.
 
 ## Lessons from the Spanish run (2026-12-15/16)
 
