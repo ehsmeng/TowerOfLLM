@@ -1,18 +1,30 @@
 ---
 title: 'Extend Korean to 250 words: content, book PDF, and audio'
-status: draft
+status: active
 owner: ehsmeng
 agent: claude
 contexts:
-  - korean/word-list
-  - korean/content-generation
-  - german/content-generation
-  - course/book-pdf
-  - course/audio
-  - course/repos
-workflow: build/agent-then-review
+- korean/word-list
+- korean/content-generation
+- german/content-generation
+- course/book-pdf
+- course/audio
+- course/repos
+workflow:
+  name: build/agent-then-review
+  steps:
+  - name: build
+    skills: []
+    assignee: agent
+  - name: review
+    skills: []
+    assignee: owner
+  - name: finalize
+    skills: []
+    assignee: agent
 secrets:
-  - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
+- TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
+step: 1 (build)
 ---
 
 ## Description
