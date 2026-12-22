@@ -1,6 +1,6 @@
 ---
 title: 'Extend Korean to 250 words: content, book PDF, and audio'
-status: in_progress
+status: done
 owner: ehsmeng
 agent: claude
 contexts:
@@ -24,7 +24,6 @@ workflow:
     assignee: agent
 secrets:
 - TOWER_ANTHROPIC_KEY: env:TOWER_ANTHROPIC_KEY
-step: 3 (finalize)
 ---
 
 ## Description
