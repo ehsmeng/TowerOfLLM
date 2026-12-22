@@ -41,8 +41,8 @@ format: [`docs/format.md`](docs/format.md).
 
 ## License
 
-- **Code** (`tools/` and other source files, except the voice clips below):
-  MIT — see [`LICENSE`](LICENSE).
+- **Code** (`tools/` and other source files, except the fonts and voice clips
+  below): MIT — see [`LICENSE`](LICENSE).
 - **Course content** (the JSON data, audio and PDFs in each course repo, and
   the inputs under each language directory here, e.g. `german/`, except the
   file below):
@@ -52,6 +52,11 @@ format: [`docs/format.md`](docs/format.md).
   pronunciations in [Wiktionary](https://en.wiktionary.org) (by its
   contributors, CC BY-SA 4.0), via [kaikki.org](https://kaikki.org/dictionary/French/).
   Changes: grouped by sound, then edited by hand.
+- **Fonts** (`fonts/`, used to typeset the books):
+  [SIL Open Font License 1.1](https://openfontlicense.org), not MIT. EB
+  Garamond, Source Sans 3, Noto Serif/Sans Hebrew, Noto Serif/Sans KR (cut
+  down to Hangul) and Gveret Levin; each family's copyright notice and license
+  are in `fonts/OFL-*.txt`.
 - **Voice clips** (`tools/ref_*.wav`, the reference clips the course voices
   imitate) are third-party material and are **not** covered by the MIT or
   CC BY 4.0 licenses above:
