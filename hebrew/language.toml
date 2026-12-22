@@ -9,7 +9,7 @@ source = "Tatoeba Hebrew sentences (CC BY 2.0 FR), pointed with Dicta's nakdan (
 source_url = "https://tatoeba.org"
 
 # One PDF per book: python -m tools.pdf <lang> --repo <course repo> --book <id>  ->  <repo>/<file>.pdf
-# Right-to-left course, started as a 100-word proof of concept and extended to 200 words (owner, 2026-12-14) and to 250 (owner, 2026-12-19); a 1-1000 book may follow.
+# Right-to-left course, started as a 100-word proof of concept and extended to 200 words (owner, 2026-12-14) and to 250 (owner, 2026-12-19); further books of 250 may follow.
 [[books]]
 id = "1-250"
 title = "The First 250 Hebrew Words"

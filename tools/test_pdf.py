@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from tools.frequency import load_language_module
-from tools.pdf import (TEMPLATE, BookError, build_model, compile_pdf, pick_book, review_flags,
-                       smart_quotes, sort_key, typeset_strings)
-from tools.schema import load_config
+from tools.pdf import (TEMPLATE, BookError, build_model, compile_pdf, pick_book,
+                       pick_books, review_flags, smart_quotes, sort_key, typeset_strings)
+from tools.schema import Book, load_config
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"
@@ -68,10 +70,18 @@ class Helpers(unittest.TestCase):
 
     def test_pick_book(self):
         cfg = load_config(EXAMPLE)
-        self.assertEqual(pick_book(cfg, None).id, "1-1000")
+        self.assertEqual(pick_book(cfg, None).id, "1-250")
         with self.assertRaises(BookError):
             pick_book(cfg, "nope")
 
+    def test_pick_books(self):
+        cfg = load_config(REPO / "german")
+        ids = lambda *a: [b.id for b in pick_books(cfg, *a)]
+        self.assertEqual(ids(None, None), ["1-250", "251-500", "501-750", "751-1000"])
+        self.assertEqual(ids("251-500", None), ["251-500"])
+        self.assertEqual(ids(None, 300), ["251-500"])       # a pilot is cut from the book with that word
+        with self.assertRaises(BookError):
+            pick_books(cfg, None, 1001)
 
 class FrenchSpacing(unittest.TestCase):
     """The language hook `typeset_text` (french/wordlist.py) and where the model applies it."""
@@ -132,13 +142,33 @@ class Model(unittest.TestCase):
         m = build_model(EXAMPLE, self.book, to=2)
         self.assertEqual([e["order"] for e in m["entries"]], [1, 2])
         self.assertTrue(m["book"]["pilot"])
-        self.assertEqual(m["book"]["planned_last"], 1000)
+        self.assertEqual(m["book"]["planned_last"], 250)
         # every concept in range is placed on its first_entry page, numbered from 1
         placed = [c for e in m["entries"] for c in e["grammar"]]
         self.assertEqual([c["number"] for c in placed], list(range(1, len(placed) + 1)))
         for e in m["entries"]:
             for c in e["grammar"]:
                 self.assertEqual(c["entry"], e["order"])
+
+    def test_later_book_keeps_course_numbers(self):
+        later = Book(id="2-2", title="t", file="t", first=2, last=2)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "german"
+            shutil.copytree(EXAMPLE, root)
+            p = root / "json" / "grammar.json"
+            g = json.loads(p.read_text(encoding="utf-8"))
+            early = {**g["concepts"][0], "id": "early", "title": "Early", "first_entry": 1, "related": []}
+            at_2 = next(c for c in g["concepts"] if c["first_entry"] == 2)
+            at_2["related"] = ["early"]
+            g["concepts"].append(early)
+            p.write_text(json.dumps(g, ensure_ascii=False), encoding="utf-8")
+            whole = build_model(root, self.book, to=2)
+            m = build_model(root, later)
+        self.assertEqual(m["entries"][0]["grammar"], whole["entries"][1]["grammar"])
+        self.assertEqual(min(c["number"] for c in m["entries"][0]["grammar"]), 2)
+        ref = next(c for c in m["entries"][0]["grammar"] if c["id"] == at_2["id"])["related"][0]
+        self.assertEqual((ref["number"], ref["entry"]), (1, 1))     # points into the earlier book
+        self.assertNotIn("Early", [x["title"] for x in m["grammar_index"]])
 
     def test_notes_never_in_model(self):
         m = build_model(EXAMPLE, self.book, to=2)
@@ -549,7 +579,6 @@ class SoundBoxes(unittest.TestCase):
         self.assertIn("no box: z\n", err)
 
     def test_rule_from_before_the_book_gets_no_box(self):
-        from tools.schema import Book
         later = Book(id="2-2", title="t", file="t", first=2, last=2)
         with tempfile.TemporaryDirectory() as d:
             m, _ = self.build(self.variant(d), book=later, to=None)

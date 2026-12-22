@@ -53,8 +53,8 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   recheck before using Piper itself to produce course audio.
 - French reference voice `tools/ref_fr.wav` (owner choice, 2026-12-06): Piper
   `fr_FR-siwis-medium` (SIWIS data, CC BY 4.0, fine-tuned from the US
-  `hifi_tts_92` voice), same prompt-only use. French book 1 is slowed to 0.9x
-  (`TEMPO`, owner: beginners); later French books are not.
+  `hifi_tts_92` voice), same prompt-only use. French 1–1,000 (one book until
+  2026-12-22, now books 1–4) is slowed to 0.9x (`TEMPO`, owner: beginners); later entries are not.
 - Hebrew reference voice `tools/ref_he.wav` (owner choice by ear, 2026-12-11,
   confirmed for all of book 1 on 2026-12-12): one anonymous female speaker from
   Google FLEURS, `he_il` train `8968800125961437474.wav`, CC BY 4.0, so credit

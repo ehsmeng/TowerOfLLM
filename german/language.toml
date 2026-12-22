@@ -8,11 +8,35 @@ reorder_exempt = ["ja", "nein"]      # "yes"/"no" may move earlier without limit
 source = "Tatoeba German sentences (CC BY 2.0 FR); word counts only, course sentences are newly written"
 source_url = "https://tatoeba.org"
 
-# One PDF per book: python -m tools.pdf <lang> --repo <course repo> --book <id>  ->  <repo>/<file>.pdf
+# One PDF per book, each exactly 250 words (owner, 2026-12-22): python -m tools.pdf <lang> --repo <course repo>  ->  <repo>/<file>.pdf
 [[books]]
-id = "1-1000"
-title = "The First 1000 German Words"
+id = "1-250"
+title = "The First 250 German Words"
 subtitle = "in learning order, with example sentences and grammar"
-file = "first 1000 german words"
+file = "first 250 german words"
 first = 1
+last = 250
+
+[[books]]
+id = "251-500"
+title = "German Words 251–500"
+subtitle = "in learning order, with example sentences and grammar"
+file = "german words 251-500"
+first = 251
+last = 500
+
+[[books]]
+id = "501-750"
+title = "German Words 501–750"
+subtitle = "in learning order, with example sentences and grammar"
+file = "german words 501-750"
+first = 501
+last = 750
+
+[[books]]
+id = "751-1000"
+title = "German Words 751–1000"
+subtitle = "in learning order, with example sentences and grammar"
+file = "german words 751-1000"
+first = 751
 last = 1000

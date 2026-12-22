@@ -42,9 +42,11 @@ language-neutral code in `tools/`.
 - Each inflected form is its own word (`bin`, `bist`, `ist` are separate
   entries).
 - `json/words.json` (course repo) keeps `word_count` (5,000) ranked forms so
-  the course can grow without rebuilding the list. Book 1 covers forms
-  1–1,000 (`[[books]]` in `<lang>/language.toml`, e.g. PDF
-  `first 1000 german words.pdf` in the course repo); a second book may follow.
+  the course can grow without rebuilding the list. Every book
+  (PDF) covers exactly 250 words, in every language (owner, 2026-12-22;
+  `[[books]]` in `<lang>/language.toml`): German and French have four books
+  (1–1,000, e.g. `first 250 german words.pdf`, `german words 251-500.pdf`),
+  the others one so far.
 - Learning order is frequency order, with each form moved at most
   `max_reorder` (50) positions; forms in `reorder_exempt` may move earlier
   without limit (German: `ja`, `nein`; French: none; Hebrew: `כֵּן`, `לֹא`; Spanish: `sí`). Reorders live in
@@ -63,7 +65,7 @@ language-neutral code in `tools/`.
   `tools.schema` (`validate`), `tools.checker`, `tools.contrib`
   (reader-contributed sentences), `tools.pdf`, `tools/audio.py`, `tools/timings.py` (line timings, `json/timings/`).
 - Tests: `.venv-tools/bin/python -m unittest discover tools` (fixture
-  `docs/example/german`; no course repo needed; 501 tests, all OK). They need
+  `docs/example/german`; no course repo needed; 504 tests, all OK). They need
   their own venv built from `requirements.txt`, one-time:
   `uv venv -p 3.11 .venv-tools && uv pip install -p .venv-tools/bin/python -r requirements.txt`.
   Don't run them in `.venv`: that is the pinned audio venv

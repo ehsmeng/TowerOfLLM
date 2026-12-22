@@ -78,7 +78,7 @@ json/
   entries/00001 ich.json       one file per word form
   timings/00001 ich.json       what each line of the entry's mp3 says and when (optional per course)
 audio/00001 ich.mp3            one file per entry, same stem as its JSON
-first 1000 german words.pdf    one per [[books]] entry: filename = `file` + .pdf
+first 250 german words.pdf     one per [[books]] entry, exactly 250 words each: filename = `file` + .pdf
 README.md, LICENSE             learner-facing; CC BY 4.0
 THANKS.md                      contributors and their sentence counts (tools.contrib; never hand-edited)
 CONTRIBUTING.md                how readers send sentences (mail address, TOML); GitHub only, never in the PDF
