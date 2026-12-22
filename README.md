@@ -1,4 +1,8 @@
 # TowerOfLLM
+
+This is an experiment by Marcus Engene to solve his own problem: learning
+languages efficiently.
+
 Using an LLM to generate human language courses by creating a
 frequency-ordered n+1 sentence book, and an audio file per new word
 and its example sentences.
