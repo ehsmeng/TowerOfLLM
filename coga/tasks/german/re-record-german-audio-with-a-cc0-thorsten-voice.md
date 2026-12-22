@@ -109,6 +109,9 @@ owner has been through `REVIEW.md`, and credits and docs match the new voice.
   reason for the change, lessons from the run.
 - `TowerOfLLM-German/README.md`: the "Audio voice" credit names Piper today; replace
   it with the Thorsten-Voice recordings (CC0; he appreciates a citation).
+- Same README, "The audio is synthetic": change "a short reference clip, itself made
+  with a synthetic voice trained on recordings of a real speaker" to "a short reference
+  recording of a real speaker". Do this only when the new audio is published.
 - The old clip and old mp3s stay in git history: hub history is never rewritten.
 
 
