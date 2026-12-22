@@ -912,3 +912,4 @@
 2026-12-22 08:31 v1 [tools/timings-schema-v2-line-text] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-22 08:31 v1 [tools/timings-schema-v2-line-text] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-22 08:31 v1 [tools/timings-schema-v2-line-text] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-22 08:36 v1 [tools/timings-schema-v2-line-text] [agent:claude] task done — Timings v2 (text per line) in all five courses, 2,750 files; validators and contrib release updated

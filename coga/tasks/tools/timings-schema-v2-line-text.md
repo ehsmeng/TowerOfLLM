@@ -1,6 +1,6 @@
 ---
 title: 'Timings schema v2: record the text of each line'
-status: in_progress
+status: done
 owner: ehsmeng
 workflow:
   name: direct/body
@@ -10,7 +10,6 @@ workflow:
     - direct/body
     assignee: agent
 agent: claude
-step: 1 (execute)
 ---
 
 ## Description
@@ -215,3 +214,5 @@ The blackboard is a notepad to be written to often as the human and agent works 
   original run logs here) passed the 2026-12-19 Whisper check, and their late edits were
   deliberate ones followed by re-recording.
 - All five courses pass `timings.py check`, `schema validate` and `tools.checker`.
+- Pushed: hub 5d53c97; German 9d0d341, French fe9468f, Hebrew b97a426, Korean 2e3375f, Spanish bec0229.
+  Korean `contributions` fast-forwarded to `main` and pushed.
