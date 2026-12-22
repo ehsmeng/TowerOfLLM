@@ -306,5 +306,5 @@ neither has a grammar concept yet, a candidate for a later book). Rest of the re
   60 fallback lines (46 ko, 14 en), 12 headwords. REVIEW.md: `/home/ehsmeng/TowerOfLLM-Korean-audio-logs/101-250/REVIEW.md`,
   given to the owner to listen to. origin/main 1fd8d2a: 250 mp3s, 250 timings; status and check-push OK.
 - Course README "entries, book and audio" pushed (dab1a64). Hub worktree cache/hub-korean-audio removed.
-- Follow-up docs PR #65 (course/audio run numbers) open for the owner.
+- Follow-up docs PR #65 merged by the owner 2026-12-22. Owner: all good, close the ticket.
 .
