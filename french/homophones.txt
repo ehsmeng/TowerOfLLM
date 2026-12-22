@@ -7,6 +7,12 @@
 # pronunciation): the 1,000 book-1 headwords grouped with every form of words.json
 # that has the same IPA, with e/ɛ, ø/œ/ə and a/ɑ merged; then edited by hand
 # (wrong IPA matches dropped; the second block added for headwords without IPA).
+#
+# License: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), unlike the
+# other files in this directory. Pronunciations from the French entries of the English
+# Wiktionary (https://en.wiktionary.org, by its contributors, CC BY-SA 4.0 and GFDL), via
+# kaikki.org (https://kaikki.org/dictionary/French/; Tatu Ylonen, "Wiktextract: Wiktionary
+# as Machine-Readable Structured Data", LREC 2022). Changes: as described above.
 il ils ile île
 est et es ai ait aie eh aies aient hé hais
 elle elles ailes
