@@ -919,3 +919,4 @@
 2026-12-22 22:01 v1 [german/re-record-german-audio-with-a-cc0-thorsten-voice] [human:ehsmeng] created (status=draft)
 2026-12-22 22:20 v1 [german/re-record-german-audio-with-a-cc0-thorsten-voice] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-22 22:20 v1 [german/re-record-german-audio-with-a-cc0-thorsten-voice] [human:ehsmeng] started (active → in_progress) via coga launch
+2026-12-22 22:20 v1 [german/re-record-german-audio-with-a-cc0-thorsten-voice] [human:ehsmeng] launched (operator=claude, agent=claude)
