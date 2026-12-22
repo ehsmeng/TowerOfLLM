@@ -1,6 +1,6 @@
 ---
 title: 'Timings schema v2: record the text of each line'
-status: active
+status: in_progress
 owner: ehsmeng
 workflow:
   name: direct/body
