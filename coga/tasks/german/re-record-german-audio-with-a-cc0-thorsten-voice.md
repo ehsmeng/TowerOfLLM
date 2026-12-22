@@ -1,7 +1,10 @@
 ---
-title: re-record-german-audio-with-a-cc0-thorsten-voice
+title: Re-record German audio with a CC0 Thorsten voice
 status: draft
 owner: ehsmeng
+contexts:
+- course/audio
+- course/repos
 workflow:
   name: build/agent-then-review
   steps:
@@ -19,9 +22,95 @@ step: 1 (build)
 
 ## Description
 
-PLACEHOLDER-BODY
+Replace the German voice with one cloned straight from Thorsten Müller's own
+CC0 recordings. First make a few test files. If the owner likes the sound,
+re-record all 1,000 German entries in that voice; if not, change nothing.
+
+**Why:** today's `tools/ref_de.wav` was made with Piper `de_DE-thorsten-high`,
+a model fine-tuned from the US "lessac" voice, whose dataset licence allows
+"Research Purposes only". Whether that reaches our audio is unsettled. A
+reference cut from the CC0 recordings removes the question.
+
+Done means either: the owner rejected the test files and nothing was published;
+or all 1,000 entries have a new mp3 and new timings on `main` in
+`TowerOfLLM-German`, all in the new voice, every line Whisper-checked, the
+owner has been through `REVIEW.md`, and credits and docs match the new voice.
+
+### Steps under `build/agent-then-review`
+
+- **build** (test files only; publish nothing)
+  1. Cut 3-4 candidate reference clips of about 6-10 s from the dataset (see
+     Context). Record each clip's subset, id and text on the blackboard.
+  2. Have Chatterbox speak the same short German test with each candidate, and
+     with today's `ref_de.wav` as the baseline. Include bare short headwords, a
+     question, ä/ö/ü/ß, both ch sounds (ich, ach) and one longer sentence.
+  3. With the best candidate, record 10 real entries, spread over 1-1,000, using
+     `tools/audio.py` unchanged, so the owner hears finished course files.
+     Work in a separate worktree of the course repo, without `--push`.
+  4. On the blackboard: the full path of every test file, which candidate you
+     recommend and why, tries per line, seconds per word, fallback lines.
+- **review**: the owner listens, then picks a voice, asks for other clips, or
+  rejects. This is the only gate before the full run.
+- **finalize**: if rejected, say so on the blackboard and stop. If approved:
+  1. Install the chosen clip as `tools/ref_de.wav` and record all 1,000 entries,
+     detached and resumable (see "The full run").
+  2. Give the owner `REVIEW.md`; fix what they flag.
+  3. Publish the course repo in one push, then update the docs listed below.
 
 ## Context
+
+### Source recordings
+
+- Dataset: https://huggingface.co/datasets/Thorsten-Voice/TV-44kHz-Full, licence
+  `cc0-1.0` on the card, not gated (read 2026-12-22). 44.1 kHz mono.
+- Start with subset `TV-2022.10-Neutral`: "natural speech flow". `TV-2021.02-Neutral`
+  is "very clear and precise, but low in speech flow". Skip the Emotional and
+  Hessisch subsets.
+- The 2022.10 subset is 3.2 GB in parquet shards; one shard should be enough.
+  Keep it under `cache/voice-de/` (gitignored). Read parquet from a throwaway
+  venv, never by adding packages to the pinned `.venv`.
+- Prepare clips as for `ref_he.wav`: trim silence, 24 kHz, peak-normalise.
+  Chatterbox takes pace and accent from the first 6 s and timbre from the first 10 s.
+- Use the recordings themselves, not a Piper or other TTS model trained on them.
+
+### The full run
+
+- Size: 1,000 entries, 21,842 lines. The first German run took about 2 days with
+  two jobs on the GPU; refine this from the test files.
+- **Never use `--push`.** It pushes to `main` every 10 words, which would leave the
+  public course with two voices for days. Record without it and publish at the end.
+- `run` skips entries that already have an mp3. In a fresh worktree of the course
+  repo, on its own branch, remove the 1,000 old mp3s and their `json/timings/` files
+  once, before the first start (not in the normal checkout). After that a restart
+  resumes by itself; do not use `--redo`, which deletes again at every start.
+- Use a new log dir, so old `failed.jsonl` / `review.jsonl` records do not mix in.
+- Two jobs: the ranges 1-500 and 501-1000, each with its own worktree and log dir;
+  bring both halves together before publishing. Do not edit `tools/audio.py` or
+  `tools/ref_de.wav` while they run.
+- Before publishing: 1,000 mp3s and 1,000 timings, `schema validate` and
+  `timings.py check` clean, no old mp3 left, and `origin/main` checked for entries
+  edited meanwhile (re-record those).
+- Publishing adds about 380 MB to a 318 MB `.git`, once. Avoid pushing partial or
+  repeated full sets: GitHub advises staying under 1 GB.
+
+### Keep the recipe
+
+- "Simply re-process": keep `LEGACY`, levels, pauses and normal speed for German.
+  Entry text, word list and learning order do not change.
+- Expected differences besides the voice: the end-of-line cut fix (8ecdd4c) and
+  `SENTENCE_PAUSE` are newer than the first run, so clipped line endings should
+  mostly go away.
+- This replaces the 2026-12-05 decision against a bulk German re-record.
+- English lines keep Chatterbox's default voice.
+
+### Docs to update with the new voice
+
+- `tools/audio.py` (`voice_ref` docstring) and `course/audio`: new source, the
+  reason for the change, lessons from the run.
+- `TowerOfLLM-German/README.md`: the "Audio voice" credit names Piper today; replace
+  it with the Thorsten-Voice recordings (CC0; he appreciates a citation).
+- The old clip and old mp3s stay in git history: hub history is never rewritten.
+
 
 <!-- Ticket guide — keep this comment when filling in or updating the ticket.
 It documents field shapes; these are examples, not values to copy into every
