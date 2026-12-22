@@ -85,12 +85,17 @@ format: [`docs/format.md`](docs/format.md).
 
 ## Credits
 
-- Word frequencies are derived from sentences in the
-  [Tatoeba](https://tatoeba.org) collection, licensed under CC BY 2.0 FR.
-  Only word counts are used.
-  The course sentences were written by an LLM (Claude). Some, especially short
-  ones, may coincide with sentences that already exist, in Tatoeba or
-  elsewhere.
+- **Word frequencies** for German, French, Spanish and Hebrew are derived from
+  sentences in the [Tatoeba](https://tatoeba.org) collection, licensed under
+  [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/).
+- **Korean word frequencies** are derived from the OpenSubtitles v2024 corpus
+  in [OPUS](https://opus.nlpl.eu), made from subtitles on
+  [OpenSubtitles.org](http://www.opensubtitles.org/). See P. Lison and
+  J. Tiedemann, 2016, *OpenSubtitles2016: Extracting Large Parallel Corpora
+  from Movie and TV Subtitles*, LREC 2016.
+- Only word counts are used from either source. The course sentences were
+  written by an LLM (Claude). Some, especially short ones, may coincide with
+  sentences that already exist, in Tatoeba, subtitles or elsewhere.
 - **The course audio is synthetic**, generated with [Chatterbox
   Multilingual](https://github.com/resemble-ai/chatterbox). The
   course-language voices were made by imitating short reference clips,
