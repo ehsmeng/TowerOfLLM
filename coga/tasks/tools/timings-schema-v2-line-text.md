@@ -54,6 +54,16 @@ would ship without highlighting. Do not push German v2 files until the app ticke
 ask the owner. The same goes for recording or re-recording German audio with the new `audio.py`.
 The app will accept both versions, so the app side can go first.
 
+German stays in this ticket (owner, 2026-12-22). Commit the code and backfill and push the other
+four courses first, then ask the owner whether the app ticket is merged. If it is not, record on
+the blackboard that only German is left and leave the ticket open; do not mark it done. Until then,
+do not run `contrib.py release` for German either, since it records audio.
+
+Between those two points German is still v1 while the code is v2. So that `validate`, the checker
+and `contrib.py` keep working for German, let the validator accept a v1 file by the old rules (no
+text check) during that time, and remove this in the commit that follows the German backfill. The
+writers only ever write v2.
+
 ### Backfill
 
 - Only `schema_version` and `text` change; keep times, `method` and `audio_sha256` as they are.
@@ -63,6 +73,9 @@ The app will accept both versions, so the app side can go first.
   entries that differ; list them on the blackboard for the owner.
 - That comparison was run on 2026-12-22 against each course's `origin/main`: 0 of 2,750 entries
   differ (de 1000, fr 1000, he 250, ko 250, es 250). Repeat it just before the backfill.
+- `timings.py run` skips a file whose `audio_sha256` still matches, whatever its version, and
+  `--redo` would derive new times. The backfill therefore needs its own path (a subcommand or a
+  one-off script) that changes only the two fields.
 - All 2,750 files were v1 on that date. The French, Hebrew and Spanish checkouts on the app
   machine were behind their remotes; pull first.
 
@@ -76,15 +89,21 @@ The app will accept both versions, so the app side can go first.
 
 ### `contrib.py` validates before it re-records
 
-Found by reading the code on 2026-12-22, not by running it. Confirm first:
+Confirmed by reading the code on 2026-12-22, not by running it. `tools/test_contrib.py` has no
+timings in its fixtures, so nothing covers this today.
 
-- `add` and `review` run `validate_language` on the `contributions` branch, where entries are
-  changed and the audio is re-recorded only at `release`. An added sentence already breaks the
-  1 + 2n check there, so `add` probably fails today in any course with timings. A text check would
-  also catch edited sentences. Validation needs a way to allow stale timings in this flow while
-  staying strict on `main`.
-- `release` commits `audio_dir`, THANKS.md and the PDFs, but not `json/timings/`, so the new
-  timings written with the audio would be left uncommitted.
+- `add`, `review` and `apply` run `validate_language` on the `contributions` branch, where entries
+  are changed and the audio is re-recorded only at `release`. `release` itself runs
+  `checker.check_contributions` (which calls `validate_language` through `check_language`) on that
+  branch before merging. An added sentence already breaks the 1 + 2n check at each of these points
+  in any course with timings; a text check also catches edited sentences. All of them need a way to
+  allow stale timings, while validation on `main` stays strict, including the `check_language` call
+  at the end of `release`.
+- `release` runs `audio.py` without `--push`, so `audio.py` commits nothing, and then commits
+  `audio_dir`, THANKS.md and the PDFs but not `json/timings/`. The new timings stay uncommitted, and
+  the pushed `main` has mp3s whose timings hashes do not match.
+- Korean has a `contributions` branch, 81 commits behind `main` with nothing of its own.
+  `ensure_branch` switches to it without updating it, so fast-forward it after the Korean backfill.
 
 ### Out of scope
 
