@@ -2,10 +2,7 @@
 title: 'Timings schema v2: record the text of each line'
 status: draft
 owner: ehsmeng
-workflow: build/agent-then-review
-contexts:
-- course/audio
-- course/repos
+workflow: direct/body
 agent: claude
 ---
 
@@ -28,6 +25,8 @@ no GPU, no Claude API calls.
 - `text` is the **raw entry string** the line was made from, in UTF-8 NFC. It is not the spoken
   string: outside German, `audio.lines()` drops parenthesised remarks (`spoken_text`), and
   consumers compare `text` with the entry as it is.
+- Any difference counts as a mismatch, including an edit only to a remark that is not spoken. The
+  remedy is always to re-record the entry; there is no text-only refresh.
 - Nothing else changes: times, `method`, `audio_sha256`, one line object per file line.
 
 ### Done when
@@ -41,28 +40,21 @@ no GPU, no Claude API calls.
 4. The `tools/contrib.py` flow (add, review, release) works with timings present; see Context.
 5. `docs/format.md` documents v2, including the raw-versus-spoken rule and what a mismatch means;
    `course/audio` is updated and the fixture `tools/testdata/timings/00022 was.json` is v2.
-6. All five courses are backfilled to v2, pass `validate` and `timings.py check`, and are pushed
-   (German only after the gate below).
+6. All five courses are backfilled to v2, pass `validate` and `timings.py check`, and are
+   pushed.
 
 ## Context
 
-### Gate: German must not go to v2 before the app reads it
+### No compatibility work (owner, 2026-12-22)
 
-The app's import pulls the latest `main` of TowerOfLLM-German, and today it accepts only
-`schema_version: 1` (`_checkSchema` in `app/lib/src/content/model.dart`). With v2 files every word
-would ship without highlighting. Do not push German v2 files until the app ticket above is merged;
-ask the owner. The same goes for recording or re-recording German audio with the new `audio.py`.
-The app will accept both versions, so the app side can go first.
+Nothing uses the timings files yet, so nothing needs protecting from breakage. Move all five
+courses, German included, to v2 in one go: no waiting for the app ticket, no v1 support in the
+validator, no transition period. Prefer the simplest route to done: one session, committing and
+pushing the hub and the five course repos on `main`, without a review stop.
 
-German stays in this ticket (owner, 2026-12-22). Commit the code and backfill and push the other
-four courses first, then ask the owner whether the app ticket is merged. If it is not, record on
-the blackboard that only German is left and leave the ticket open; do not mark it done. Until then,
-do not run `contrib.py release` for German either, since it records audio.
-
-Between those two points German is still v1 while the code is v2. So that `validate`, the checker
-and `contrib.py` keep working for German, let the validator accept a v1 file by the old rules (no
-text check) during that time, and remove this in the commit that follows the German backfill. The
-writers only ever write v2.
+`coga/contexts/course/audio/SKILL.md` is cited, not attached, because this ticket edits it. Read
+its "Line timings" and "Contribution releases" sections. Never edit `tools/audio.py` while an audio
+run is using it; check that none is running first.
 
 ### Backfill
 
@@ -74,8 +66,8 @@ writers only ever write v2.
 - That comparison was run on 2026-12-22 against each course's `origin/main`: 0 of 2,750 entries
   differ (de 1000, fr 1000, he 250, ko 250, es 250). Repeat it just before the backfill.
 - `timings.py run` skips a file whose `audio_sha256` still matches, whatever its version, and
-  `--redo` would derive new times. The backfill therefore needs its own path (a subcommand or a
-  one-off script) that changes only the two fields.
+  `--redo` would derive new times. Use a one-off script that changes only the two fields; do not
+  add it to `tools/`, where a later run could mark stale audio as good.
 - All 2,750 files were v1 on that date. The French, Hebrew and Spanish checkouts on the app
   machine were behind their remotes; pull first.
 
@@ -83,7 +75,8 @@ writers only ever write v2.
 
 - `tools/timings.py`: `expected_lines` builds `Line`s from `audio.lines()`, so `Line.text` is the
   spoken text and must stay so for alignment and Whisper; carry the raw text separately.
-  `build_doc` writes the rows, `check_doc` calls `schema.check_timings`.
+  `build_doc` writes the rows. `check_doc` gets `Line`s, not the entry, and calls
+  `schema.check_timings`; `write_generator`, `run` and `check` all go through it.
 - `tools/schema.py`: `check_timings` gets only the sentence count today and needs the entry's
   text. `_validate_timings` calls it for a whole course.
 
@@ -96,12 +89,15 @@ timings in its fixtures, so nothing covers this today.
   are changed and the audio is re-recorded only at `release`. `release` itself runs
   `checker.check_contributions` (which calls `validate_language` through `check_language`) on that
   branch before merging. An added sentence already breaks the 1 + 2n check at each of these points
-  in any course with timings; a text check also catches edited sentences. All of them need a way to
-  allow stale timings, while validation on `main` stays strict, including the `check_language` call
+  in any course with timings; a text check also catches edited sentences. Pass a flag
+  through `check_contributions`, `check_language` and `validate_language` that skips the timings
+  check altogether in this flow, while validation on `main` stays strict, including the `check_language` call
   at the end of `release`.
 - `release` runs `audio.py` without `--push`, so `audio.py` commits nothing, and then commits
   `audio_dir`, THANKS.md and the PDFs but not `json/timings/`. The new timings stay uncommitted, and
-  the pushed `main` has mp3s whose timings hashes do not match.
+  the pushed `main` has mp3s whose timings hashes do not match. The dirty checkout also makes the
+  next `release` or `ensure_branch` refuse to run.
+- Add tests with timings present for `add` and `release`, with the audio run and PDF build stubbed.
 - Korean has a `contributions` branch, 81 commits behind `main` with nothing of its own.
   `ensure_branch` switches to it without updating it, so fast-forward it after the Korean backfill.
 
@@ -196,3 +192,42 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Evaluator review
+
+(Reviewed before the owner dropped the German gate.)
+
+**Verdict:** well specified and its hub code claims hold up, but settle the first four points before launch.
+
+1. **The workflow and the German gate collide.** `build` says don't commit; `finalize` commits, then ends with `coga mark done`. The ticket never says which step pushes the four courses or how to pause. Suggested wording:
+   - `build`: code plus a sample v2 file per course; push nothing.
+   - `finalize`: commit the code, backfill and push four courses, then `coga block` with the app question. After unblocking: German backfill, remove v1 acceptance, mark done.
+
+   That removal commit lands after owner review; say whether that is acceptable.
+
+2. **v1 acceptance is too wide.** As worded, a stray v1 file in any course passes without a text check. Limit it to `de`. Add its removal to Done when; it appears only under Context.
+
+3. **An edit the audio never speaks has no remedy (owner question).** Raw comparison also flags a changed parenthesised remark, though the mp3 is still right. A count of current entries finds remarks in 673 Hebrew, 220 French and 78 Spanish strings. Is the fix a re-record or a text-only refresh? If the backfill becomes a permanent subcommand, it could also bless stale audio, so it needs a guard or should be a one-off script.
+
+4. **`contrib.py` is the largest hidden piece.** The described faults are real: `cmd_add`, `cmd_review` and `cmd_apply` validate before re-recording, and `cmd_release` commits `audio_dir` but not `json/timings/`. Also:
+   - The leftover timings make the checkout dirty, so the next `cmd_release` or `ensure_branch` refuses to run.
+   - `test_contrib.py` has no `cmd_release` test. "Works with timings present" needs a named one, with audio and PDF stubbed.
+   - Decide how stale timings are allowed, e.g. a parameter through `check_contributions`, `check_language` and `validate_language`. Should it skip only the line-count and text errors, or all timings errors?
+
+5. **The German recording ban lives only in this ticket.** Once v2 code is on the hub's `main`, any other ticket recording German writes v2. Put a temporary warning in `course/audio` in the same commit.
+
+**Contexts**
+- `course/audio` is 5173 of 12012 tokens (43%), over the trim threshold, and Done-when 5 edits it. Cite `coga/contexts/course/audio/SKILL.md`, naming its "Line timings" and "Contribution releases" sections. Copy in one fact: never edit `tools/audio.py` while a run uses it.
+- `course/repos` is small but barely relevant, as no course repo is being created. Drop it.
+- Nothing is missing: `coga/context.md` already covers the test venv. No cite uses size as its justification.
+
+**Clarity and done-ness:** the Description stands alone, and the criteria are mostly checkable. Done-when 6 should also require zero v1 files, because `validate` will accept v1 during the transition.
+
+**Scope:** coherent, though the `contrib.py` repair is separable: adding a sentence already fails today, without v2. It can stay, since the text check widens the fault; make it its own commit. German stays, per the owner.
+
+**Checked against code and data**
+- Correct: `expected_lines` uses spoken text; `check_timings` gets only a sentence count; `SCHEMA_VERSION` is shared; `timings.run` skips on hash alone.
+- `check_doc` receives `Line`s, not the entry, so `Line` needs a raw field (or the signature changes); `write_generator`, `run` and `check` all call it.
+- Re-ran the backfill comparison on local `origin/main` refs (not fetched): 0 of 2,750 differ. All timings files are v1, and all entry strings are already NFC.
+- Korean `contributions` is 81 behind, 0 ahead, as stated.
+- Not verified: the app-side claims (`_checkSchema`, import from `main`). There is no `TowerOfLLM-App` checkout beside the hub, so the agent must rely on the owner for the gate.
