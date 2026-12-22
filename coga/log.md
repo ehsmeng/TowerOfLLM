@@ -920,3 +920,4 @@
 2026-12-22 22:20 v1 [german/re-record-german-audio-with-a-cc0-thorsten-voice] [human:ehsmeng] activated (draft → active) — auto on launch
 2026-12-22 22:20 v1 [german/re-record-german-audio-with-a-cc0-thorsten-voice] [human:ehsmeng] started (active → in_progress) via coga launch
 2026-12-22 22:20 v1 [german/re-record-german-audio-with-a-cc0-thorsten-voice] [human:ehsmeng] launched (operator=claude, agent=claude)
+2026-12-22 22:43 v1 [german/re-record-german-audio-with-a-cc0-thorsten-voice] [agent:claude] advanced to step 2 (review) → ehsmeng — Voice B approved by owner; full 1,000-entry run is recording (about 1.6 days, not pushed). Bump review when both jobs are done, then relaunch for finalize.

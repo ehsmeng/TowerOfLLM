@@ -17,7 +17,7 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 1 (build)
+step: 2 (review)
 agent: claude
 ---
 
@@ -207,3 +207,55 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Build: voice test (2026-12-22)
+
+- **Owner picked voice B by ear (2026-12-22)** from the comparison files, then
+  listened to some of the new test files and **approved the full run in chat
+  (2026-12-22)**: "This is good enough. Please do the full re-run and do not forget the
+  timings". That is the review step's decision.
+- Test files: `cache/voice-de/test/voice-{old,A,B,C,D}.mp3` (old = today's
+  `ref_de.wav`); clips in `cache/voice-de/refs/`, ids and cut points in
+  `refs/info.json`, scripts in `cache/voice-de/scripts/`. All gitignored.
+- Clips: silence trimmed, resampled to 24 kHz, peak 0.95. A and B join two recordings
+  (levels matched, 0.25 s between), because the longest 2022.10 recording in the shard
+  is 7.2 s. All on the good microphone (Rode Podcaster). Every id starts
+  `dd01c488-10f3-a683-00cf-4d215f4d9b19---`, except check D's in `info.json`.
+  - A, TV-2022.10-Neutral, 7.8 s: `...38d205d5b183cbe31008ac87d05a219f` "grünes licht, nicht
+    dunkelgrün oder orange." + `...6ff2b5d1a0a6704a6334764abad6f284` "zudem arbeitete er
+    zwischenzeitlich als leiter des aktuellen sportstudios."
+  - **B**, TV-2022.10-Neutral, 7.7 s: `...65c33f37c85e96d1144aefb1d4c9ff93` "welche symptome
+    verursacht das neue coronavirus?" + `...54ce14910516f4eedfb205a6aa3b27b7` "die meisten
+    tests erfolgten im reagenzglas und kämen ohne tiere aus."
+  - C, TV-2022.10-Neutral, 6.7 s: `...27f4ef76bcf8b7d537e9322b97c89d68` "Im November vor zwei
+    Jahren habe ich einen Beitrag im Mozilla Forum veröffentlicht und meine Stimmspende angekündigt."
+  - D, TV-2021.02-Neutral, 9.5 s: `...cf8cc48ad2f52180f61f43b4d0d387ed` "Da ist es so, dass
+    viele doch denken, wir haben im Augenblick eine recht gute Arbeitsmarktsituation, ..."
+- Tries for the 10 test lines: old 13, A 14, B 10, C 17, D 18; no fallbacks. Small sample.
+  Most retries are "er" heard as "ja", with today's voice too.
+- 10-entry trial with B: entries 1, 5, 240, 418, 440, 562, 708, 831, 915, 1000. mp3s in
+  `~/TowerOfLLM-German-voice-test/audio/` (local branch `voice-test`, never pushed), logs
+  in `~/TowerOfLLM-German-voice-test-logs/job{1,2}`. Hub worktree with B as `ref_de.wav`:
+  `cache/voice-de/hub`. The main checkout's `tools/ref_de.wav` is unchanged.
+- Trial stopped after 6 of 10 entries (1, 5, 240, 418, 440, 562) when the full run was
+  approved: 92 lines, 157 tries (1.71 per line), 191 s per word with two jobs. 2 fallback
+  lines: #5 "Er? Er ist Robert." (invented speech cut off after it) and the headword of
+  #440 (müde, heard "Mühde").
+
+## Full run (started 2026-12-22 22:42, detached, NOT pushed)
+
+- Two jobs from the hub worktree `cache/voice-de/hub` (`audio.py` unchanged, B as
+  `ref_de.wav`; don't edit or remove it while they run). Estimate about 1.6 days.
+  - a: 1-500, `~/TowerOfLLM-German-rerecord-a`, branch `rerecord-a`
+  - b: 501-1000, `~/TowerOfLLM-German-rerecord-b`, branch `rerecord-b`
+  - logs `~/TowerOfLLM-German-rerecord-logs/{a,b}` (`run.log`, `REVIEW.md`, `run.out`)
+- All old mp3s and timings were deleted once in both worktrees; base is course
+  `origin/main` 0b4103c. Each mp3 gets its `json/timings/` file as it is written.
+- Resume after a stop or reboot: `bash cache/voice-de/scripts/fullrun.sh a` (and `b`).
+  It skips finished entries and refuses to start a job that is already running. The GPU
+  has room for two jobs only (the first start ran out of memory beside the trial).
+- Still to do: 500 + 500 mp3s and timings; bring both halves together; `schema validate`
+  and `timings.py check`; compare `origin/main` with 0b4103c for edited entries; owner
+  goes through both `REVIEW.md`; fixes; one push to the course repo; then install B as
+  `tools/ref_de.wav` in the hub with the docs the ticket lists. `ref_de.wav` on hub main is
+  still the old clip. Remove the `voice-test` and `rerecord-*` worktrees after publishing.
