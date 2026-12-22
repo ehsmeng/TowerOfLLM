@@ -1,9 +1,16 @@
 ---
 title: 'Timings schema v2: record the text of each line'
-status: draft
+status: active
 owner: ehsmeng
-workflow: direct/body
+workflow:
+  name: direct/body
+  steps:
+  - name: execute
+    skills:
+    - direct/body
+    assignee: agent
 agent: claude
+step: 1 (execute)
 ---
 
 ## Description
