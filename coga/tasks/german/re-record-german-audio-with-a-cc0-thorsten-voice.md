@@ -1,6 +1,6 @@
 ---
 title: Re-record German audio with a CC0 Thorsten voice
-status: active
+status: in_progress
 owner: ehsmeng
 contexts:
 - course/audio
