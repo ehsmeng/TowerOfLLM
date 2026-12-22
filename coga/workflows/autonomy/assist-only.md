@@ -10,6 +10,9 @@ steps:
     assignee: agent
 ---
 
+<!-- Modified from the Coga template (https://github.com/FastJVM/coga, Apache License 2.0,
+     see coga/LICENSE-coga.txt). Changes by the TowerOfLLM project: assignee renamed. -->
+
 ## agent-produces
 
 Draft the deliverable as useful input for the human. This workflow is for

@@ -3,6 +3,9 @@ name: autonomy/triage
 description: Three-question test for deciding how much of a task AI may own and which autonomy tier applies.
 ---
 
+<!-- Modified from the Coga template (https://github.com/FastJVM/coga, Apache License 2.0,
+     see coga/LICENSE-coga.txt). Changes by the TowerOfLLM project: browser line removed. -->
+
 # Autonomy triage
 
 Use this context to decide how much of a task AI may own. It encodes the Test

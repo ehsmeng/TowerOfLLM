@@ -16,6 +16,9 @@ steps:
     assignee: agent
 ---
 
+<!-- Modified from the Coga template (https://github.com/FastJVM/coga, Apache License 2.0,
+     see coga/LICENSE-coga.txt). Changes by the TowerOfLLM project: assignee renamed, report step rewritten. -->
+
 ## prerequisites-and-handoff
 
 List the prerequisites: tools, auth scopes, write access, target reachability,

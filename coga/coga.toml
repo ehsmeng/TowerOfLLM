@@ -1,3 +1,7 @@
+# Modified from the Coga template (https://github.com/FastJVM/coga, Apache License 2.0,
+# see coga/LICENSE-coga.txt). Changes by the TowerOfLLM project: removed keys and
+# comments that Coga 0.4 no longer accepts.
+
 version = 1
 
 # Default status for new tasks. Tickets stay `draft` until approved —

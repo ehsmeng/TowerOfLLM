@@ -10,6 +10,9 @@ steps:
     assignee: agent
 ---
 
+<!-- Modified from the Coga template (https://github.com/FastJVM/coga, Apache License 2.0,
+     see coga/LICENSE-coga.txt). Changes by the TowerOfLLM project: assignee renamed. -->
+
 ## brief-and-hand-off
 
 Using read-only access, brief the human on the goal, ordered steps, irreversible
