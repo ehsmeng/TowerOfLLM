@@ -199,3 +199,19 @@ ordinary ticket.
 <!-- coga:blackboard -->
 
 The blackboard is a notepad to be written to often as the human and agent works through a task.
+
+## Result (2026-12-22)
+
+- Hub: `TIMINGS_SCHEMA_VERSION = 2`; `schema.timings_rows` builds (kind, sentence, raw text)
+  and `check_timings` compares it. `timings.Line.raw` carries the raw text next to the spoken one.
+- `check_contributions` always skips timings (it only makes sense on the `contributions`
+  branch, so `checker --contributions` skips them too); contrib's add/review/apply pass
+  `timings=False`. `release` checks `main` in full and commits `json/timings/` with the audio.
+- Tests: 501 OK, including add, apply and release with timings present (audio and PDF stubbed).
+- Backfill: 0 of 2,750 entries differ from the entry at their mp3's last commit; all written.
+  Only `schema_version` and `text` changed (compared with HEAD for every file).
+- Extra check, because audio.py rebases and an entry edit could land during a run: the audio
+  run logs' spoken lines equal today's entry for 1,870 entries. The other 880 (French, no
+  original run logs here) passed the 2026-12-19 Whisper check, and their late edits were
+  deliberate ones followed by re-recording.
+- All five courses pass `timings.py check`, `schema validate` and `tools.checker`.

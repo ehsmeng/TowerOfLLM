@@ -76,7 +76,7 @@ json/
   grammar.json                 grammar concepts, each with the entry that introduces it
   verbs.json                   the 20 most common verbs, fully conjugated (PDF appendix; optional, Korean has none)
   entries/00001 ich.json       one file per word form
-  timings/00001 ich.json       when each line of the entry's mp3 starts and ends (optional per course)
+  timings/00001 ich.json       what each line of the entry's mp3 says and when (optional per course)
 audio/00001 ich.mp3            one file per entry, same stem as its JSON
 first 1000 german words.pdf    one per [[books]] entry: filename = `file` + .pdf
 README.md, LICENSE             learner-facing; CC BY 4.0
@@ -319,7 +319,7 @@ sentences over all meanings).
 
 ```json
 {
- "schema_version": 1,
+ "schema_version": 2,
  "language": "de",
  "order": 22,
  "audio": "00022 was.mp3",
@@ -327,9 +327,9 @@ sentences over all meanings).
  "duration": 33.15,
  "method": "silence",
  "lines": [
-  {"kind": "head", "start": 0.0, "end": 0.39},
-  {"kind": "target", "sentence": 0, "start": 1.94, "end": 2.84},
-  {"kind": "en", "sentence": 0, "start": 3.55, "end": 4.22}
+  {"kind": "head", "start": 0.0, "end": 0.39, "text": "was"},
+  {"kind": "target", "sentence": 0, "start": 1.94, "end": 2.84, "text": "Was ist das?"},
+  {"kind": "en", "sentence": 0, "start": 3.55, "end": 4.22, "text": "What is that?"}
  ]
 }
 ```
@@ -338,6 +338,16 @@ sentences over all meanings).
   (as ffmpeg and browsers decode it, encoder delay removed), 3 decimals.
   A player that ignores the LAME header plays about 46 ms late.
 - `sentence`: 0-based across all meanings, in entry order.
+- `text`: the entry string the line was recorded from, in NFC: the entry's `form`
+  for `head`, the sentence's `text` for `target`, its `en` for `en`. It is the
+  **raw** string, not the spoken one: outside German the audio leaves out
+  parenthesised remarks (`"Are you (plural) here?"` is spoken "Are you here?"),
+  but `text` keeps them, so compare it with the entry as it is.
+- A `text` that differs from the entry means the entry was edited, or its
+  sentences reordered, after the mp3 was recorded: don't highlight from that
+  file. Any difference counts, also in a remark that is not spoken. The remedy is
+  always to re-record the entry (`audio.py run --entries N --redo`), never to
+  refresh the text alone.
 - `lines`: exactly 1 + 2n, in playback order, sorted, no overlaps, inside
   `duration`. Each line object sits on one line of the file, so a diff shows what moved.
 - `method`: `"generator"` when `tools/audio.py` recorded the mp3 (exact clip
@@ -348,7 +358,11 @@ sentences over all meanings).
   stale hash is an error for consumers.
 - The validator (`schema.check_timings`) accepts a course without
   `json/timings/`. Once a course has it, every mp3 needs a timings file with a
-  matching hash, and every timings file its mp3.
+  matching hash and matching texts, and every timings file its mp3. Only on a
+  `contributions` branch does `tools/contrib.py` skip this, until the release
+  re-records the changed entries.
+- `schema_version` is the timings' own (`TIMINGS_SCHEMA_VERSION`); the other JSON
+  files have theirs. Version 1 had no `text`.
 
 ## Example
 

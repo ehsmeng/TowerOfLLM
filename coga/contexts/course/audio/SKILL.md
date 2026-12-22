@@ -105,6 +105,8 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
 
 Timings are part of recording audio: every mp3 has `json/timings/<same stem>.json`
 (format: `docs/format.md`, rules: `schema.check_timings`), committed with it.
+Since 2026-12-22 (v2) each line also records the entry's raw `text`, so an edit
+made after recording is caught.
 
 - `audio.py` writes them as it builds each mp3 (`method: "generator"`, from the
   clip and pause lengths), before the mp3's atomic rename, and `--redo` replaces
@@ -122,6 +124,14 @@ Timings are part of recording audio: every mp3 has `json/timings/<same stem>.jso
   2026-12-19), which gives it generator timings. The lines do not come out the
   same: 13 German re-records (2026-12-19) changed length by up to 1.8 s (later
   cut fixes, `SENTENCE_PAUSE`), so the owner listens to them before they ship.
+- Editing or reordering an entry that has an mp3 (even only a parenthesised remark)
+  makes `validate` and `timings.py check` fail until it is re-recorded with
+  `audio.py run --entries N --redo`. Never copy the new text into the timings file
+  or clear the error with `timings.py run --redo`: that marks stale audio as good.
+- The `contributions` branch is the exception: its entries change before their audio,
+  so `tools.contrib` and `checker --contributions` skip the timings check there. A
+  plain `schema validate` on that branch reports the changed entries; `release`
+  re-records them, commits audio and timings together, and checks `main` in full.
 - ffmpeg removes libmp3lame's encoder delay using the LAME header, so mp3 time =
   wav sample time. A player that ignores that header is about 46 ms late.
 - Expected line lengths come from `RATES` in `tools/timings.py`, one row per

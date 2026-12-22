@@ -62,7 +62,9 @@ is not added, and a sentence with 1-2 forms from after its entry is ``ahead``
     mp3s and records them again with ``tools/audio.py run --entries``
     (``--audio-python``, default the hub's ``.venv``; ``--device``/``--asr``
     passed on; unchanged lines come out the same), writes THANKS.md, rebuilds
-    every book PDF, runs validate + checker, commits, and with ``--push``
+    every book PDF, runs validate + checker (line timings included, which
+    ``add`` and ``review`` skip: until now the changed entries still had their
+    old audio), commits, and with ``--push``
     pushes ``main``. Finally ``contributions`` is moved to ``main`` (a fast
     forward, pushed too with ``--push``) for the next round. An interrupted
     release resumes where it stopped: its state is in
@@ -644,7 +646,7 @@ def cmd_add(x: Ctx, mail: Path, push: bool) -> int:
     entries, files = x.entries()
     added = add_suggestions(entries, name, sugg, x.lang)
     written = x.save(entries, files, {n for n, _ in added})
-    errs = validate_language(x.root, x.repo)
+    errs = validate_language(x.root, x.repo, timings=False)
     if errs:
         git(x.repo, "checkout", "--", *[str(p.relative_to(x.repo)) for p in written])
         raise ContribError("the result does not validate (nothing committed):\n  " + "\n  ".join(errs))
@@ -665,7 +667,7 @@ def cmd_review(x: Ctx, model: str, effort: str, batch: int, retries: int, again:
                push: bool) -> int:
     if current_branch(x.repo) != BRANCH:
         raise ContribError(f"review runs on {BRANCH} (checkout is on {current_branch(x.repo)})")
-    errs = validate_language(x.root, x.repo)
+    errs = validate_language(x.root, x.repo, timings=False)
     if errs:
         raise ContribError("schema errors first:\n  " + "\n  ".join(errs))
     entries, files = x.entries()
@@ -720,7 +722,7 @@ def cmd_review(x: Ctx, model: str, effort: str, batch: int, retries: int, again:
                         encoding="utf-8")
     md = CACHE / f"{x.root.name}-review-{t}.md"
     md.write_text(report.markdown(prop), encoding="utf-8")
-    errs = validate_language(x.root, x.repo)
+    errs = validate_language(x.root, x.repo, timings=False)
     if errs:
         raise ContribError("review result does not validate (not committed):\n  " + "\n  ".join(errs))
     if commit(x.repo, written, f"Review: {len(cs)} contributed sentence(s)\n\nReviewed by "
@@ -740,7 +742,7 @@ def cmd_apply(x: Ctx, path: Path, push: bool) -> int:
     entries, files = x.entries()
     changed, log = apply_proposals(items, entries)
     written = x.save(entries, files, changed)
-    errs = validate_language(x.root, x.repo)
+    errs = validate_language(x.root, x.repo, timings=False)
     if errs:
         git(x.repo, "checkout", "--", *[str(p.relative_to(x.repo)) for p in written])
         raise ContribError("the result does not validate (reverted):\n  " + "\n  ".join(errs))
@@ -846,8 +848,9 @@ def cmd_release(x: Ctx, push: bool, audio_python: Path, device: str, asr: str) -
     if probs:
         raise ContribError("validate/checker on main failed (not committed; release resumes):\n  "
                            + "\n  ".join(probs))
-    commit(repo, [x.paths.audio_dir, thanks, *pdfs],
-           f"Release: audio, THANKS.md and books for {len(orders)} entries\n\n"
+    # audio.py writes each mp3's timings with it (and commits nothing without --push)
+    commit(repo, [x.paths.audio_dir, x.paths.timings_dir, thanks, *pdfs],
+           f"Release: audio, timings, THANKS.md and books for {len(orders)} entries\n\n"
            f"Re-recorded by tools/audio.py; books by tools/pdf.py (tools/contrib.py release).")
     git(repo, "branch", "-f", BRANCH, MAIN)
     if push:

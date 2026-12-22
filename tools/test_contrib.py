@@ -5,16 +5,21 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
-from tools.checker import check_contributions, contributed
+from tools import timings as T
+from tools.checker import check_contributions, check_language, contributed
 from tools.contrib import (BRANCH, INTENT, PENDING_EN, ContribError, Ctx, NewMeaning, Report,
                            ReviewAnswer, Suggestion, Target, Verdict, add_suggestions,
                            apply_proposals, apply_verdicts, changed_orders, check_verdicts,
-                           cmd_add, find_entry, intent_of, is_reviewed, parse_mail, precheck,
-                           review_prompt, thanks_md, unreviewed)
+                           cmd_add, cmd_apply, cmd_release, dirty, find_entry, intent_of,
+                           is_reviewed, parse_mail, precheck, review_prompt, stamp_reviewed,
+                           thanks_md, unreviewed)
 from tools.repo import git
 from tools.schema import Entry, Meaning, Sentence, load_json
 
@@ -214,6 +219,99 @@ class GitFlow(unittest.TestCase):
         p.write_text(p.read_text(encoding="utf-8") + " ", encoding="utf-8")
         with self.assertRaisesRegex(ContribError, "uncommitted"):
             self.add('[[suggestion]]\nword = "bin"\nsentence = "Ich bin da."\n')
+
+
+class WithTimings(GitFlow):
+    """The same flow in a course with audio and line timings: entries change on
+    `contributions`, their audio and timings only at release."""
+
+    def setUp(self):
+        super().setUp()
+        self.paths = self.x.paths
+        self.paths.audio_dir.mkdir()
+        for p in sorted(self.paths.entries_dir.glob("*.json")):
+            self.record(p, b"old")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "audio")
+        self.assertEqual(check_language(self.repo, repo=self.repo), [])
+
+    def record(self, entry_file: Path, sound: bytes) -> None:
+        """A stand-in for audio.py: an "mp3" and its timings, from the entry as it is now."""
+        e = json.loads(entry_file.read_text(encoding="utf-8"))
+        mp3 = self.paths.audio_dir / f"{entry_file.stem}.mp3"
+        mp3.write_bytes(sound + entry_file.stem.encode())
+        lines = T.expected_lines(e, "de")
+        doc = T.build_doc("de", e["order"], mp3.name, T.sha256(mp3), len(lines), "generator", lines,
+                          [(i, i + 0.5) for i in range(len(lines))])
+        T.write_doc(doc, T.timings_path(mp3, self.paths.timings_dir))
+
+    def release(self) -> list[list[str]]:
+        """cmd_release with the audio run and the PDF build stubbed; the audio commands run."""
+        runs = []
+
+        def audio(cmd, **kw):
+            runs.append(cmd)
+            for n in cmd[cmd.index("--entries") + 1].split(","):
+                f = next(self.paths.entries_dir.glob(f"{int(n):05d} *.json"))
+                self.assertFalse((self.paths.audio_dir / f"{f.stem}.mp3").exists())
+                self.record(f, b"new")
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with mock.patch("tools.contrib.CACHE", self.tmp / "cache"), \
+             mock.patch("tools.contrib.subprocess", SimpleNamespace(run=audio)), \
+             mock.patch("tools.pdf.build_model"), \
+             mock.patch("tools.pdf.compile_pdf", lambda model, out: out.write_bytes(b"pdf")):
+            self.assertEqual(cmd_release(self.x, False, Path("python"), "cpu", "faster"), 0)
+        return runs
+
+    def test_add_then_release(self):
+        self.add('name = "Anna"\n[[suggestion]]\nword = "war"\nsentence = "Es war nicht so."\n')
+        # Stale timings are fine on the branch, and only there.
+        self.assertEqual(check_contributions(self.repo, self.repo), [])
+        self.assertIn("1 + 2n", " ".join(check_language(self.repo, repo=self.repo)))
+
+        entries, files = self.x.entries()       # the review, plus an edited old sentence
+        s = entries[15].meanings[0].sentences[-1]
+        s.en = "It wasn't like that."
+        stamp_reviewed(s, "m")
+        entries[2].meanings[0].sentences[0].en += " (edited)"
+        self.x.save(entries, files, [2, 15])
+        git(self.repo, "commit", "-q", "-am", "review")
+        self.assertIn("00002 bin.json: line 2 (en)", " ".join(check_language(self.repo, repo=self.repo)))
+
+        runs = self.release()
+        self.assertEqual([c[c.index("--entries") + 1] for c in runs], ["2,15"])
+        self.assertEqual(git(self.repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip(), "main")
+        self.assertEqual(check_language(self.repo, repo=self.repo), [])
+        self.assertEqual(dirty(self.repo), [])          # the next add or release can start
+        done = git(self.repo, "-c", "core.quotePath=false", "show", "--name-only", "--format=").stdout
+        for f in ("audio/00015 war.mp3", "json/timings/00015 war.json", "json/timings/00002 bin.json"):
+            self.assertIn(f, done)
+        self.assertNotIn("00001 ich", done)
+        self.assertEqual(git(self.repo, "rev-parse", BRANCH).stdout, git(self.repo, "rev-parse", "main").stdout)
+        self.add('[[suggestion]]\nword = "war"\nsentence = "War es nicht so?"\n')
+
+    def test_release_fails_on_stale_timings_on_main(self):
+        self.add('[[suggestion]]\nword = "war"\nsentence = "Es war nicht so."\n')
+        entries, files = self.x.entries()
+        s = entries[15].meanings[0].sentences[-1]
+        s.en = "It wasn't like that."
+        stamp_reviewed(s, "m")
+        self.x.save(entries, files, [15])
+        git(self.repo, "commit", "-q", "-am", "review")
+        with mock.patch.object(self, "record", lambda f, sound: (
+                self.paths.audio_dir / f"{f.stem}.mp3").write_bytes(sound)):   # no new timings
+            with self.assertRaisesRegex(ContribError, "00015 war.json"):
+                self.release()
+
+    def test_apply(self):
+        self.add('[[suggestion]]\nword = "war"\nsentence = "Es war nicht so."\n'
+                 '[[suggestion]]\nword = "war"\nsentence = "War es nicht so?"\n')
+        f = self.tmp / "p.json"
+        f.write_text(json.dumps({"items": [{"action": "drop", "order": 15, "text": "War es nicht so?"}]}),
+                     encoding="utf-8")
+        self.assertEqual(cmd_apply(self.x, f, push=False), 0)
+        self.assertEqual(dirty(self.repo), [])
 
 
 if __name__ == "__main__":

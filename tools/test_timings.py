@@ -120,6 +120,8 @@ class Silences(unittest.TestCase):
         doc = json.loads((tdir / "00011 ja.json").read_text(encoding="utf-8"))
         self.assertEqual(doc["method"], "generator")
         self.assertEqual(doc["audio"], "00011 ja.mp3")
+        self.assertEqual((doc["schema_version"], [r["text"] for r in doc["lines"]]),
+                         (2, ["ja", "Ja, ich bin hier.", "Yes, I'm here."]))
         self.assertEqual(T.check_doc(doc, T.expected_lines(e, "de"), T.sha256(mp3), T.duration_of(mp3)), [])
 
 
@@ -152,6 +154,45 @@ class Format(unittest.TestCase):
         doc["lines"][4]["end"] = 7.0
         errs = T.check_doc(doc, lines)
         self.assertEqual(len(errs), 2)
+
+    def test_records_the_text(self):
+        doc, _ = self.doc()
+        self.assertEqual(doc["schema_version"], 2)
+        self.assertEqual([r["text"] for r in doc["lines"]], ["ja", "Ja.", "Yes.", "Ja, gut.", "Yes, good."])
+
+    def test_v1_is_an_error(self):
+        doc, lines = self.doc()
+        doc["schema_version"] = 1
+        self.assertEqual(T.check_doc(doc, lines), ["schema_version 1"])
+
+    def test_edited_entry(self):
+        doc, _ = self.doc()
+        for form, sentences, bad in [
+                ("ja", [("Ja!", "Yes."), ("Ja, gut.", "Yes, good.")], ["line 1 (target)"]),
+                ("ja", [("Ja.", "Yes."), ("Ja, gut.", "Yes, fine.")], ["line 4 (en)"]),
+                ("Ja", [("Ja.", "Yes."), ("Ja, gut.", "Yes, good.")], ["line 0 (head)"]),
+                ("ja", [("Ja, gut.", "Yes, good."), ("Ja.", "Yes.")],      # reordered
+                 ["line 1 (target)", "line 2 (en)", "line 3 (target)", "line 4 (en)"])]:
+            with self.subTest(bad=bad):
+                errs = T.check_doc(doc, T.expected_lines(entry(sentences, form), "de"))
+                self.assertEqual([e.split(":")[0] for e in errs], bad)
+
+    def test_text_is_raw_not_spoken(self):
+        e = entry([("Tu es là (toi) ?", "Are you (singular) here?")], form="tu")
+        lines = T.expected_lines(e, "fr")
+        self.assertEqual([l.text for l in lines], ["tu", "Tu es là ?", "Are you here?"])
+        doc = T.build_doc("fr", 11, "00011 tu.mp3", "ab" * 32, 5.0, "generator", lines,
+                          [(0.0, 0.4), (1.9, 2.3), (2.8, 3.2)])
+        self.assertEqual([r["text"] for r in doc["lines"]],
+                         ["tu", "Tu es là (toi) ?", "Are you (singular) here?"])
+        self.assertEqual(T.check_doc(doc, lines), [])
+        e["meanings"][0]["sentences"][0]["en"] = "Are you (informal) here?"   # only the unspoken remark
+        errs = T.check_doc(doc, T.expected_lines(e, "fr"))
+        self.assertEqual([x.split(":")[0] for x in errs], ["line 2 (en)"])
+
+    def test_text_is_nfc(self):
+        lines = T.expected_lines(entry([("Scho\u0308n.", "Nice.")]), "de")
+        self.assertEqual(lines[1].raw, "Sch\u00f6n.")
 
     def test_sentences_count_across_meanings(self):
         e = {"order": 3, "form": "du", "meanings": [{"sentences": [{"text": "Du?", "en": "You?"}]},
@@ -299,6 +340,13 @@ class Validator(unittest.TestCase):
         with open(self.tmp / "audio" / "00022 was.mp3", "ab") as f:
             f.write(b"\0")
         self.assertIn("audio_sha256", " ".join(self.errors()))
+
+    def test_edited_entry(self):
+        self.add_timings()
+        self.entries[22].meanings[0].sentences[1].text += " Ja?"
+        errs = self.errors()
+        self.assertEqual(len(errs), 1)
+        self.assertIn("00022 was.json: line 3 (target): recorded as", errs[0])
 
     def test_mp3_without_timings_and_orphan(self):
         t = self.add_timings()

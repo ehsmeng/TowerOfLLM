@@ -1,4 +1,4 @@
-"""Per-line timings for the course mp3s: when each line of an entry's audio starts and ends.
+"""Per-line timings for the course mp3s: what each line of an entry's audio says, and when.
 
 An app highlights the line being spoken and plays one sentence on tap from these files.
 One JSON file per mp3, in the course repo: json/timings/<NNNNN form>.json (same stem as
@@ -27,7 +27,9 @@ Usage (audio venv, which has Whisper; the pure parts import without torch):
     .venv/bin/python tools/timings.py check german --repo DIR       # hashes and structure only
     .venv/bin/python tools/timings.py rates german --repo DIR       # measure RATES from the data
 
-Existing timings with a matching audio_sha256 are skipped; --redo rewrites them. Logs go
+Existing timings with a matching audio_sha256 are skipped; --redo rewrites them. If `check`
+reports a line whose text differs from the entry, the entry was edited after its mp3 was
+recorded: re-record it (tools/audio.py run --entries N --redo), don't --redo its timings. Logs go
 to DIR/../<name>-timings-logs/ unless --log-dir is given.
 """
 from __future__ import annotations
@@ -52,7 +54,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # run as a script from the audio venv: make `tools` importable
 from tools import audio as A  # noqa: E402  (pure at import: torch only inside Engine)
 from tools.repo import check_push, require_repo  # noqa: E402
-from tools.schema import SCHEMA_VERSION, LanguagePaths, check_timings, load_config  # noqa: E402
+from tools.schema import (TIMINGS_SCHEMA_VERSION, LanguagePaths, check_timings, load_config,  # noqa: E402
+                          timings_rows)
 
 NOISE_DB = -45.0          # silencedetect threshold; every language has the same TARGET_DBFS
 MIN_SILENCE = 0.15        # shortest silence ffmpeg reports
@@ -93,19 +96,16 @@ class Line:
     lang: str
     sentence: int | None = None
     parts: int = 1            # sentences in a target line (audio.sentence_tokens)
+    raw: str = ""             # the entry's own string, as recorded in the file (schema.timings_rows)
 
 
 def expected_lines(entry: dict, code: str) -> list[Line]:
     """The 1 + 2n lines of an entry's mp3, in playback order (audio.lines)."""
-    out = []
-    for k, (lang, text) in enumerate(A.lines(entry, code)):
-        if k == 0:
-            out.append(Line("head", text, lang))
-        elif lang == code:
-            out.append(Line("target", text, lang, (k - 1) // 2, max(1, len(A.sentence_tokens(text)))))
-        else:
-            out.append(Line("en", text, lang, (k - 1) // 2))
-    return out
+    rows = timings_rows(entry["form"], [(s["text"], s["en"]) for m in entry["meanings"]
+                                        for s in m["sentences"]])
+    return [Line(kind, text, lang, sentence,
+                 max(1, len(A.sentence_tokens(text))) if kind == "target" else 1, raw)
+            for (kind, sentence, raw), (lang, text) in zip(rows, A.lines(entry, code), strict=True)]
 
 
 def sha256(path: Path) -> str:
@@ -128,9 +128,9 @@ def build_doc(code: str, order: int, mp3_name: str, digest: str, duration: float
         row = {"kind": ln.kind}
         if ln.sentence is not None:
             row["sentence"] = ln.sentence
-        row.update(start=round(a, 3), end=round(b, 3))
+        row.update(start=round(a, 3), end=round(b, 3), text=ln.raw)
         out.append(row)
-    return {"schema_version": SCHEMA_VERSION, "language": code, "order": order,
+    return {"schema_version": TIMINGS_SCHEMA_VERSION, "language": code, "order": order,
             "audio": unicodedata.normalize("NFC", mp3_name), "audio_sha256": digest,
             "duration": round(duration, 3), "method": method, "lines": out}
 
@@ -139,7 +139,7 @@ def check_doc(doc: dict, lines: list[Line], digest: str | None = None,
               duration: float | None = None) -> list[str]:
     """Problems with a timings document against its entry's lines and its mp3's hash
     (the rules are `schema.check_timings`, which the validator uses too)."""
-    return check_timings(doc, sum(ln.kind == "en" for ln in lines), digest, duration)
+    return check_timings(doc, [(ln.kind, ln.sentence, ln.raw) for ln in lines], digest, duration)
 
 
 def dumps(doc: dict) -> str:

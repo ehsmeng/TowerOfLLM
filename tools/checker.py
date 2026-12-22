@@ -71,7 +71,8 @@ uses from after its entry (owner rule, 2026-12-09):
 - 3 or more, or a token not in ``words.json`` at all: reported to the owner,
   never rewritten (the sentence is dropped or kept for a later book).
 ``tools.contrib review`` sets the ``ahead`` flag from this; the checker only
-reports. Everything else (schema, the normal rule) is checked as usual.
+reports. Everything else (schema, the normal rule) is checked as usual, except
+the line timings: changed entries are re-recorded only at release.
 
 CLI:
     python -m tools.checker german --repo ../TowerOfLLM-German                  # all entries
@@ -315,8 +316,9 @@ def contributed(paths: LanguagePaths, vocab: Vocabulary, lang: ModuleType | None
 
 
 def check_contributions(root: Path, repo: Path, base: str = "main") -> list[str]:
-    """The full check, plus the contributed-sentence rule against ``base``."""
-    out = check_language(root, repo=repo)
+    """The full check, plus the contributed-sentence rule against ``base``. Line timings are
+    not checked: the changed entries are re-recorded only at release (tools.contrib)."""
+    out = check_language(root, repo=repo, timings=False)
     if any(x.startswith("schema: ") for x in out):
         return out
     paths = LanguagePaths(root, repo)
@@ -345,11 +347,12 @@ def _register_mismatch(t, where: str, lang: ModuleType | None) -> list[str]:
 
 
 def check_language(root: Path, lo: int = 1, hi: int | None = None,
-                   repo: Path | None = None) -> list[str]:
+                   repo: Path | None = None, timings: bool = True) -> list[str]:
     """Return schema errors (if any, nothing else is checked) or violations
     for entries and grammar concepts whose order / first_entry is in [lo, hi].
-    ``root`` is the hub input directory, ``repo`` the output repo (default ``root``)."""
-    errs = validate_language(root, repo)
+    ``root`` is the hub input directory, ``repo`` the output repo (default ``root``);
+    ``timings`` as in ``validate_language``."""
+    errs = validate_language(root, repo, timings)
     if errs:
         return [f"schema: {e}" for e in errs]
 
