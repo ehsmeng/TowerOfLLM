@@ -362,10 +362,13 @@ class LanguagePaths:
         return self.audio_dir / f"{stem(order, form)}.mp3"
 
 
+BOOK_WORDS = 250        # every book (PDF) covers exactly this many words (owner, 2026-12-22)
+
+
 @dataclass
 class Book:
-    id: str              # CLI handle, e.g. "1-1000"
-    title: str           # display title on the title page, e.g. "The First 1000 German Words"
+    id: str              # CLI handle, e.g. "1-250"
+    title: str           # display title on the title page, e.g. "The First 250 German Words"
     file: str            # PDF filename stem: <repo>/<file>.pdf
     first: int           # first learning-order number in this book (1-based, inclusive)
     last: int            # last learning-order number (inclusive)
@@ -589,6 +592,9 @@ def validate_language(root: Path, repo: Path | None = None, timings: bool = True
             seen_ids.add(b.id)
             if not 1 <= b.first <= b.last:
                 errs.append(f"{paths.config}: book '{b.id}' needs 1 <= first <= last")
+            elif b.last - b.first + 1 != BOOK_WORDS:
+                errs.append(f"{paths.config}: book '{b.id}' has {b.last - b.first + 1} words; "
+                            f"every book has exactly {BOOK_WORDS}")
             if b.last > cfg.word_count:
                 errs.append(f"{paths.config}: book '{b.id}' last {b.last} > word_count {cfg.word_count}")
 

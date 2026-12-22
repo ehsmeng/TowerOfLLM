@@ -10,12 +10,16 @@ language repo given as ``--repo``, and the PDF is written to its root. A full
 book at its default path is committed there (pushed with ``--push``); pilots
 (``--to``) and ``--out`` files are not.
 
-    python -m tools.pdf german --repo ../TowerOfLLM-German                    # first book in language.toml
-    python -m tools.pdf german --repo ../TowerOfLLM-German --book 1-1000      # a named book
-    python -m tools.pdf german --repo ../TowerOfLLM-German --to 100           # pilot: cut the range at 100
+    python -m tools.pdf german --repo ../TowerOfLLM-German                    # every book in language.toml
+    python -m tools.pdf german --repo ../TowerOfLLM-German --book 251-500     # one book
+    python -m tools.pdf german --repo ../TowerOfLLM-German --to 100           # pilot: the book with word 100, cut there
     python -m tools.pdf german --repo ../TowerOfLLM-German --to 100 --out x.pdf
-    python -m tools.pdf french --repo ../TowerOfLLM-French                    # "first 1000 french words.pdf"
-    python -m tools.pdf french --repo ../TowerOfLLM-French --out /tmp/fr.pdf  # full book, not committed
+    python -m tools.pdf french --repo ../TowerOfLLM-French --book 1-250 --out /tmp/fr.pdf  # full book, not committed
+
+Every book covers exactly 250 words (``tools.schema validate`` checks it).
+Grammar concepts are numbered through the whole course, not per book, so a
+later book's § marks and "see also" lines can point into an earlier one. The
+verb appendix is printed in every book.
 
 What is printed:
 - every sentence and grammar example with its translation, plus its `review`
@@ -200,6 +204,19 @@ def handwritten(sign: str) -> str:
                    if unicodedata.category(c) != "Mn")
 
 
+def pick_books(cfg: LanguageConfig, book_id: str | None, to: int | None) -> list[Book]:
+    """The books a run renders: the named one, the one a pilot is cut from, or all."""
+    first = pick_book(cfg, book_id)      # fails loud on an unknown id or no books
+    if book_id is not None:
+        return [first]
+    if to is None:
+        return cfg.books
+    for b in cfg.books:
+        if b.first <= to <= b.last:
+            return [b]
+    raise BookError(f"no book in language.toml has word {to}")
+
+
 def pick_book(cfg: LanguageConfig, book_id: str | None) -> Book:
     if not cfg.books:
         raise BookError("language.toml has no [[books]] table")
@@ -345,11 +362,12 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
         raise BookError(f"{len(missing)} entries missing in {first}-{last}: "
                         f"{', '.join(missing[:5])}{more}. Use --to to render a shorter range.")
 
-    # --- grammar: number concepts introduced in range, check references ---
+    # --- grammar: number concepts, pick those introduced in range, check references ---
     concepts: dict[str, GrammarConcept] = {c.id: c for c in grammar.concepts}
     in_range = [c for c in grammar.concepts if first <= c.first_entry <= last]
     in_range.sort(key=lambda c: (c.first_entry, grammar.concepts.index(c)))
-    number = {c.id: i for i, c in enumerate(in_range, 1)}
+    # numbered through the course, so a number means the same concept in every book
+    number = {c.id: i for i, c in enumerate(sorted(grammar.concepts, key=lambda c: c.first_entry), 1)}
     tagged_at: dict[str, list[int]] = {}
     for e in entries:
         for mn in e.meanings:
@@ -367,7 +385,7 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
     for g, at in tagged_at.items():
         c = concepts[g]
         if c.first_entry < first and min(at) >= first:
-            pass  # introduced in an earlier book: fine, rendered as a plain reference
+            pass  # introduced in an earlier book: fine, its number is course-wide
         elif c.first_entry > last:
             m.warn(f"{g}: tagged on {sorted(set(at))} but first_entry {c.first_entry} is after this range")
 
@@ -376,8 +394,7 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
         if c is None:
             m.warn(f"related id '{cid}' not in grammar.json")
             return {"id": cid, "title": cid, "number": None, "entry": None}
-        return {"id": cid, "title": c.title, "number": number.get(cid),
-                "entry": c.first_entry if first <= c.first_entry <= last else None}
+        return {"id": cid, "title": c.title, "number": number[cid], "entry": c.first_entry}
 
     def concept_model(c: GrammarConcept) -> dict:
         return {
@@ -416,7 +433,7 @@ def build_model(root: Path, book: Book, to: int | None = None, repo: Path | None
                 sents.append({
                     "text": s.text, "en": s.en,
                     **({"register": s.register} if registered and s.register else {}),
-                    "grammar": [number[g] for g in s.grammar_notes if g in number],
+                    "grammar": [number[g] for g in s.grammar_notes],
                     "review": [s.review] if s.review else [],
                     "ahead": later if s.ahead else [],
                 })
@@ -558,7 +575,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("language", help="language input directory in this hub, e.g. german")
     add_repo_args(ap, push=True)
-    ap.add_argument("--book", help="book id from language.toml [[books]] (default: first)")
+    ap.add_argument("--book", help="book id from language.toml [[books]] (default: all, or with --to the one with that word)")
     ap.add_argument("--to", type=int, help="cut the book's range at this order (pilot)")
     ap.add_argument("--out", type=Path, help="output PDF (default: <repo>/<file>.pdf)")
     args = ap.parse_args(argv)
@@ -567,20 +584,27 @@ def main(argv: list[str] | None = None) -> int:
     repo = require_repo(args.repo, git_checkout=publish)
     if publish and args.push:
         check_push(repo)
+    built: list[tuple[Path, Book, int]] = []
     try:
-        book = pick_book(load_config(root), args.book)
-        model = build_model(root, book, args.to, repo)
-        out = args.out or default_out(repo, book, model)
-        compile_pdf(model, out)
+        books = pick_books(load_config(root), args.book, args.to)
+        if args.out and len(books) > 1:
+            raise BookError(f"--out takes one book: add --book ({', '.join(b.id for b in books)})")
+        for book in books:
+            model = build_model(root, book, args.to, repo)
+            out = args.out or default_out(repo, book, model)
+            compile_pdf(model, out)
+            s = model["stats"]
+            print(f"{out}: {s['entries']} entries, {s['sentences']} sentences, "
+                  f"{s['concepts']} concepts, {len(model['warnings'])} warning(s)")
+            built.append((out, book, s["entries"]))
     except (BookError, SchemaError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-    s = model["stats"]
-    print(f"{out}: {s['entries']} entries, {s['sentences']} sentences, "
-          f"{s['concepts']} concepts, {len(model['warnings'])} warning(s)")
     if publish:
-        if commit(repo, [out], f"Book: {book.title} ({s['entries']} entries)\n\nRendered by tools/pdf.py."):
-            print(f"committed {out.relative_to(repo)}")
+        subject = (f"Book: {built[0][1].title} ({built[0][2]} entries)" if len(built) == 1 else
+                   f"Books: {', '.join(b.id for _, b, _ in built)}")
+        if commit(repo, [out for out, _, _ in built], f"{subject}\n\nRendered by tools/pdf.py."):
+            print("committed " + ", ".join(str(out.relative_to(repo)) for out, _, _ in built))
         if args.push and not push(repo):
             return 1
     return 0

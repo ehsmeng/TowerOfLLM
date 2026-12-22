@@ -41,6 +41,14 @@ class Register(unittest.TestCase):
             walk(data)
             p.write_text(json.dumps(data, ensure_ascii=False))
 
+    def test_every_book_has_exactly_250_words(self):
+        cfg = self.root / "language.toml"
+        text = cfg.read_text(encoding="utf-8")
+        for last in (249, 1000):
+            cfg.write_text(text.replace("last = 250", f"last = {last}"), encoding="utf-8")
+            self.assertTrue(any(f"has {last} words; every book has exactly 250" in e
+                                for e in validate_language(self.root)))
+
     def test_not_used_by_default(self):
         self.assertEqual(validate_language(self.root), [])
         self.assertNotIn("register", to_dict(Sentence("a", "b")))

@@ -7,11 +7,28 @@ description: Owner decisions for the course book PDF (tools/pdf.py + tools/book.
 
 Usage and what gets printed: the module docstring of `tools/pdf.py`. Books
 are `[[books]]` in the hub's `<lang>/language.toml` (id, title, file, first,
-last), so a second book (e.g. words 1,001–2,000) or another language needs
-config, not code. The data is read from the course repo given as `--repo`
+last), so another book (e.g. words 1,001–1,250) or another language needs
+config, not code. Without `--book` every book of the language is rendered. The data is read from the course repo given as `--repo`
 (`python -m tools.pdf german --repo ../TowerOfLLM-German`), and the PDF is
 written to and committed at that repo's root (`--push` to publish); pilots
 (`--to`) and `--out` files are not committed. This topic keeps the owner decisions the code does not explain.
+
+## Every book has exactly 250 words (owner, 2026-12-22)
+
+- A general rule for every language: each PDF covers exactly 250 words
+  (`BOOK_WORDS` in `tools/schema.py`; `schema validate` rejects anything else;
+  `--to` pilots are exempt). German and French, one 1–1,000 book until then,
+  are four books each: ids `1-250`, `251-500`, `501-750`, `751-1000`. A course
+  grows by whole books of 250.
+- Names: book 1 is "The First 250 German Words" (`first 250 german words.pdf`),
+  later ones "German Words 251–500" (`german words 251-500.pdf`).
+- The verb appendix (the same 20 verbs, about 80 pages) is in every book, so
+  each stands alone. Declined: in book 1 only.
+- Grammar § numbers run through the whole course, so German book 2 starts at
+  §162, and "see also" lines can point into another book. Page numbers restart.
+- "How to use this book" in a later book says which earlier words it assumes
+  (`LATER` in `book.typ`).
+- Sections below that say "the 1–1,000 book" predate the split.
 
 ## Decided by the owner (2026-11-28; ask before changing)
 
@@ -213,7 +230,7 @@ written to and committed at that repo's root (`--push` to publish); pilots
 ## Verifying a template change (2026-12-06)
 
 - "German unchanged" means: rebuild the German book model
-  `cache/pdf/de-1-1000.json` before and after the change and diff it
+  `cache/pdf/de-1-250.json` before and after the change and diff it
   (identical except `built`). `python -m unittest discover tools` overwrites
   that file with the 2-entry test fixture (`tools/test_pdf.py` calls
   `compile_pdf`, which writes `cache/pdf/<code>-<book id>.json`), so rebuild
@@ -228,6 +245,8 @@ written to and committed at that repo's root (`--push` to publish); pilots
 
 ## Measured
 
+German, four books (2026-12-22): 357, 346, 354, 344 pages; French: 378, 361,
+353, 348; 3.7–4.3 MB each.
 Full 1–1,000 book (2026-11-29): 1,142 pages, 11.8 MB, ~6 s, 0.8 GB peak RAM.
 French 1–1,000 (2026-12-06): 1,176 pages, 12.5 MB, ~8 s; four pages per verb
 (ten tenses), as for German.

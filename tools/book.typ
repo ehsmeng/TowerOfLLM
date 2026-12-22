@@ -20,6 +20,7 @@
 // 2026-12-15, for Spanish: "ca-sa", "Ma-drid" are hard on a beginner).
 #let HYPHENATE = D.language.at("hyphenate", default: true)
 #let B = D.book
+#let LATER = B.first > 1   // not the course's first book: it builds on the words before it
 
 // ---------------------------------------------------------------- palette
 #let ink = rgb("#1f1c18")
@@ -346,7 +347,8 @@
 
   *How the content was made.* Sentences, translations and grammar notes were
   written by a language model#if D.models.len() > 0 [ (#D.models.join(", "))] and
-  checked by program: every sentence uses only words taught up to its page,
+  checked by program: every sentence uses only words taught up to its page#if LATER [, here or in an
+  earlier book],
   plus names, except for a few marked sentences that borrow words from later
   pages. An automatic reviewer then read everything#if has-reviews [; its remarks are
   printed where they apply, marked #text(font: sans, size: 7pt, weight: "semibold", tracking: 0.09em, fill: review-c, note-label).] else [; what it flagged was
@@ -377,14 +379,18 @@
   place in that order; the word index at the back uses these numbers.
 
   Under the word come its *grammar notes*, then its *example sentences*, grouped
-  by meaning when a word has more than one. Every sentence uses only words from
-  its own page and earlier pages, so you can read the book from the front and
-  understand every line. Names of people and places are the only exception,
+  by meaning when a word has more than one. #if LATER [This book continues the
+  course and assumes you know words 1–#(B.first - 1) from the earlier books. Every
+  sentence uses only those words and the ones on its own page and earlier pages.] else [Every
+  sentence uses only words from its own page and earlier pages, so you can read
+  the book from the front and understand every line.] Names of people and places are the only exception,
   apart from a few marked sentences (see below).
 
   A grammar point is explained once, on the page where it first appears, and
   numbered with #text(font: sans, fill: accent, weight: "semibold", size: 8pt, "§"). The same
-  mark after a sentence shows where that point is at work.
+  mark after a sentence shows where that point is at work.#if LATER [ The numbers
+  run through the whole course, so this book does not start at §1; a lower
+  number is explained in an earlier book.]
 
   Some meanings can't be shown yet with the words you know: an article, say,
   before you have met any nouns. Those meanings still get a sentence, which
