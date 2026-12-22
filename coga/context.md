@@ -34,8 +34,8 @@ language-neutral code in `tools/`.
   course repos, and the language inputs) CC BY 4.0.
 - Word frequencies come from Tatoeba sentences in the target language
   (tatoeba.org, CC BY 2.0 FR; `source` in each `language.toml`), for Korean from
-  OpenSubtitles v2024 (`korean/word-list`). Only word counts are used; every course sentence is newly
-  written.
+  OpenSubtitles v2024 (`korean/word-list`). Only word counts are used; course sentences
+  are written by an LLM, and some may coincide with existing ones (never claim otherwise).
 
 ## Course scope and core rules
 

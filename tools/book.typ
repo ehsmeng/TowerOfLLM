@@ -352,7 +352,8 @@
   plus names, except for a few marked sentences that borrow words from later
   pages. An automatic reviewer then read everything#if has-reviews [; its remarks are
   printed where they apply, marked #text(font: sans, size: 7pt, weight: "semibold", tracking: 0.09em, fill: review-c, note-label).] else [; what it flagged was
-  corrected or checked and left as is.]
+  corrected or checked and left as is.] Some sentences, especially short ones, may
+  coincide with sentences that already exist elsewhere.
 
   #if D.contributors.len() > 0 [
     *Thanks.* Some example sentences were suggested by readers and are printed

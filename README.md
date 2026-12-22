@@ -50,7 +50,10 @@ format: [`docs/format.md`](docs/format.md).
 
 - Word frequencies are derived from sentences in the
   [Tatoeba](https://tatoeba.org) collection, licensed under CC BY 2.0 FR.
-  Only word counts are used; course sentences are newly written.
+  Only word counts are used.
+  The course sentences were written by an LLM (Claude). Some, especially short
+  ones, may coincide with sentences that already exist, in Tatoeba or
+  elsewhere.
 - **The course audio is synthetic**, generated with [Chatterbox
   Multilingual](https://github.com/resemble-ai/chatterbox). The
   course-language voices were made by imitating short reference clips,
