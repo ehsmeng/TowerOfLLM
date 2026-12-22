@@ -112,6 +112,10 @@ owner has been through `REVIEW.md`, and credits and docs match the new voice.
 - Same README, "The audio is synthetic": change "a short reference clip, itself made
   with a synthetic voice trained on recordings of a real speaker" to "a short reference
   recording of a real speaker". Do this only when the new audio is published.
+- Hub `README.md`, License section, "Voice clips": replace the `ref_de.wav` entry
+  (Piper, "lessac", "We grant no license") with the Thorsten-Voice recording: subset
+  and id, CC0, and the changes made to the clip. Do this when `tools/ref_de.wav` is
+  replaced.
 - The old clip and old mp3s stay in git history: hub history is never rewritten.
 
 
