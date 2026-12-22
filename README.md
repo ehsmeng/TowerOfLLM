@@ -41,10 +41,36 @@ format: [`docs/format.md`](docs/format.md).
 
 ## License
 
-- **Code** (`tools/` and other source files): MIT — see [`LICENSE`](LICENSE).
+- **Code** (`tools/` and other source files, except the voice clips below):
+  MIT — see [`LICENSE`](LICENSE).
 - **Course content** (the JSON data, audio and PDFs in each course repo, and
   the inputs under each language directory here, e.g. `german/`):
   [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+- **Voice clips** (`tools/ref_*.wav`, the reference clips the course voices
+  imitate) are third-party material and are **not** covered by the MIT or
+  CC BY 4.0 licenses above:
+  - `ref_he.wav`, `ref_ko.wav`, `ref_ko_female.wav`: recordings from
+    [Google FLEURS](https://huggingface.co/datasets/google/fleurs),
+    [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes:
+    silence trimmed, resampled to 24 kHz, volume normalised.
+  - `ref_es.wav`: four recordings from the
+    [Sharvard corpus](https://doi.org/10.7488/ds/75) (Aubanel, García
+    Lecumberri and Cooke, 2014),
+    [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes: joined
+    into one clip, silence trimmed, resampled to 24 kHz, volume normalised.
+  - `ref_fr.wav`: synthetic speech made with the
+    [Piper](https://huggingface.co/rhasspy/piper-voices) voice
+    `fr_FR-siwis-medium`, trained on the
+    [SIWIS French Speech Synthesis Database](https://doi.org/10.7488/ds/1705)
+    (Yamagishi, Honnet, Garner and Lazaridis, 2017),
+    [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  - `ref_de.wav`: synthetic speech made with the Piper voice
+    `de_DE-thorsten-high`, trained on the
+    [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice)
+    recordings by Thorsten Müller
+    ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), starting from
+    Piper's "lessac" voice, whose training data is licensed for research only.
+    We grant no license to this clip.
 
 ## Credits
 
