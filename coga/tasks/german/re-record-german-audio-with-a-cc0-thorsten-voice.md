@@ -1,6 +1,6 @@
 ---
 title: Re-record German audio with a CC0 Thorsten voice
-status: in_progress
+status: done
 owner: ehsmeng
 contexts:
 - course/audio
@@ -17,7 +17,6 @@ workflow:
   - name: finalize
     skills: []
     assignee: agent
-step: 3 (finalize)
 agent: claude
 ---
 
