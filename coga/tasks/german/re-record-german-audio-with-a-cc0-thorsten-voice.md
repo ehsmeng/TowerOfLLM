@@ -242,20 +242,43 @@ The blackboard is a notepad to be written to often as the human and agent works 
   lines: #5 "Er? Er ist Robert." (invented speech cut off after it) and the headword of
   #440 (müde, heard "Mühde").
 
-## Full run (started 2026-12-22 22:42, detached, NOT pushed)
+## Full run: done and published (2026-12-24)
 
-- Two jobs from the hub worktree `cache/voice-de/hub` (`audio.py` unchanged, B as
-  `ref_de.wav`; don't edit or remove it while they run). Estimate about 1.6 days.
-  - a: 1-500, `~/TowerOfLLM-German-rerecord-a`, branch `rerecord-a`
-  - b: 501-1000, `~/TowerOfLLM-German-rerecord-b`, branch `rerecord-b`
-  - logs `~/TowerOfLLM-German-rerecord-logs/{a,b}` (`run.log`, `REVIEW.md`, `run.out`)
-- All old mp3s and timings were deleted once in both worktrees; base is course
-  `origin/main` 0b4103c. Each mp3 gets its `json/timings/` file as it is written.
-- Resume after a stop or reboot: `bash cache/voice-de/scripts/fullrun.sh a` (and `b`).
-  It skips finished entries and refuses to start a job that is already running. The GPU
-  has room for two jobs only (the first start ran out of memory beside the trial).
-- Still to do: 500 + 500 mp3s and timings; bring both halves together; `schema validate`
-  and `timings.py check`; compare `origin/main` with 0b4103c for edited entries; owner
-  goes through both `REVIEW.md`; fixes; one push to the course repo; then install B as
-  `tools/ref_de.wav` in the hub with the docs the ticket lists. `ref_de.wav` on hub main is
-  still the old clip. Remove the `voice-test` and `rerecord-*` worktrees after publishing.
+- Both jobs finished 2026-12-24 (a 10:53, b 14:00), 500 + 500 written, no errors. Hub worktree
+  `cache/voice-de/hub` has B as `ref_de.wav`; logs `~/TowerOfLLM-German-rerecord-logs/{a,b}`.
+- Combined in `~/TowerOfLLM-German-rerecord-a` (branch `rerecord-a`, fast-forwarded to
+  `origin/main` 2f78c8a, a README-only change, so no entry was edited meanwhile). `-b` still holds
+  its own half as a second copy.
+- Checks on the combined set: 1,000 mp3s and 1,000 timings, all `generator`, all differ from the old
+  ones; `timings.py check`, `schema validate german` and `checker german`: 0 problems. 384 MB.
+- 330 fallback lines (1.5%) in 244 words: 232 German (49 of them headwords), 98 English.
+  Listening page, one clip per line, likeliest problems first:
+  `~/TowerOfLLM-German-rerecord-logs/listen/index.html` (made by `cache/voice-de/scripts/listen.py`).
+- To listen for: Whisper often loses the opening consonant (Gestern > "Esstern", Passt > "Hast",
+  Geh > "Die"). First word heard with another first letter, multi-word German tries, retries included:
+  p 65%, g 44%, f 41%, b 39%, against 0-2% for i, h, a, n. Not our cut: raw rejected takes start
+  about 30 ms before the sound. No old-voice logs here to compare with, so the cause is open.
+- Published 2026-12-24: course repo `main` 66d3351, one push, 1,000 mp3s + 1,000 timings + README credits.
+
+### Owner's listening pass (done)
+
+- 149 Frau, line 24 "Ms. Ali, do you have time?": says "em ess", must be "miss" (owner, 2026-12-24).
+  "Ms." is only in entry 149: line 26 "Are you Ms. Ali?" passed, but several of its tries were heard
+  as "MS", so fix both. Fix: have the model speak "Miss Ali", leaving the entry text "Ms.".
+- Owner's list from the page (2026-12-24), 8 bad of 330; the consonant lines (geh, passt) were not
+  among them. Headwords of 46 dass, 465 sehe, 474 isst, 802 wen, 824 trug, 934 fehlt, 963 Urlaub,
+  plus 149 line 24. The bare word comes out with the wrong vowel in nearly every try (sehe > "siehe",
+  wen > "Wien", fehlt > "field"), so new seeds alone won't do.
+- Candidates with other prompt spellings and carriers: `cache/voice-de/scripts/candidates.py 0|1`,
+  output `~/TowerOfLLM-German-rerecord-logs/fixes/`. The owner picks by ear; then rebuild those 8
+  entries, all other lines at seed 1000 so they come out unchanged.
+- Owner picked (2026-12-24): dass 6008, sehe 7000, isst 6000, wen 7002, trug 6016, fehlt 6011, Urlaub 7000,
+  149-24 5000, 149-26 5006. `rebuild.py 0|1` builds the 8 entries in `fixes/staging`, `compare.py` checks the rest.
+- Candidates done (2026-12-24). sehe and wen got 0 good in 48 tries each with carriers, but pass when
+  cut from the end of a sentence (`candidates2.py`). Waiting for the owner's picks from
+  `~/TowerOfLLM-German-rerecord-logs/fixes/pick.html` (`pick.py`); a pick "sehe: 7001" means the file
+  `fixes/sehe 7001.wav`, already cut and levelled.
+- The 8 entries were rebuilt with those picks; compared line by line, only the 9 picked lines changed.
+  All checks were rerun on the full set before the push: 0 problems. Hub docs, credits and `ref_de.wav`
+  updated; 504 tests OK. The picked takes stay in `~/TowerOfLLM-German-rerecord-logs/fixes/`: a later
+  re-record of those entries loses them (see `course/audio`).

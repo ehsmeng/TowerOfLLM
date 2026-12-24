@@ -58,8 +58,9 @@ from tools.schema import LanguagePaths, load_config  # noqa: E402  (stdlib only)
 
 
 def voice_ref(code: str, voice: str = "") -> Path:
-    """Prompt-only voice reference for the target language: ref_de.wav (6 s Piper
-    de_DE-thorsten-high clip), ref_fr.wav (6 s Piper fr_FR-siwis-medium clip), ref_he.wav
+    """Prompt-only voice reference for the target language: ref_de.wav (7.7 s, two
+    Thorsten Müller recordings from Thorsten-Voice TV-44kHz-Full, subset TV-2022.10-Neutral, CC0;
+    ids in README.md; owner 2026-12-22, replacing a Piper clip), ref_fr.wav (6 s Piper fr_FR-siwis-medium clip), ref_he.wav
     (8.9 s from Google FLEURS he_il train/8968800125961437474.wav, an anonymous female
     speaker, CC BY 4.0: credit "Google FLEURS"; silence trimmed, resampled to 24 kHz,
     peak-normalised; provisional until a consenting voice actor's clip, owner 2026-12-11).

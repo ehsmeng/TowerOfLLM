@@ -79,13 +79,13 @@ format: [`docs/format.md`](docs/format.md).
     [SIWIS French Speech Synthesis Database](https://doi.org/10.7488/ds/1705)
     (Yamagishi, Honnet, Garner and Lazaridis, 2017),
     [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-  - `ref_de.wav`: synthetic speech made with the Piper voice
-    `de_DE-thorsten-high`, trained on the
-    [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice)
-    recordings by Thorsten Müller
-    ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), starting from
-    Piper's "lessac" voice, whose training data is licensed for research only.
-    We grant no license to this clip.
+  - `ref_de.wav`: two recordings by Thorsten Müller from the
+    [Thorsten-Voice dataset](https://huggingface.co/datasets/Thorsten-Voice/TV-44kHz-Full)
+    (subset `TV-2022.10-Neutral`, ids
+    `dd01c488-10f3-a683-00cf-4d215f4d9b19---65c33f37c85e96d1144aefb1d4c9ff93` and
+    `dd01c488-10f3-a683-00cf-4d215f4d9b19---54ce14910516f4eedfb205a6aa3b27b7`),
+    [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Changes: joined
+    into one clip, silence trimmed, resampled to 24 kHz, volume normalised.
 
 ## Credits
 

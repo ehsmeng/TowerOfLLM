@@ -47,10 +47,11 @@ characters for 1,000 words, was under ~$100 on every paid service checked).
   customer the output (but see ElevenLabs under the Hebrew voices below); Google's "Generated Output is Customer Data" clause may
   not cover TTS; Azure's ownership terms were not read. OpenAI and Azure ask
   for disclosure that the voice is synthetic.
-- German reference voice `tools/ref_de.wav` (`ref_<code>.wav` per language) was made with Piper
-  `de_DE-thorsten-high`. That model was fine-tuned from the US "lessac" voice,
-  whose licence may restrict commercial use. Fine as a prompt-only reference;
-  recheck before using Piper itself to produce course audio.
+- German reference voice `tools/ref_de.wav` (`ref_<code>.wav` per language), owner choice by
+  ear, 2026-12-22: two of Thorsten Müller's own recordings (Thorsten-Voice `TV-44kHz-Full`,
+  subset `TV-2022.10-Neutral`, CC0; ids in the hub `README.md`), joined, 7.7 s. It replaced a clip
+  made with Piper `de_DE-thorsten-high`, a model fine-tuned from the US "lessac" voice, whose
+  dataset licence is research-only. All 1,000 entries were re-recorded with it.
 - French reference voice `tools/ref_fr.wav` (owner choice, 2026-12-06): Piper
   `fr_FR-siwis-medium` (SIWIS data, CC BY 4.0, fine-tuned from the US
   `hifi_tts_92` voice), same prompt-only use. French 1–1,000 (one book until
@@ -160,13 +161,24 @@ made after recording is caught.
   (for reference clips) in a throwaway venv under `cache/` (e.g.
   `cache/piper-venv`), never in the pinned `.venv`.
 
-## German audio: declined bulk regeneration (owner, 2026-12-05)
+## German re-record (2026-12-22/24)
 
-The end-of-line cut fix (8ecdd4c) came after the German run. A scan put about
-1,450 lines in 677 German mp3s ending while still loud (> -20 dB). Only
-regenerating can fix them, and the owner chose to regenerate only the words
-flagged by ear, with no bulk rerun. Reopen this if listeners report clipped
-endings. German stays `LEGACY`, which keeps its recipe for any rerun.
+All of 1-1,000 was recorded again for the new voice, with timings; this replaced the
+2026-12-05 decision against a bulk rerun. German stays `LEGACY`.
+
+- Cost: 21,842 lines, 36,849 tries (1.69 per line), 272 s per word per job, two jobs, 39 h.
+  330 fallback lines (1.5%) in 244 words; from that list the owner rejected 8, 7 of
+  them headwords (dass, sehe, isst, wen, trug, fehlt, Urlaub).
+- A bare headword can come out with the wrong vowel in nearly every try (sehe as "siehe",
+  wen as "Wien"), so new seeds don't help. Other carriers ("Ich sage: X.") or cutting the
+  word from the end of a natural sentence ("Ich weiß, was ich dort sehe.") did. The owner
+  then picked among several takes per word.
+- "Ms." is read "em ess" in English lines, and Whisper writes "Ms." either way. The two
+  lines in entry 149 were spoken as "Miss"; `audio.py` does not know this.
+- So a plain `--redo` or a contribution release of 46, 149, 465, 474, 802, 824, 934 or 963
+  loses the picked takes and brings the faults back: have the owner listen again.
+- Whisper often loses the opening consonant (Gestern as "Esstern", Passt as "Hast"). The
+  owner marked none of those lines bad.
 
 Known check limit: Whisper normalises reduced pronunciations ("nich" is
 written "nicht"), so a dropped sound in a sentence passes the check. Only
