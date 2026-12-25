@@ -4,15 +4,19 @@ Needs ffmpeg (synthetic tones, encoded like audio.py does); no torch or Whisper.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from tools import audio as A
 from tools import timings as T
+from tools.schema import LanguagePaths
 
 FIXTURE = Path(__file__).resolve().parent / "testdata" / "timings"   # one real German mp3
 HAVE_FFMPEG = shutil.which("ffmpeg") and shutil.which("ffprobe")
@@ -220,6 +224,40 @@ class Format(unittest.TestCase):
         base, per = T.measure_rates(samples)["en"]
         self.assertAlmostEqual(base, 0.25, places=3)
         self.assertAlmostEqual(per, 0.05, places=4)
+
+
+class ShortHeadword(unittest.TestCase):
+    """`timings.py check` reports a headword cut to almost nothing ("ist" 0.071 s, 2026-12-24)."""
+
+    def test_length(self):
+        def doc(end):
+            return {"lines": [{"start": 0.089, "end": end}]}
+        self.assertIn("only 0.049 s", T.short_headword(doc(0.138))[0])
+        self.assertEqual(T.short_headword(doc(0.209)), [])   # exactly the limit
+        self.assertEqual(T.short_headword(doc(0.284)), [])   # "ob", 0.195 s
+
+    @unittest.skipUnless(HAVE_FFMPEG, "needs ffmpeg")
+    def test_check_reports_it(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        for sub in ("audio", "json/entries", "json/timings"):
+            (tmp / sub).mkdir(parents=True)
+        shutil.copy(FIXTURE / "00022 was.mp3", tmp / "audio")
+        shutil.copy(FIXTURE / "00022 was.entry.json", tmp / "json/entries/00022 was.json")
+        t = tmp / "json/timings/00022 was.json"
+        shutil.copy(FIXTURE / "00022 was.json", t)
+        args = SimpleNamespace(paths=LanguagePaths(tmp, tmp), cfg=SimpleNamespace(code="de"), range=None, entries=None)
+
+        def check() -> tuple[int, str]:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                return T.check(args), out.getvalue()
+        self.assertEqual(check()[0], 0)
+        doc = json.loads(t.read_text(encoding="utf-8"))
+        doc["lines"][0]["end"] = doc["lines"][0]["start"] + 0.071
+        t.write_text(json.dumps(doc), encoding="utf-8")
+        code, out = check()
+        self.assertEqual(code, 1)
+        self.assertIn("00022 was.json: the headword sounds for only 0.071 s", out)
 
 
 class Matching(unittest.TestCase):

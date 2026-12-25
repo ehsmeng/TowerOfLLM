@@ -177,6 +177,13 @@ All of 1-1,000 was recorded again for the new voice, with timings; this replaced
   lines in entry 149 were spoken as "Miss"; `audio.py` does not know this.
 - So a plain `--redo` or a contribution release of 46, 149, 465, 474, 802, 824, 934 or 963
   loses the picked takes and brings the faults back: have the owner listen again.
+- Headwords cut too late (found 2026-12-25): the `LEGACY` cut takes the longest quiet run in
+  Whisper's span, and when Whisper ends the word late, that is the silence after the word.
+  "ist" (4) and "dein" (164) shipped as 0.07 and 0.05 s; the owner picked new takes, so a
+  re-record of those two loses the picks as well. `HEAD_MIN_SECONDS` (0.12 s) now rejects such
+  a take in every language, and `timings.py check` reports it. It misses longer bad clips:
+  neuen (397), also (491), Monat (601), singen (786) and starb (790) have the same late cut
+  (75% or more into the span) and Whisper hears no word in them; not fixed as of 2026-12-25.
 - Whisper often loses the opening consonant (Gestern as "Esstern", Passt as "Hast"). The
   owner marked none of those lines bad.
 

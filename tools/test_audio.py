@@ -15,7 +15,8 @@ from tools.audio import (kind, main, prefix_words, speech_end, drop_leaked_hooks
                          syllables, cut_into_headword, headword_and_more, load_spelling, EN_SPELLING,
                          strip_marks, WHISPER_MODEL, CARRIER, after_carrier,
                          sentence_tokens, sentence_starts, sentence_gap, runs_into_repeat,
-                         glued_carrier, without_article, korean_yeyo, load_voice_lines, missing_voice_lines, voice_ref, TEMPO)
+                         glued_carrier, without_article, korean_yeyo, load_voice_lines, missing_voice_lines, voice_ref, TEMPO,
+                         loud_span, too_short_headword, BAD_CUT, HEAD_MIN_SECONDS)
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE = REPO / "docs" / "example" / "german"   # small self-contained fixture (inputs + outputs)
@@ -649,6 +650,33 @@ class HeadwordCut(unittest.TestCase):
         self.assertFalse(headword_and_more(["était"], ["et", "tes"]))        # Whisper splitting a clean word
         self.assertFalse(headword_and_more(["réalité"], ["en", "réalité"]))
         self.assertFalse(headword_and_more(["après", "midi"], ["après", "midi"]))
+
+
+class ShortHeadword(unittest.TestCase):
+    """German re-record: "ist" and "dein" were cut to 0.07 and 0.05 s and shipped."""
+    SR, LOUD = 1000, 0.01
+
+    def clip(self, before: int, sound: int, after: int) -> list[float]:
+        return [0.0] * before + [0.3, -0.3] * (sound // 2) + [0.001] * after
+
+    def test_loud_span(self):
+        self.assertEqual(loud_span(self.clip(40, 100, 60), self.LOUD), (40, 140))
+        self.assertEqual(loud_span([0.0, -0.5, 0.0], self.LOUD), (1, 2))
+        self.assertIsNone(loud_span([0.0] * 10, self.LOUD))
+        self.assertIsNone(loud_span([], self.LOUD))
+
+    def test_too_short(self):
+        # the silence around the sound does not count: these clips were 0.22-0.29 s long
+        self.assertAlmostEqual(too_short_headword(self.clip(40, 70, 180), self.SR, self.LOUD), 0.07)
+        self.assertAlmostEqual(too_short_headword(self.clip(89, 50, 81), self.SR, self.LOUD), 0.05)
+        self.assertEqual(too_short_headword([0.0] * 300, self.SR, self.LOUD), 0.0)
+
+    def test_short_words_pass(self):
+        self.assertIsNone(too_short_headword(self.clip(40, 184, 60), self.SR, self.LOUD))  # Korean 자
+        self.assertIsNone(too_short_headword(self.clip(0, int(HEAD_MIN_SECONDS * self.SR), 0), self.SR, self.LOUD))
+
+    def test_ranks_as_a_bad_cut(self):
+        self.assertTrue(any(f in "Das Wort ist [cut clip sounds only 0.07 s]" for f in BAD_CUT))
 
 
 class ThirdReview(unittest.TestCase):
