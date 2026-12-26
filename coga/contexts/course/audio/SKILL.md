@@ -182,8 +182,10 @@ All of 1-1,000 was recorded again for the new voice, with timings; this replaced
   "ist" (4) and "dein" (164) shipped as 0.07 and 0.05 s; the owner picked new takes, so a
   re-record of those two loses the picks as well. `HEAD_MIN_SECONDS` (0.12 s) now rejects such
   a take in every language, and `timings.py check` reports it. It misses longer bad clips:
-  neuen (397), also (491), Monat (601), singen (786) and starb (790) have the same late cut
-  (75% or more into the span) and Whisper hears no word in them; not fixed as of 2026-12-25.
+  neuen (397), also (491), Monat (601), singen (786) and starb (790) had the same late cut
+  (75% or more into the span) and Whisper heard no word in them; voll (843) was borderline.
+  The owner picked new takes for all six (2026-12-26), so a re-record of them loses the picks
+  too. No take of "starb" passed the check: Whisper writes "Stab" or "Stop" for good ones.
 - Whisper often loses the opening consonant (Gestern as "Esstern", Passt as "Hast"). The
   owner marked none of those lines bad.
 
