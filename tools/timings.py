@@ -24,7 +24,7 @@ Usage (audio venv, which has Whisper; the pure parts import without torch):
 
     .venv/bin/python tools/timings.py run german --repo DIR [--range 1-250] [--entries 12,345]
         [--redo] [--push] [--device cuda --asr torch] [--log-dir D] [--fallbacks 'GLOB' ...]
-    .venv/bin/python tools/timings.py check german --repo DIR       # hashes and structure only
+    .venv/bin/python tools/timings.py check german --repo DIR       # hashes, structure, too-short headwords
     .venv/bin/python tools/timings.py rates german --repo DIR       # measure RATES from the data
 
 Existing timings with a matching audio_sha256 are skipped; --redo rewrites them. If `check`
@@ -140,6 +140,15 @@ def check_doc(doc: dict, lines: list[Line], digest: str | None = None,
     """Problems with a timings document against its entry's lines and its mp3's hash
     (the rules are `schema.check_timings`, which the validator uses too)."""
     return check_timings(doc, [(ln.kind, ln.sentence, ln.raw) for ln in lines], digest, duration)
+
+
+def short_headword(doc: dict) -> list[str]:
+    """A headword too short to be the word (audio.HEAD_MIN_SECONDS): the mp3 has a bad cut. Only
+    `check` reports it; it is a fault of the recording, not of the timings format."""
+    secs = round(doc["lines"][0]["end"] - doc["lines"][0]["start"], 3)
+    if secs >= A.HEAD_MIN_SECONDS:
+        return []
+    return [f"the headword sounds for only {secs:.3f} s (under {A.HEAD_MIN_SECONDS} s): cut wrong, re-record it"]
 
 
 def dumps(doc: dict) -> str:
@@ -632,7 +641,9 @@ def check(args) -> int:
             missing += 1
             continue
         lines = expected_lines(json.loads(e.read_text(encoding="utf-8")), code)
-        errs = check_doc(json.loads(t.read_text(encoding="utf-8")), lines, sha256(mp3), duration_of(mp3))
+        doc = json.loads(t.read_text(encoding="utf-8"))
+        errs = check_doc(doc, lines, sha256(mp3), duration_of(mp3))
+        errs = errs or short_headword(doc)
         if errs:
             problems.append(f"{t.name}: " + "; ".join(errs))
         else:

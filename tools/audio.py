@@ -113,6 +113,7 @@ FFMPEG_ENC = ["-codec:a", "libmp3lame", "-ac", "1", "-ar", "24000", "-b:a", "64k
 # keep that recipe so a rerun reproduces it: parentheses are spoken, and the later take
 # checks are off (punctuation-only Whisper words, pause before the headword, headword clip
 # loudness and a second hearing of the cut headword, a line still sounding at the end cut).
+# HEAD_MIN_SECONDS applies to every language: it only rejects takes that are always wrong.
 LEGACY = {"de"}
 # Target-language lines slowed for beginners (owner, 2026-12-07): (last entry order, tempo).
 # Entries after that order play at normal speed.
@@ -129,6 +130,10 @@ REPEAT_END = 0.06
 # "tôt". Over the 418 such French headwords of the first run, 9 in 10 were cut by 0.42; the
 # only ones past 0.53 were plutôt 0.82, gâteau 0.64 and partir 0.56 (next: autour 0.50, fine).
 HEAD_MAX_CUT_POS = 0.53
+# Shortest a cut headword may sound (s, measured as the timings are). In the German re-record the
+# LEGACY cut took the silence after the word for the pause before it, and shipped 0.07 s of "ist"
+# and 0.05 s of "dein" (2026-12-24). The shortest good headword of all courses is about 0.18 s.
+HEAD_MIN_SECONDS = 0.12
 BATCH = 10                        # new mp3s per checkpoint commit + push
 MAX_CONSECUTIVE_ERRORS = 5        # unexpected exceptions in a row before giving up
 
@@ -312,6 +317,21 @@ def peak_db(samples, sr: int, lo: float, hi: float, frame: float = 0.02) -> floa
     a, b = max(0, int(lo * sr)), min(len(samples), int(hi * sr))
     return max((10 * math.log10(sum(x * x for x in samples[i:i + n]) / n + 1e-12)
                 for i in range(a, max(a, b - n) + 1, n) if i + n <= len(samples)), default=-120.0)
+
+
+def loud_span(samples, loud: float) -> tuple[int, int] | None:
+    """(first, last + 1) index of the samples above the amplitude `loud`; None if there are none."""
+    first = next((i for i, x in enumerate(samples) if abs(x) > loud), None)
+    if first is None:
+        return None
+    return first, next(i for i in range(len(samples), first, -1) if abs(samples[i - 1]) > loud)
+
+
+def too_short_headword(samples, sr: int, loud: float) -> float | None:
+    """Seconds the finished headword clip sounds, if that is under HEAD_MIN_SECONDS; else None."""
+    span = loud_span(samples, loud)
+    secs = (span[1] - span[0]) / sr if span else 0.0
+    return secs if secs < HEAD_MIN_SECONDS else None
 
 
 def runs_into_repeat(samples, sr: int, start: float, end: float) -> bool:
@@ -906,7 +926,7 @@ def match_ratio(target: list[str], heard: list[str], names: set[str] = frozenset
 # lost part of the word, or is not the word. Such a take is a last resort as a fallback
 # (the owner heard "mot fut", "mot feu", "mo cet" from "[no pause before the headword]" takes).
 BAD_CUT = ("[no pause before the headword]", "[cut clip is not speech]", "[cut clip alone heard as",
-           "into the headword]", "[cut runs into the repeat]")
+           "into the headword]", "[cut runs into the repeat]", "[cut clip sounds only")
 
 
 # Languages where a carrier take is ranked by what was heard after the carrier only. Counting
@@ -1321,6 +1341,12 @@ class Engine:
         if strict and headword and k and not junk and runs_into_repeat(samples, self.sr, *cut):
             ratio = min(ratio, 0.99)  # try again; as a fallback it ranks below a clean cut
             heard += " [cut runs into the repeat]"
+        if headword:  # every language, LEGACY too
+            from tools import timings as T
+            secs = too_short_headword(self.tidy(wav, cut, "head")[0].tolist(), self.sr, 10 ** (T.NOISE_DB / 20))
+            if secs is not None:
+                ratio = 0.0
+                heard += f" [cut clip sounds only {secs:.2f} s]"
         gaps = []  # (start, end) of the quiet between the sentences of a target-language line
         counts = sentence_tokens(text) if lang == self.code and headword is None else []
         if len(counts) > 1 and words:
@@ -1468,8 +1494,7 @@ class Engine:
             if lang == self.code:
                 wav = self.spread(wav, gaps, slow)
             pause = torch.zeros(1, int(self.sr * recipe(PAUSE, self.code)[kind(lang, k == 0)]))
-            on = (wav[0].abs() > loud).nonzero()
-            a, b = (int(on[0]), int(on[-1]) + 1) if len(on) else (0, wav.shape[-1])
+            a, b = loud_span(wav[0].tolist(), loud) or (0, wav.shape[-1])
             parts.append((wav.shape[-1], a, b, pause.shape[-1]))
             clips += [wav, pause]
         wav_path = self.tmp_dir / "_word.wav"
